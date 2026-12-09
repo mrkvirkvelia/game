@@ -7,6 +7,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#021F4A">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
 <title>Агент Тбилиси</title>
 <meta name="claude:search" content="Агент Тбилиси — 3D-игра в стиле GTA по реальной карте Тбилиси: камера за героем-риэлтором Homes in Georgia, машины, самокаты, без полиции. Игрок обзванивает собственников с телефона, договаривается о съёмке и снимает квартиру от первого лица через видоискатель — убрать вещи, включить свет, встать в угол; каждый кадр получает оценку. Затем объявление и показ клиенту.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,7 +22,7 @@
    LAYOUT: canvas full bleed; money/time top-right, minimap bottom-left, mission strip top-left, phone right, dialogue bottom. */
 :root{--brand:#032D6A;--deep:#021F4A;--red:#E3172D;--tint:#E6ECF7;--alt:#F3F5F9;--ink:#0B1B33;--muted:#4A5A75;--line:#DCE2EC;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;background:#021F4A;font:15px/1.45 Montserrat,"Noto Sans Georgian",system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;position:fixed;inset:0;overscroll-behavior:none;background:#021F4A;font:15px/1.45 Montserrat,"Noto Sans Georgian",system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .num{font-variant-numeric:tabular-nums}
 .hud{position:fixed;pointer-events:none;z-index:5}
@@ -158,6 +161,37 @@ input.t{font:600 16px Montserrat;padding:10px 12px;border:2px solid var(--line);
  #dlg{bottom:6px;max-height:calc(100% - 12px);overflow-y:auto;width:min(720px,calc(100% - 12px))}.dh{padding:5px 12px}.dh .av{width:32px;height:32px;font-size:14px}.dt{font-size:13.5px;padding:8px 14px 4px;flex:none}.dop{padding:4px 10px 8px;gap:5px}.dop button{min-height:38px;padding:6px 10px;font-size:13px}
  .box{padding:14px 18px}.box h1{font-size:28px}.keys{font-size:12.5px;margin:6px 0}
 }
+
+/* apartment: arrows instead of the joystick; video and owner buttons */
+.ar{width:58px;height:58px;border-radius:14px;font-size:22px}
+#tUp{left:calc(74px + env(safe-area-inset-left));bottom:calc(84px + env(safe-area-inset-bottom))}
+#tDn{left:calc(74px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom))}
+#tLt{left:calc(10px + env(safe-area-inset-left));bottom:calc(51px + env(safe-area-inset-bottom))}
+#tRt{left:calc(138px + env(safe-area-inset-left));bottom:calc(51px + env(safe-area-inset-bottom))}
+#tRec{right:calc(112px + env(safe-area-inset-right));bottom:calc(38px + env(safe-area-inset-bottom));width:62px;height:62px;border-radius:50%;font-size:10px}
+#tRec i{display:block;width:16px;height:16px;border-radius:50%;background:#E3172D;margin:0 auto 3px}
+#tRec.on{background:#E3172D}#tRec.on i{background:#fff;border-radius:3px}
+#tOwn{right:calc(10px + env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));height:40px;border-radius:20px;padding:0 14px;font-size:12px}
+.tc.m-int #tUp,.tc.m-int #tDn,.tc.m-int #tLt,.tc.m-int #tRt,.tc.m-int #tRec,.tc.m-int #tOwn{display:block}
+.tc.busy #vf,.tc.m-int #jzone,.tc.m-int #joy,.tc.m-int #tside,.tc.m-int #log,.tc.m-int #mini,.tc.m-int #stats .bar,.tc.m-int #lvl{display:none!important}
+/* clean app-like screen on phones */
+.tc #street{display:none}
+.tc #log div:nth-last-child(n+3){display:none}
+.tc #mtext{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tc #dlg{top:auto;bottom:calc(8px + env(safe-area-inset-bottom));height:min(74%,560px);max-height:none;overflow:hidden}
+.tc .dt{flex:1 1 auto;min-height:34%;overflow-y:auto;overscroll-behavior:contain}
+.tc .dop button{flex:none}
+.tc .dop{flex:0 1 auto;max-height:60%;overflow-y:auto;overscroll-behavior:contain}
+@media (orientation:landscape) and (max-height:500px){
+ .tc #dlg{left:auto;right:calc(8px + env(safe-area-inset-right));transform:none;top:calc(8px + env(safe-area-inset-top));bottom:calc(8px + env(safe-area-inset-bottom));height:auto;width:min(600px,64vw)}
+ .tc .dt{font-size:13.5px}
+ .ts{width:44px;height:40px;font-size:9px}.ts b{font-size:14px}
+ .tc #tOwn{top:calc(52px + env(safe-area-inset-top))}
+}
+#rot{display:none;position:fixed;inset:0;z-index:100;background:#021F4A;color:#fff;align-items:center;justify-content:center;text-align:center;font:800 18px/1.4 Montserrat;padding:30px}
+#rot b{display:block;font-size:64px;line-height:1;margin-bottom:12px;animation:rt 1.6s ease-in-out infinite}
+@keyframes rt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait){.tc #rot{display:flex}}
 @media (prefers-reduced-motion:reduce){#phone{transition:none}}
 </style>
 </head>
@@ -174,6 +208,7 @@ input.t{font:600 16px Montserrat;padding:10px 12px;border:2px solid var(--line);
 <div id="phone"><div id="scr"></div></div>
 <div id="dlg"><div class="dh"><div class="av" id="dav"></div><div><b id="dname"></b><small id="dsub"></small></div></div><div class="trust"><i id="dtrust"></i></div><div class="dt" id="dtext"></div><div class="dop" id="dopts"></div></div>
 <div id="shot"></div>
+<div id="rot"><div><b>⟲</b>Поверните телефон горизонтально</div></div>
 <div class="ov" id="ov"><div class="box" id="ovbox"></div></div>
 <div id="touch"><div id="jzone"></div><div id="joy"><i></i></div>
 <button class="tb" id="tE"></button>
@@ -181,6 +216,8 @@ input.t{font:600 16px Montserrat;padding:10px 12px;border:2px solid var(--line);
 <button class="tb" id="tGas">ГАЗ</button>
 <button class="tb" id="tBrk">ТОРМОЗ<br><small>назад</small></button>
 <button class="tb" id="tHb">РУЧНИК</button>
+<button class="tb ar" id="tUp">▲</button><button class="tb ar" id="tDn">▼</button><button class="tb ar" id="tLt">◀</button><button class="tb ar" id="tRt">▶</button>
+<button class="tb" id="tRec"><i></i>ВИДЕО</button><button class="tb" id="tOwn">💬 Собственник</button>
 <div id="tside"><button class="ts" id="tP"><b>☎</b>CRM</button><button class="ts" id="tG"><b>➜</b>ПУТЬ</button><button class="ts" id="tV"><b>◎</b>ВИД</button><button class="ts" id="tFS"><b>⛶</b>ЭКРАН</button></div></div>
 <script src="engine.js"></script>
 <script src="game.js"></script>

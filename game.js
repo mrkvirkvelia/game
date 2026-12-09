@@ -109,7 +109,8 @@ function saveGame(silent) {
   try {
     const p = PL.car || PL;
     const data = JSON.parse(JSON.stringify(S)); data.pos = [p.x, p.y];
-    for (const l of data.leads || []) for (const sh of l.shots || []) delete sh.img; // pictures stay in memory only data.car = MYCAR ? [MYCAR.x, MYCAR.y, MYCAR.a, MYCAR.hp] : null;
+    for (const l of data.leads || []) for (const sh of l.shots || []) delete sh.img; // pictures stay in memory only
+    delete data.rec; data.car = MYCAR ? [MYCAR.x, MYCAR.y, MYCAR.a, MYCAR.hp] : null;
     localStorage.setItem(SAVE_KEY, JSON.stringify(data)); if (!silent) log('Игра сохранена');
   } catch (e) { if (!silent) log('Сохранение недоступно в этом браузере'); }
 }
@@ -178,16 +179,20 @@ if (TOUCH) document.body.classList.add('tc');
   const up = e => { if (e.pointerId !== id) return; id = null; touch.on = false; touch.x = touch.y = 0; touch.run = false; knob.style.transform = ''; joy.style.left = joy.style.top = ''; joy.classList.remove('on', 'run'); };
   zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up);
   const hold = (el, k, flag) => {
-    const dn = e => { e.preventDefault(); e.stopPropagation(); el.classList.add('dn'); if (k) { keys[k] = true; pressed[k] = true; } if (flag) touch[flag] = 1; audioInit(); try { el.setPointerCapture(e.pointerId); } catch (er) { } if (navigator.vibrate && k) navigator.vibrate(8); };
+    const dn = e => { e.preventDefault(); e.stopPropagation(); el.classList.add('dn'); if (k) { keys[k] = true; pressed[k] = true; } if (flag) touch[flag] = 1; audioInit(); try { el.setPointerCapture(e.pointerId); } catch (er) { } if (navigator.vibrate && k && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) try { navigator.vibrate(8); } catch (er) { } };
     const upf = () => { el.classList.remove('dn'); if (k) keys[k] = false; if (flag) touch[flag] = 0; };
     el.addEventListener('pointerdown', dn); el.addEventListener('pointerup', upf); el.addEventListener('pointercancel', upf); el.addEventListener('lostpointercapture', upf);
   };
-  hold($('tE'), 'e'); hold($('tF'), 'f'); hold($('tHb'), ' '); hold($('tGas'), null, 'gas'); hold($('tBrk'), null, 'brk'); hold($('tG'), 'g');
+  hold($('tE'), 'e'); hold($('tF'), 'f'); hold($('tUp'), 'w'); hold($('tDn'), 's'); hold($('tLt'), 'arrowleft'); hold($('tRt'), 'arrowright'); hold($('tHb'), ' '); hold($('tGas'), null, 'gas'); hold($('tBrk'), null, 'brk'); hold($('tG'), 'g');
   const tap = (el, f) => el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); f(); });
   tap($('tP'), () => phoneOn ? closePhone() : openPhone());
   tap($('tV'), () => window.FP && FP.toggle && FP.toggle());
+  tap($('tRec'), () => toggleRec());
+  tap($('tOwn'), () => { if (INT && !dlgState.on && !modal) ownerInPerson(); });
   const fs = $('tFS'), de = document.documentElement, canFS = document.fullscreenEnabled || document.webkitFullscreenEnabled;
   if (!canFS) fs.style.display = 'none';
+  let autoFS = false;
+  addEventListener('pointerup', e => { if (autoFS || e.pointerType !== 'touch' || !canFS) return; autoFS = true; if (document.fullscreenElement || document.webkitFullscreenElement) return; try { const r = (de.requestFullscreen || de.webkitRequestFullscreen).call(de, { navigationUI: 'hide' }); if (r && r.then) r.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { })).catch(() => { }); } catch (er) { } }, { capture: true });
   tap(fs, () => { const on = document.fullscreenElement || document.webkitFullscreenElement; try { const r = on ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : (de.requestFullscreen || de.webkitRequestFullscreen).call(de, { navigationUI: 'hide' }); if (r && r.then) r.then(() => { if (!on && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => { }); }).catch(() => log('Полный экран недоступен в этом браузере')); } catch (er) { log('Полный экран недоступен в этом браузере'); } });
 })();
 function touchMode() {
@@ -195,11 +200,11 @@ function touchMode() {
   const md = modal || phoneOn || dlgState.on ? 'busy' : INT ? 'm-int' : PL && PL.car ? 'm-car' : 'm-walk';
   if (touchMode.md === md) return; touchMode.md = md;
   document.body.classList.remove('busy', 'm-int', 'm-car', 'm-walk'); document.body.classList.add(md);
-  if (md === 'busy') { touch.gas = touch.brk = 0; }
+  if (md === 'busy') { touch.gas = touch.brk = 0; touch.x = touch.y = 0; for (const k of ['w', 'a', 's', 'd', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' ', 'e', 'f']) keys[k] = false; document.querySelectorAll('.tb.dn').forEach(b => b.classList.remove('dn')); }
 }
 function ctrlHelp() {
-  if (document.body.classList.contains('tc')) return `<div class="keys"><div><kbd>Левый палец</kbd>джойстик — идти; дотянуть дальше — бежать</div><div><kbd>Правый палец</kbd>водить по экрану — камера</div><div><kbd>Щипок</kbd>ближе / дальше, объектив в квартире</div><div><kbd>Красная кнопка</kbd>появляется сама: сесть, войти, поговорить, свет</div><div><kbd>Машина</kbd>ГАЗ, ТОРМОЗ (держать — назад), РУЧНИК; руль — джойстик</div><div><kbd>Квартира</kbd>белая кнопка — снимок</div><div><kbd>☎ CRM</kbd>телефон · <kbd>➜</kbd>маршрут · <kbd>◎</kbd>вид</div><div><kbd>⟲</kbd>удобнее держать телефон горизонтально</div></div>`;
-  return `<div class="keys"><div><kbd>WASD</kbd>идти / газ, тормоз, руль</div><div><kbd>Shift</kbd>бежать</div><div><kbd>E</kbd>сесть / выйти, действие</div><div><kbd>Пробел</kbd>ручник · снять фото</div><div><kbd>Tab</kbd>телефон (CRM, звонки)</div><div><kbd>G</kbd>маршрут к задаче</div><div><kbd>2 пальца</kbd>по трекпаду — камера (или зажать и тянуть)</div><div><kbd>Щипок</kbd>ближе / дальше, объектив в квартире</div><div><kbd>V</kbd>камера сзади / вид сверху</div><div><kbd>H</kbd>сигнал · <kbd>M</kbd>звук</div><div><kbd>1–3</kbd>варианты ответа</div><div><kbd>Esc</kbd>закрыть</div></div>`;
+  if (document.body.classList.contains('tc')) return `<div class="keys"><div><kbd>Левый палец</kbd>джойстик — идти; дотянуть дальше — бежать</div><div><kbd>Правый палец</kbd>водить по экрану — камера</div><div><kbd>Щипок</kbd>ближе / дальше, объектив в квартире</div><div><kbd>Красная кнопка</kbd>появляется сама: сесть, войти, поговорить, свет</div><div><kbd>Машина</kbd>ГАЗ, ТОРМОЗ (держать — назад), РУЧНИК; руль — джойстик</div><div><kbd>Квартира</kbd>▲ вперёд, ▼ назад, ◀ ▶ поворот · белая кнопка — фото · ВИДЕО — обход · 💬 — собственник</div><div><kbd>☎ CRM</kbd>телефон · <kbd>➜</kbd>маршрут · <kbd>◎</kbd>вид</div><div><kbd>⟲</kbd>игра работает горизонтально, на весь экран</div></div>${/iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone ? '<p class="mut"><b>iPhone:</b> чтобы было на весь экран, как приложение — Safari → «Поделиться» → «На экран Домой» и запускайте с иконки.</p>' : ''}`;
+  return `<div class="keys"><div><kbd>WASD</kbd>идти / газ, тормоз, руль</div><div><kbd>Shift</kbd>бежать</div><div><kbd>E</kbd>сесть / выйти, действие</div><div><kbd>Пробел</kbd>ручник · снять фото</div><div><kbd>R</kbd>видео-обход в квартире</div><div><kbd>Tab</kbd>телефон (CRM, звонки)</div><div><kbd>G</kbd>маршрут к задаче</div><div><kbd>2 пальца</kbd>по трекпаду — камера (или зажать и тянуть)</div><div><kbd>Щипок</kbd>ближе / дальше, объектив в квартире</div><div><kbd>V</kbd>камера сзади / вид сверху</div><div><kbd>H</kbd>сигнал · <kbd>M</kbd>звук</div><div><kbd>1–3</kbd>варианты ответа</div><div><kbd>Esc</kbd>закрыть</div></div>`;
 }
 
 /* ---------- HUD helpers ---------- */
@@ -268,7 +273,8 @@ function choose(opts) {
   return new Promise(res => {
     const box = $('dopts'); box.innerHTML = '';
     opts.forEach((o, i) => { const b = document.createElement('button'); b.innerHTML = `<kbd>${i + 1}</kbd>`; if (o.img) { const im = document.createElement('img'); im.src = o.img; im.style.cssText = 'width:72px;height:48px;object-fit:cover;border-radius:3px;vertical-align:middle;margin-right:8px'; b.appendChild(im); } b.appendChild(document.createTextNode(o.t)); b.onclick = () => { box.innerHTML = ''; beep(660, .05, 'sine', .05); res(o); }; box.appendChild(b); });
-    setTimeout(() => { const f = box.querySelector('button'); f && f.focus({ preventScroll: true }); }, 30);
+    box.scrollTop = 0; requestAnimationFrame(() => { $('dtext').scrollTop = 1e6; });
+    setTimeout(() => { $('dtext').scrollTop = 1e6; if (document.body.classList.contains('tc')) return; const f = box.querySelector('button'); f && f.focus({ preventScroll: true }); }, 30);
   });
 }
 function dlgClose() { $('dlg').classList.remove('on'); dlgState.on = false; modal--; }
@@ -633,6 +639,8 @@ function updInterior(dt) {
   hint(act ? `<kbd>${act[0]}</kbd>${esc(act[1])}${shotTxt}` : shotTxt ? shotTxt.slice(3) : '');
   if (pressed.e && act) act[2]();
   if (pressed[' '] || pressed.f) { if (f3) FP.wantShot = true; else if (r && r.k !== 'hall') takeShot(r); }
+  if (pressed.r) toggleRec();
+  recTick(dt);
 }
 function takeShot(r) {
   const tidy = !INT.clutter.some(c => c.room === r), day = S.t > 8 * 60 && S.t < 19 * 60;
@@ -641,6 +649,46 @@ function takeShot(r) {
   const tips = []; if (!tidy) tips.push('лишние вещи в кадре'); if (!r.light) tips.push('темно'); if (!corner) tips.push('снимайте из угла');
   recordShot(r, q, tips, null);
 }
+
+/* video room tour: record the 3D view while walking through every room */
+function videoKeys(I) { return [...new Set(I.rooms.filter(r => r.k !== 'hall').map(r => r.k === 'bed' ? r.n : r.k === 'kitchenette' ? 'kitchen' : r.k))]; }
+function toggleRec() {
+  const I = INT; if (!I || dlgState.on || modal) return;
+  if (I.rec) return stopRec();
+  let mr = null; const chunks = []; const cv3 = window.FP && FP.canvas;
+  try {
+    if (cv3 && cv3.captureStream && window.MediaRecorder) {
+      const mt = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
+      mr = new MediaRecorder(cv3.captureStream(30), mt ? { mimeType: mt, videoBitsPerSecond: 2500000 } : undefined);
+      mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); }; mr.start(500);
+    }
+  } catch (e) { mr = null; }
+  I.rec = { t0: performance.now(), mr, chunks, rooms: new Set(), turn: 0, dark: 0, time: 0, yaw: window.FP ? FP.yaw : 0 };
+  $('tRec').classList.add('on'); beep(880, .08, 'sine', .05);
+  log('Видео пишется: пройдите все комнаты плавно, со светом. Стоп — та же кнопка.');
+}
+function recTick(dt) {
+  const R = INT && INT.rec; if (!R) return;
+  const r = roomAt(INT.px, INT.py); R.time += dt;
+  if (r && r.k !== 'hall') { R.rooms.add(r.k === 'bed' ? r.n : r.k === 'kitchenette' ? 'kitchen' : r.k); if (!r.light && r.k !== 'balcony') R.dark += dt; }
+  if (window.FP) { R.turn += Math.abs(angDiff(FP.yaw, R.yaw)); R.yaw = FP.yaw; }
+  if (R.time > 150) stopRec();
+}
+function stopRec() {
+  const I = INT, R = I.rec; if (!R) return; I.rec = null; $('tRec').classList.remove('on');
+  const dur = R.time, need = videoKeys(I), seen = need.filter(k => R.rooms.has(k)), cov = need.length ? seen.length / need.length : 1;
+  const turn = R.turn / Math.max(1, dur), dark = R.dark / Math.max(1, dur);
+  let q = 15 + Math.round(40 * cov) + Math.round(15 * clamp(dur / 30, 0, 1)) + (turn < .55 ? 15 : turn < .9 ? 8 : 0) + Math.round(15 * (1 - clamp(dark * 1.5, 0, 1)));
+  q = clamp(q, 5, 100);
+  const tips = [];
+  if (cov < 1) tips.push('не все комнаты: ' + need.filter(k => !R.rooms.has(k)).map(k => ({ living: 'гостиная', kitchen: 'кухня', bath: 'санузел', balcony: 'балкон' })[k] || k).join(', '));
+  if (dur < 30) tips.push('коротко — нужно от 30 сек');
+  if (turn >= .55) tips.push('поворачивайте плавнее');
+  if (dark > .2) tips.push('в комнатах темно — включите свет');
+  const done = url => { if (I.video && I.video.url) URL.revokeObjectURL(I.video.url); I.video = { q, dur: Math.round(dur), cov, tips, url }; log(`Видео: ${Math.round(dur)} сек · ${q}/100${tips.length ? ' — ' + tips.join(', ') : ' — отличный обход'}`); };
+  if (R.mr && R.mr.state !== 'inactive') { R.mr.onstop = () => done(R.chunks.length ? URL.createObjectURL(new Blob(R.chunks, { type: R.mr.mimeType || 'video/webm' })) : null); R.mr.stop(); } else done(null);
+  beep(520, .08, 'sine', .05);
+}
 function recordShot(r, q, tips, img) {
   INT.shots.push({ n: r.n, k: r.k, q, img }); S.stats.photos++; S.dayStats.photos++;
   $('shot').style.transition = 'none'; $('shot').style.opacity = .9; requestAnimationFrame(() => { $('shot').style.transition = 'opacity .35s'; $('shot').style.opacity = 0; });
@@ -648,24 +696,42 @@ function recordShot(r, q, tips, img) {
   log(`Фото: ${r.n} · ${q}/100${tips.length ? ' — ' + tips.join(', ') : ''} · всего ${INT.shots.length}`);
 }
 async function ownerInPerson() {
-  const lead = INT.lead, o = lead.owner;
+  if (INT && INT.rec) stopRec();
+  const lead = INT.lead, o = lead.owner, L = LB(lead.id); lead.asked = lead.asked || [];
   dlgOpen(o.name, 'Собственник · на объекте', '#4A5A75', o.name[0], null);
-  say(o.name, 'Ну как вам квартира? Снимайте всё, что нужно.');
-  const opts = [{ t: 'Спасибо! Подскажите, какие бытовые приборы остаются?', r: 'Всё, что видите, остаётся.' }];
-  if (lead.excl && !lead.exclDoc) opts.unshift({ t: 'Отправьте, пожалуйста, подтверждение эксклюзивности по нашему шаблону.', ex: 1 });
-  if (!lead.excl) opts.unshift({ t: 'Давайте работать эксклюзивно: мы снимем дубли на SS.ge и сделаем room tour.', ask: 1 });
-  opts.push({ t: 'Всё хорошо, продолжаю съёмку.', r: 'Хорошо.' });
-  const c = await choose(opts); say(S.name, c.t, 'me');
-  if (c.ex) { lead.exclDoc = true; say(o.name, 'Отправил(а) вам в Telegram.'); sys(`«Я сотрудничаю эксклюзивно с Rent in Tbilisi по объекту: ${LB(lead.id).street}… предоставляю эксклюзивное право… прошу удалить активные объявления на других платформах». Шаблон 2.2.1 — на русском и грузинском.`); }
-  else if (c.ask) { const ok = (lead.trust || 50) + 10 > 65 && Math.random() < .7; lead.excl = ok; lead.exclDoc = ok; say(o.name, ok ? 'Договорились. Пришлю подтверждение по шаблону.' : 'Пока нет, хочу попробовать сам(а) тоже.'); }
-  else say(o.name, c.r);
+  say(o.name, lead.asked.length ? 'Да, слушаю.' : 'Ну как вам квартира? Спрашивайте, снимайте всё, что нужно.');
+  const AM = { conditioner: 'кондиционер', wifi: 'интернет', tv: 'телевизор', stove: 'плита', oven: 'духовка', dishwasher: 'посудомойка', washer: 'стиральная машина', heating: 'отопление', parking: 'парковка', balcony: 'балкон', elevator: 'лифт' };
+  const price = `${L.price} ${L.cur === 'USD' ? '$' : L.cur === 'GEL' ? '₾' : L.cur || ''}`.trim();
+  const rent = L.svc !== 'sale';
+  const topics = [
+    { id: 'price', t: rent ? 'Какая итоговая цена в месяц и что в неё входит?' : 'Какая окончательная цена? Есть ли торг?', r: rent ? `${price} в месяц. Коммуналка отдельно, по счётчикам.` : `${price}. Небольшой торг возможен для реального покупателя.` },
+    { id: 'term', t: rent ? 'Какой депозит и минимальный срок аренды?' : 'Какие документы готовы к сделке?', r: rent ? `Депозит — месяц. Срок от ${(L.months && L.months[0]) || 6} месяцев.` : 'Выписка из реестра свежая, долгов и обременений нет.' },
+    { id: 'pets', t: 'Можно с животными?', r: L.pets === 'yes' ? 'Да, можно.' : L.pets === 'no' ? 'Нет, без животных.' : 'По договорённости, смотря какое животное.' },
+    { id: 'ams', t: 'Какая техника и мебель остаются?', r: 'Остаётся всё, что видите' + (L.ams && L.ams.length ? ': ' + L.ams.slice(0, 6).map(a => AM[a] || a).join(', ') + '.' : '.') },
+    { id: 'video', t: 'Можно снять видео-обход для room tour и публикации?', r: 'Конечно, снимайте.' },
+    { id: 'show', t: 'Когда удобно показывать квартиру клиентам?', r: 'Вечером после шести и в выходные. Ключи могу оставить, если договоримся.' }
+  ];
+  for (;;) {
+    const opts = topics.filter(x => !lead.asked.includes(x.id)).map(x => ({ t: x.t, topic: x }));
+    if (lead.excl && !lead.exclDoc) opts.unshift({ t: 'Отправьте, пожалуйста, подтверждение эксклюзивности по нашему шаблону.', ex: 1 });
+    if (!lead.excl && !lead.asked.includes('excl')) opts.unshift({ t: 'Давайте работать эксклюзивно: мы снимем дубли на SS.ge и сделаем room tour.', ask: 1 });
+    opts.push({ t: 'Спасибо, продолжаю съёмку.', bye: 1 });
+    const c = await choose(opts); say(S.name, c.t, 'me');
+    if (c.bye) { say(o.name, 'Хорошо, я тут, если что.'); break; }
+    if (c.topic) { lead.asked.push(c.topic.id); lead.trust = clamp((lead.trust || 50) + 3, 0, 100); say(o.name, c.topic.r); continue; }
+    if (c.ex) { lead.exclDoc = true; say(o.name, 'Отправил(а) вам в Telegram.'); sys(`«Я сотрудничаю эксклюзивно с Rent in Tbilisi по объекту: ${LB(lead.id).street}… предоставляю эксклюзивное право… прошу удалить активные объявления на других платформах». Шаблон 2.2.1 — на русском и грузинском.`); }
+    else if (c.ask) { const ok = (lead.trust || 50) + 10 > 65 && Math.random() < .7; lead.excl = ok; lead.exclDoc = ok; say(o.name, ok ? 'Договорились. Пришлю подтверждение по шаблону.' : 'Пока нет, хочу попробовать сам(а) тоже.'); }
+    if (c.ask) lead.asked.push('excl');
+  }
   await choose([{ t: 'Дальше' }]); dlgClose();
 }
-function gallery(shots) {
+function gallery(shots, video) {
   return new Promise(res => {
     modal++;
-    overlay(`<h2>Ваши кадры · ${shots.length}</h2><p class="mut">Стандарт: минимум 9 фото, главное — гостиная, кухня или вид, не санузел.</p><div id="gal" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:52vh;overflow:auto"></div><button class="big" id="go">Закончить съёмку</button><button class="big" id="back" style="background:#4A5A75">Доснять</button>`);
-    const gal = $('gal');
+    overlay(`<h2>Ваши кадры · ${shots.length}</h2><p class="mut">Стандарт: минимум 9 фото и видео-обход, главное фото — гостиная, кухня или вид, не санузел.</p><div id="vid"></div><div id="gal" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:52vh;overflow:auto"></div><button class="big" id="go">Закончить съёмку</button><button class="big" id="back" style="background:#4A5A75">Доснять</button>`);
+    const gal = $('gal'), vb = $('vid');
+    if (video) { const t = document.createElement('p'); t.style.cssText = 'margin:4px 0;font-weight:800'; t.textContent = `Видео-обход · ${video.dur} сек · ${video.q}/100${video.tips.length ? ' — ' + video.tips.join(', ') : ''}`; vb.appendChild(t); if (video.url) { const v = document.createElement('video'); v.src = video.url; v.controls = true; v.playsInline = true; v.muted = true; v.addEventListener('loadeddata', () => { if (v.currentTime < .2) v.currentTime = Math.min(.8, (v.duration || 1) / 2); }, { once: true }); v.style.cssText = 'width:100%;max-height:34vh;border-radius:6px;background:#000;margin-bottom:8px'; vb.appendChild(v); } }
+    else { const t = document.createElement('p'); t.className = 'mut'; t.textContent = 'Видео-обхода ещё нет.'; vb.appendChild(t); }
     for (const s of shots) { const d = document.createElement('div'); d.style.cssText = 'position:relative'; if (s.img) { const im = document.createElement('img'); im.src = s.img; im.style.cssText = 'width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:4px;display:block'; d.appendChild(im); } else { d.style.cssText += ';aspect-ratio:3/2;background:#dde3ea;border-radius:4px'; } const b = document.createElement('div'); b.textContent = `${s.n} · ${s.q}/100`; b.style.cssText = `position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.7);color:${s.q >= 80 ? '#7CFC9A' : s.q >= 60 ? '#ffd34d' : '#ff8a80'};font:800 11px Montserrat;padding:2px 6px;border-radius:3px`; d.appendChild(b); gal.appendChild(d); }
     $('go').onclick = () => { closeOverlay(); modal--; res(true); };
     $('back').onclick = () => { closeOverlay(); modal--; res(false); };
@@ -673,18 +739,20 @@ function gallery(shots) {
 }
 async function leaveInterior() {
   const lead = INT.lead, L = LB(lead.id), shots = INT.shots;
-  if (shots.some(s => s.img) && !(await gallery(shots))) return;
+  if (INT.rec) stopRec();
+  if ((shots.some(s => s.img) || INT.video) && !(await gallery(shots, INT.video))) return;
   const need = ['living', 'bath', 'ext'].concat(L.beds ? ['bed'] : []).concat(L.beds ? ['kitchen'] : []);
   const have = new Set(shots.map(s => s.k === 'kitchenette' ? 'kitchen' : s.k));
+  if (INT.video && INT.video.cov >= .99) have.add('video'); need.push('video');
   const miss = need.filter(k => !have.has(k));
-  const names = { living: 'гостиная', bath: 'санузел', ext: 'экстерьер и подъезд (снимите на улице)', bed: 'спальня', kitchen: 'кухня' };
+  const names = { video: 'видео-обход всех комнат (кнопка ВИДЕО / R)', living: 'гостиная', bath: 'санузел', ext: 'экстерьер и подъезд (снимите на улице)', bed: 'спальня', kitchen: 'кухня' };
   if (shots.length < 9 || miss.length) {
     dlgOpen('Проверка съёмки', `${shots.length} фото`, '#E3172D', '!', null);
-    sys(`Стандарт: минимум 9 фото интерьера и экстерьера, весь маршрут осмотра. ${shots.length < 9 ? `Сейчас ${shots.length}. ` : ''}${miss.length ? 'Не хватает: ' + miss.map(k => names[k]).join(', ') + '.' : ''}`);
+    sys(`Стандарт: минимум 9 фото интерьера и экстерьера и видео-обход по всему маршруту осмотра. ${shots.length < 9 ? `Сейчас ${shots.length}. ` : ''}${miss.length ? 'Не хватает: ' + miss.map(k => names[k]).join(', ') + '.' : ''}`);
     const c = await choose([{ t: 'Вернуться и доснять', b: 1 }, { t: 'Уйти всё равно' }]); dlgClose(); if (c.b) return;
   }
-  lead.shots = shots; INT = null; hint('');
-  if (shots.length >= 1 && !miss.filter(k => k !== 'ext').length) { lead.st = 'shot'; log('Съёмка готова. Теперь Owner Information в CRM.'); S.target = null; setTimeout(() => openPhone('crm'), 300); }
+  lead.shots = shots; if (INT.video) lead.video = { q: INT.video.q, dur: INT.video.dur }; INT = null; hint('');
+  if (shots.length >= 1 && !miss.filter(k => k !== 'ext' && k !== 'video').length) { lead.st = 'shot'; log('Съёмка готова. Теперь Owner Information в CRM.'); S.target = null; setTimeout(() => openPhone('crm'), 300); }
   else { log('Съёмка не закончена — вернитесь, пока собственник на месте.'); }
   const p = PL; const e = [L.ex, L.ey]; p.x = e[0]; p.y = e[1];
 }
