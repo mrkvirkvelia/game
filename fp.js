@@ -790,19 +790,18 @@ vf.innerHTML = `<style>
 #vf .lv.ok{background:#5ee08a}
 #vf .rec{position:absolute;left:50%;top:calc(7% + 34px);transform:translateX(-50%);background:rgba(227,23,45,.9);padding:3px 10px;border-radius:12px;font:900 13px Montserrat;display:none;animation:recb 1s steps(2) infinite}
 @keyframes recb{50%{opacity:.6}}
-#vf .top{position:absolute;left:calc(6% + 10px);top:calc(7% + 8px);font:800 13px Montserrat;letter-spacing:.02em;text-shadow:0 1px 3px #000}
-#vf .q{position:absolute;left:calc(6% + 10px);top:calc(7% + 28px);font:900 18px Montserrat;text-shadow:0 1px 3px #000}
+#vf .top{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;top:calc(7% + 8px);font:800 13px Montserrat;letter-spacing:.02em;text-shadow:0 1px 3px #000}
+#vf .q{position:absolute;left:50%;transform:translateX(-50%);top:calc(7% + 28px);font:900 18px Montserrat;text-shadow:0 1px 3px #000}
 #vf .chips{position:absolute;left:6%;right:6%;bottom:calc(15% + 8px);display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 #vf .chips span{background:rgba(0,0,0,.6);padding:4px 9px;border-radius:12px;font:700 12px Montserrat}
 #vf .chips span.ok{background:rgba(30,120,60,.8)}
-#vf .strip{position:absolute;right:8px;top:24%;display:flex;flex-direction:column;gap:4px}
+#vf .strip{position:absolute;right:8px;top:64px;display:flex;flex-direction:column;gap:4px}
 #vf .strip img{width:86px;height:57px;object-fit:cover;border:2px solid #fff;border-radius:2px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
 #vf .strip b{font:800 10px Montserrat;background:rgba(0,0,0,.65);padding:1px 4px;margin-top:-18px;align-self:flex-end;position:relative}
-.tc #vf .chips{left:205px;right:200px}
 @media (max-width:640px){#vf .strip img{width:58px;height:39px}#vf .fr{inset:12% 4% 24%}#vf .chips{bottom:calc(24% + 6px)}#vf .top{top:calc(12% + 6px);font-size:11px}#vf .q{top:calc(12% + 22px)}}
 </style><div class="fr"><i style="left:33.3%;top:0;bottom:0;width:1px"></i><i style="left:66.6%;top:0;bottom:0;width:1px"></i><i style="top:33.3%;left:0;right:0;height:1px"></i><i style="top:66.6%;left:0;right:0;height:1px"></i></div><div class="lv"></div><div class="top"></div><div class="q"></div><div class="chips"></div><div class="strip"></div><div class="rec"></div>`;
 document.body.appendChild(vf);
-const vfTop = vf.querySelector('.top'), vfQ = vf.querySelector('.q'), vfChips = vf.querySelector('.chips'), vfLv = vf.querySelector('.lv'), vfStrip = vf.querySelector('.strip'), vfRec = vf.querySelector('.rec');
+const vfTop = vf.querySelector('.top'), vfQ = vf.querySelector('.q'), vfChips = vf.querySelector('.chips'), vfLv = vf.querySelector('.lv'), vfStrip = vf.querySelector('.strip'), vfRec = vf.querySelector('.rec'), vfFr = vf.querySelector('.fr');
 let lastStripN = -1, evalT = 0, lastEval = null;
 FP.ifoot = (mx, my) => { const f = -my, s = mx, c = Math.cos(FP.yaw), si = Math.sin(FP.yaw); return [c * f - si * s, si * f + c * s]; };
 FP.wantShot = false; FP.intOn = true;
@@ -843,12 +842,16 @@ FP.frameInt = dt => {
   // live evaluation in the viewfinder
   evalT -= dt; if (evalT <= 0 || FP.wantShot) { evalT = .2; lastEval = evalShot(); }
   const e = lastEval; vf.style.display = 'block';
-  vfTop.textContent = (e.r ? e.r.n : 'Прихожая') + ' · ' + Math.round(36 / (2 * Math.tan(FP.ifov * Math.PI / 360)) * .9) + ' мм · фото ' + I.shots.length + '/9 · видео ' + (I.rec ? '—' : I.video ? I.video.q + '/100' : 'нет');
-  vfRec.style.display = I.rec ? 'block' : 'none'; if (I.rec) vfRec.textContent = '● REC ' + Math.floor(I.rec.time / 60) + ':' + String(Math.floor(I.rec.time % 60)).padStart(2, '0') + ' · комнат ' + I.rec.rooms.size + '/' + videoKeys(I).length;
+  { // the frame shows exactly the 3:2 area that goes into the photo
+    const W = innerWidth, H = innerHeight, w = Math.min(W, H * 1.5) * .96, h = w / 1.5, l = (W - w) / 2, t = (H - h) / 2, k = l + '|' + t;
+    if (vf.dataset.k !== k) { vf.dataset.k = k; vfFr.style.inset = `${t}px ${l}px`; vfTop.style.top = (t + 8) + 'px'; vfQ.style.top = (t + 28) + 'px'; vfChips.style.cssText = `left:${l + 120}px;right:${l + 120}px;bottom:${t + 10}px`; vfLv.style.left = (l + w * .35) + 'px'; vfLv.style.right = (l + w * .35) + 'px'; }
+  }
+  vfTop.textContent = (e.r ? e.r.n : 'Прихожая') + ' · ' + Math.round(36 / (2 * Math.tan(FP.ifov * Math.PI / 360)) * .9) + ' мм';
+  vfRec.style.display = 'none'; if (I.rec) vfRec.textContent = '● REC ' + Math.floor(I.rec.time / 60) + ':' + String(Math.floor(I.rec.time % 60)).padStart(2, '0') + ' · комнат ' + I.rec.rooms.size + '/' + videoKeys(I).length;
   vfQ.textContent = e.r ? e.q + '/100' : '—'; vfQ.style.color = !e.r ? '#fff' : e.q >= 80 ? '#5ee08a' : e.q >= 60 ? '#ffd34d' : '#ff7a6e';
   vfLv.className = 'lv' + (Math.abs(FP.pitch) < .09 ? ' ok' : '');
-  vfChips.innerHTML = e.r ? (e.tips.length ? e.tips.map(t => `<span>${esc(t)}</span>`).join('') : '<span class="ok">отличный кадр — снимайте (Пробел)</span>') : `<span>${esc(e.tips[0])}</span>`;
-  if (lastStripN !== I.shots.length) { lastStripN = I.shots.length; vfStrip.innerHTML = ''; for (const s of I.shots.slice(-5).reverse()) { if (!s.img) continue; const im = document.createElement('img'); im.src = s.img; vfStrip.appendChild(im); const b = document.createElement('b'); b.textContent = s.q; vfStrip.appendChild(b); } }
+  vfChips.innerHTML = e.r ? (e.tips.length ? `<span>${esc(e.tips[0])}</span>` : '<span class="ok">отличный кадр — снимайте</span>') : `<span>${esc(e.tips[0])}</span>`;
+  if (lastStripN !== I.shots.length) { lastStripN = I.shots.length; vfStrip.innerHTML = ''; for (const s of I.shots.filter(x => x.img).slice(innerHeight < 500 ? -2 : -4).reverse()) { if (!s.img) continue; const im = document.createElement('img'); im.src = s.img; vfStrip.appendChild(im); const b = document.createElement('b'); b.textContent = s.q; vfStrip.appendChild(b); } }
   if (FP.wantShot) {
     FP.wantShot = false;
     if (!e.r) { log('Прихожую не снимаем — пройдите в комнату'); return; }

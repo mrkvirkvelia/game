@@ -162,18 +162,32 @@ input.t{font:600 16px Montserrat;padding:10px 12px;border:2px solid var(--line);
  .box{padding:14px 18px}.box h1{font-size:28px}.keys{font-size:12.5px;margin:6px 0}
 }
 
-/* apartment: arrows instead of the joystick; video and owner buttons */
-.ar{width:58px;height:58px;border-radius:14px;font-size:22px}
-#tUp{left:calc(74px + env(safe-area-inset-left));bottom:calc(84px + env(safe-area-inset-bottom))}
-#tDn{left:calc(74px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom))}
-#tLt{left:calc(10px + env(safe-area-inset-left));bottom:calc(51px + env(safe-area-inset-bottom))}
-#tRt{left:calc(138px + env(safe-area-inset-left));bottom:calc(51px + env(safe-area-inset-bottom))}
-#tRec{right:calc(112px + env(safe-area-inset-right));bottom:calc(38px + env(safe-area-inset-bottom));width:62px;height:62px;border-radius:50%;font-size:10px}
-#tRec i{display:block;width:16px;height:16px;border-radius:50%;background:#E3172D;margin:0 auto 3px}
-#tRec.on{background:#E3172D}#tRec.on i{background:#fff;border-radius:3px}
-#tOwn{right:calc(10px + env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));height:40px;border-radius:20px;padding:0 14px;font-size:12px}
-.tc.m-int #tUp,.tc.m-int #tDn,.tc.m-int #tLt,.tc.m-int #tRt,.tc.m-int #tRec,.tc.m-int #tOwn{display:block}
-.tc.busy #vf,.tc.m-int #jzone,.tc.m-int #joy,.tc.m-int #tside,.tc.m-int #log,.tc.m-int #mini,.tc.m-int #stats .bar,.tc.m-int #lvl{display:none!important}
+/* apartment: goal checklist, menu, two arrows on the left, one shutter on the right */
+#ihud{display:none}
+.inapt #ihud{display:block}
+#icheck{position:fixed;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));z-index:8;background:rgba(2,31,74,.82);color:#fff;border-radius:12px;padding:9px 12px 10px;min-width:170px;font:600 12.5px/1.5 Montserrat;pointer-events:none}
+#icheck h5{margin:0 0 2px;font:800 11px/1.3 Montserrat;letter-spacing:.06em;color:#9fc0ff}
+#icheck .cnt{font:900 22px/1.1 Montserrat}#icheck .cnt small{font:700 12px Montserrat;opacity:.8}
+#icheck .ok{color:#7CF29A}#icheck .no{opacity:.8}
+#icheck{max-width:min(230px,30vw)}#icheck div.ok:not(.cnt),#icheck div.no{display:inline-block;margin-right:9px;white-space:nowrap}#icheck .opt{display:block}
+#icheck .opt{opacity:.6;font-size:11.5px}
+#icheck button{pointer-events:auto;display:block;width:100%;margin-top:8px;border:0;border-radius:10px;background:#1fa35a;color:#fff;font:900 13px/1.2 Montserrat;padding:10px 8px;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(31,163,90,.35)}}
+#imenu{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));z-index:8;border:0;border-radius:12px;background:rgba(2,31,74,.82);color:#fff;font:800 14px Montserrat;padding:10px 16px;min-height:44px}
+#irec{display:none;position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:8;background:#E3172D;color:#fff;border-radius:14px;padding:5px 12px;font:900 13px Montserrat;pointer-events:none}
+.rec #irec{display:block}
+.inapt #stats,.inapt #mission,.inapt #log,.inapt #mini{display:none!important}
+.mbtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:2px solid var(--line);background:var(--alt);border-radius:12px;padding:12px 14px;margin:6px 0;font:700 15px Montserrat;color:var(--ink);min-height:52px;cursor:pointer}
+.mbtn b{font-size:20px;width:28px;text-align:center}
+.mbtn.g{background:#1fa35a;border-color:#1fa35a;color:#fff}
+.ar{width:72px;height:66px;border-radius:16px;font-size:24px;line-height:1}
+.ar small{display:block;font:800 9.5px Montserrat;margin-top:2px;opacity:.85}
+#tUp{left:calc(16px + env(safe-area-inset-left));bottom:calc(104px + env(safe-area-inset-bottom))}
+#tDn{left:calc(16px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom))}
+.tc.m-int #tUp,.tc.m-int #tDn{display:block}
+.tc.m-int #tF{right:calc(22px + env(safe-area-inset-right));bottom:calc(34px + env(safe-area-inset-bottom));width:86px;height:86px}
+.tc.m-int #tE{right:auto;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));max-width:44vw}
+.tc.busy #vf,.tc.busy #ihud,.tc.m-int #jzone,.tc.m-int #joy,.tc.m-int #tside{display:none!important}
 /* clean app-like screen on phones */
 .tc #street{display:none}
 .tc #log div:nth-last-child(n+3){display:none}
@@ -186,7 +200,6 @@ input.t{font:600 16px Montserrat;padding:10px 12px;border:2px solid var(--line);
  .tc #dlg{left:auto;right:calc(8px + env(safe-area-inset-right));transform:none;top:calc(8px + env(safe-area-inset-top));bottom:calc(8px + env(safe-area-inset-bottom));height:auto;width:min(600px,64vw)}
  .tc .dt{font-size:13.5px}
  .ts{width:44px;height:40px;font-size:9px}.ts b{font-size:14px}
- .tc #tOwn{top:calc(52px + env(safe-area-inset-top))}
 }
 #rot{display:none;position:fixed;inset:0;z-index:100;background:#021F4A;color:#fff;align-items:center;justify-content:center;text-align:center;font:800 18px/1.4 Montserrat;padding:30px}
 #rot b{display:block;font-size:64px;line-height:1;margin-bottom:12px;animation:rt 1.6s ease-in-out infinite}
@@ -208,6 +221,7 @@ input.t{font:600 16px Montserrat;padding:10px 12px;border:2px solid var(--line);
 <div id="phone"><div id="scr"></div></div>
 <div id="dlg"><div class="dh"><div class="av" id="dav"></div><div><b id="dname"></b><small id="dsub"></small></div></div><div class="trust"><i id="dtrust"></i></div><div class="dt" id="dtext"></div><div class="dop" id="dopts"></div></div>
 <div id="shot"></div>
+<div id="ihud"><div id="icheck"></div><button id="imenu">☰ Меню</button><div id="irec">● REC <span></span> · стоп в меню</div></div>
 <div id="rot"><div><b>⟲</b>Поверните телефон горизонтально</div></div>
 <div class="ov" id="ov"><div class="box" id="ovbox"></div></div>
 <div id="touch"><div id="jzone"></div><div id="joy"><i></i></div>
@@ -216,8 +230,7 @@ input.t{font:600 16px Montserrat;padding:10px 12px;border:2px solid var(--line);
 <button class="tb" id="tGas">ГАЗ</button>
 <button class="tb" id="tBrk">ТОРМОЗ<br><small>назад</small></button>
 <button class="tb" id="tHb">РУЧНИК</button>
-<button class="tb ar" id="tUp">▲</button><button class="tb ar" id="tDn">▼</button><button class="tb ar" id="tLt">◀</button><button class="tb ar" id="tRt">▶</button>
-<button class="tb" id="tRec"><i></i>ВИДЕО</button><button class="tb" id="tOwn">💬 Собственник</button>
+<button class="tb ar" id="tUp">▲<small>вперёд</small></button><button class="tb ar" id="tDn">▼<small>назад</small></button>
 <div id="tside"><button class="ts" id="tP"><b>☎</b>CRM</button><button class="ts" id="tG"><b>➜</b>ПУТЬ</button><button class="ts" id="tV"><b>◎</b>ВИД</button><button class="ts" id="tFS"><b>⛶</b>ЭКРАН</button></div></div>
 <script src="engine.js"></script>
 <script src="game.js"></script>

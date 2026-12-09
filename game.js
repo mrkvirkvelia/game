@@ -151,7 +151,7 @@ addEventListener('keydown', e => {
   if (['tab', ' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
   if (!keys[k]) pressed[k] = true; keys[k] = true; audioInit();
   if (dlgState.on && /^[1-4]$/.test(k)) { const b = $('dopts').querySelectorAll('button')[+k - 1]; if (b) b.click(); }
-  if (k === 'escape') { if (phoneOn && !dlgState.on) closePhone(); }
+  if (k === 'escape') { if (phoneOn && !dlgState.on) closePhone(); else if (INT && !dlgState.on && !modal) aptMenu(); }
   if (k === 'm') { muted = !muted; log(muted ? 'Звук выключен' : 'Звук включён'); }
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
@@ -183,12 +183,12 @@ if (TOUCH) document.body.classList.add('tc');
     const upf = () => { el.classList.remove('dn'); if (k) keys[k] = false; if (flag) touch[flag] = 0; };
     el.addEventListener('pointerdown', dn); el.addEventListener('pointerup', upf); el.addEventListener('pointercancel', upf); el.addEventListener('lostpointercapture', upf);
   };
-  hold($('tE'), 'e'); hold($('tF'), 'f'); hold($('tUp'), 'w'); hold($('tDn'), 's'); hold($('tLt'), 'arrowleft'); hold($('tRt'), 'arrowright'); hold($('tHb'), ' '); hold($('tGas'), null, 'gas'); hold($('tBrk'), null, 'brk'); hold($('tG'), 'g');
+  hold($('tE'), 'e'); hold($('tF'), 'f'); hold($('tUp'), 'w'); hold($('tDn'), 's'); hold($('tHb'), ' '); hold($('tGas'), null, 'gas'); hold($('tBrk'), null, 'brk'); hold($('tG'), 'g');
   const tap = (el, f) => el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); f(); });
   tap($('tP'), () => phoneOn ? closePhone() : openPhone());
   tap($('tV'), () => window.FP && FP.toggle && FP.toggle());
-  tap($('tRec'), () => toggleRec());
-  tap($('tOwn'), () => { if (INT && !dlgState.on && !modal) ownerInPerson(); });
+  $('imenu').addEventListener('click', e => { e.preventDefault(); aptMenu(); });
+  $('icheck').addEventListener('click', e => { if (e.target.closest('button')) { e.preventDefault(); leaveInterior(); } });
   const fs = $('tFS'), de = document.documentElement, canFS = document.fullscreenEnabled || document.webkitFullscreenEnabled;
   if (!canFS) fs.style.display = 'none';
   let autoFS = false;
@@ -196,6 +196,7 @@ if (TOUCH) document.body.classList.add('tc');
   tap(fs, () => { const on = document.fullscreenElement || document.webkitFullscreenElement; try { const r = on ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : (de.requestFullscreen || de.webkitRequestFullscreen).call(de, { navigationUI: 'hide' }); if (r && r.then) r.then(() => { if (!on && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => { }); }).catch(() => log('Полный экран недоступен в этом браузере')); } catch (er) { log('Полный экран недоступен в этом браузере'); } });
 })();
 function touchMode() {
+  document.body.classList.toggle('inapt', !!INT); document.body.classList.toggle('rec', !!(INT && INT.rec)); if (INT && INT.rec) { const t = INT.rec.time | 0; $('irec').lastElementChild.textContent = (t / 60 | 0) + ':' + String(t % 60).padStart(2, '0'); }
   if (!document.body.classList.contains('tc')) return;
   const md = modal || phoneOn || dlgState.on ? 'busy' : INT ? 'm-int' : PL && PL.car ? 'm-car' : 'm-walk';
   if (touchMode.md === md) return; touchMode.md = md;
@@ -203,8 +204,8 @@ function touchMode() {
   if (md === 'busy') { touch.gas = touch.brk = 0; touch.x = touch.y = 0; for (const k of ['w', 'a', 's', 'd', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' ', 'e', 'f']) keys[k] = false; document.querySelectorAll('.tb.dn').forEach(b => b.classList.remove('dn')); }
 }
 function ctrlHelp() {
-  if (document.body.classList.contains('tc')) return `<div class="keys"><div><kbd>Левый палец</kbd>джойстик — идти; дотянуть дальше — бежать</div><div><kbd>Правый палец</kbd>водить по экрану — камера</div><div><kbd>Щипок</kbd>ближе / дальше, объектив в квартире</div><div><kbd>Красная кнопка</kbd>появляется сама: сесть, войти, поговорить, свет</div><div><kbd>Машина</kbd>ГАЗ, ТОРМОЗ (держать — назад), РУЧНИК; руль — джойстик</div><div><kbd>Квартира</kbd>▲ вперёд, ▼ назад, ◀ ▶ поворот · белая кнопка — фото · ВИДЕО — обход · 💬 — собственник</div><div><kbd>☎ CRM</kbd>телефон · <kbd>➜</kbd>маршрут · <kbd>◎</kbd>вид</div><div><kbd>⟲</kbd>игра работает горизонтально, на весь экран</div></div>${/iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone ? '<p class="mut"><b>iPhone:</b> чтобы было на весь экран, как приложение — Safari → «Поделиться» → «На экран Домой» и запускайте с иконки.</p>' : ''}`;
-  return `<div class="keys"><div><kbd>WASD</kbd>идти / газ, тормоз, руль</div><div><kbd>Shift</kbd>бежать</div><div><kbd>E</kbd>сесть / выйти, действие</div><div><kbd>Пробел</kbd>ручник · снять фото</div><div><kbd>R</kbd>видео-обход в квартире</div><div><kbd>Tab</kbd>телефон (CRM, звонки)</div><div><kbd>G</kbd>маршрут к задаче</div><div><kbd>2 пальца</kbd>по трекпаду — камера (или зажать и тянуть)</div><div><kbd>Щипок</kbd>ближе / дальше, объектив в квартире</div><div><kbd>V</kbd>камера сзади / вид сверху</div><div><kbd>H</kbd>сигнал · <kbd>M</kbd>звук</div><div><kbd>1–3</kbd>варианты ответа</div><div><kbd>Esc</kbd>закрыть</div></div>`;
+  if (document.body.classList.contains('tc')) return `<div class="keys"><div><kbd>Левый палец</kbd>джойстик — идти; дотянуть дальше — бежать</div><div><kbd>Правый палец</kbd>водить по экрану — камера</div><div><kbd>Щипок</kbd>ближе / дальше, объектив в квартире</div><div><kbd>Красная кнопка</kbd>появляется сама: сесть, войти, поговорить, свет</div><div><kbd>Машина</kbd>ГАЗ, ТОРМОЗ (держать — назад), РУЧНИК; руль — джойстик</div><div><kbd>Квартира</kbd>▲ вперёд, ▼ назад, повернуться — пальцем · белая кнопка — фото · ☰ Меню — собственник, видео, выход</div><div><kbd>☎ CRM</kbd>телефон · <kbd>➜</kbd>маршрут · <kbd>◎</kbd>вид</div><div><kbd>⟲</kbd>игра работает горизонтально, на весь экран</div></div>${/iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone ? '<p class="mut"><b>iPhone:</b> чтобы было на весь экран, как приложение — Safari → «Поделиться» → «На экран Домой» и запускайте с иконки.</p>' : ''}`;
+  return `<div class="keys"><div><kbd>WASD</kbd>идти / газ, тормоз, руль</div><div><kbd>Shift</kbd>бежать</div><div><kbd>E</kbd>сесть / выйти, действие</div><div><kbd>Пробел</kbd>ручник · снять фото</div><div><kbd>Esc</kbd>меню в квартире: собственник, видео, выход</div><div><kbd>Tab</kbd>телефон (CRM, звонки)</div><div><kbd>G</kbd>маршрут к задаче</div><div><kbd>2 пальца</kbd>по трекпаду — камера (или зажать и тянуть)</div><div><kbd>Щипок</kbd>ближе / дальше, объектив в квартире</div><div><kbd>V</kbd>камера сзади / вид сверху</div><div><kbd>H</kbd>сигнал · <kbd>M</kbd>звук</div><div><kbd>1–3</kbd>варианты ответа</div><div><kbd>Esc</kbd>закрыть</div></div>`;
 }
 
 /* ---------- HUD helpers ---------- */
@@ -606,7 +607,10 @@ function enterInterior(lead) {
     modal++; overlay(`<h2>Собственника забрали</h2><p>Пока вы ехали, другой агент первым внёс этого собственника в базу и записался на съёмку.</p><p class="mut">Стандарт 2.1.8 «Руководство по закреплению»: фиксируйте планы на объект в «Make a Photo from Platform» ДО фотографирования — даже если съёмка через неделю. Фиксация закрепляет собственника за вами на 90 дней, сделка — навсегда.</p><button class="big" id="go">Понятно</button>`);
     $('go').onclick = () => { closeOverlay(); modal--; }; return;
   }
-  INT = genInterior(lead); toast(LB(lead.id).street, 'Уберите лишнее, включите свет, снимайте из угла (Пробел)');
+  INT = genInterior(lead);
+  if (!lead.shots.some(s => s.k === 'ext')) { const day = S.t > 8 * 60 && S.t < 19 * 60; INT.shots.push({ n: 'Экстерьер и подъезд', k: 'ext', q: day ? 74 + Math.round(Math.random() * 12) : 45 }); }
+  else INT.shots.push(...lead.shots.filter(s => s.k === 'ext'));
+  toast('Съёмка: 9 фото', 'Пройдите все комнаты · фото подъезда уже есть');
 }
 function intCollide(x, y, r) {
   for (const [x0, y0, x1, y1] of INT.walls) {
@@ -640,7 +644,7 @@ function updInterior(dt) {
   if (pressed.e && act) act[2]();
   if (pressed[' '] || pressed.f) { if (f3) FP.wantShot = true; else if (r && r.k !== 'hall') takeShot(r); }
   if (pressed.r) toggleRec();
-  recTick(dt);
+  recTick(dt); renderCheck();
 }
 function takeShot(r) {
   const tidy = !INT.clutter.some(c => c.room === r), day = S.t > 8 * 60 && S.t < 19 * 60;
@@ -648,6 +652,41 @@ function takeShot(r) {
   const q = Math.round(30 + (tidy ? 30 : 0) + (r.light ? 18 : day && r.k !== 'bath' ? 8 : 0) + (corner ? 17 : 0) + Math.random() * 5);
   const tips = []; if (!tidy) tips.push('лишние вещи в кадре'); if (!r.light) tips.push('темно'); if (!corner) tips.push('снимайте из угла');
   recordShot(r, q, tips, null);
+}
+
+/* apartment goal: 9 photos covering the rooms, then leave and post */
+function shootNeeds(I) {
+  const L = LB(I.lead.id), have = new Set(I.shots.map(s => s.k === 'kitchenette' ? 'kitchen' : s.k));
+  const list = [['living', 'Гостиная'], ['kitchen', 'Кухня'], ['bed', 'Спальня'], ['bath', 'Санузел'], ['ext', 'Подъезд']]
+    .filter(([k]) => k !== 'bed' || L.beds).filter(([k]) => k !== 'kitchen' || I.rooms.some(r => r.k === 'kitchen' || r.k === 'kitchenette'))
+    .map(([k, n]) => ({ k, n, done: have.has(k) }));
+  return { list, n: I.shots.length, ok: I.shots.length >= 9 && list.every(x => x.done) };
+}
+function renderCheck() {
+  const I = INT; if (!I) return; const nd = shootNeeds(I);
+  const key = nd.n + '|' + nd.list.map(x => +x.done).join('') + '|' + (I.video ? I.video.q : '') + '|' + !!I.rec;
+  if (renderCheck.k === key) return; renderCheck.k = key;
+  $('icheck').innerHTML = `<h5>СЪЁМКА КВАРТИРЫ</h5><div class="cnt ${nd.n >= 9 ? 'ok' : ''}">📷 ${Math.min(nd.n, 99)} <small>/ 9 фото</small></div>` +
+    nd.list.map(x => `<div class="${x.done ? 'ok' : 'no'}">${x.done ? '✓' : '○'} ${x.n}</div>`).join('') +
+    `<div class="opt">${I.video ? '✓ Видео ' + I.video.q + '/100' : '○ Видео — по желанию, в меню'}</div>` +
+    (nd.ok ? '<button>✓ Готово — выйти и выложить</button>' : '');
+}
+async function aptMenu() {
+  if (!INT || modal || dlgState.on) return;
+  const I = INT, nd = shootNeeds(I);
+  modal++;
+  overlay(`<h2>Меню съёмки</h2><p class="mut">Фото ${nd.n}/9${nd.ok ? ' — всё готово, можно выходить' : ' · не хватает: ' + (nd.list.filter(x => !x.done).map(x => x.n.toLowerCase()).join(', ') || (9 - nd.n) + ' фото')}</p>
+  <button class="mbtn" data-m="talk"><b>💬</b>Поговорить с собственником</button>
+  <button class="mbtn" data-m="rec"><b>${I.rec ? '■' : '🎥'}</b>${I.rec ? 'Остановить видео' : 'Снять видео-обход (по желанию)'}</button>
+  <button class="mbtn ${nd.ok ? 'g' : ''}" data-m="exit"><b>🚪</b>${nd.ok ? 'Завершить съёмку и выложить в канал' : 'Выйти из квартиры'}</button>
+  <button class="mbtn" data-m="help"><b>❔</b>Как сделать хороший кадр</button>
+  <button class="mbtn" data-m="back"><b>▶</b>Продолжить съёмку</button>`);
+  const m = await new Promise(res => $('ovbox').querySelectorAll('.mbtn').forEach(b => b.onclick = () => res(b.dataset.m)));
+  closeOverlay(); modal--;
+  if (m === 'talk') ownerInPerson();
+  else if (m === 'rec') toggleRec();
+  else if (m === 'exit') leaveInterior();
+  else if (m === 'help') { modal++; overlay(`<h2>Хороший кадр</h2><p>1. Уберите вещи с пола — подойдите и нажмите кнопку «убрать».</p><p>2. Включите свет — выключатель у двери комнаты.</p><p>3. Встаньте в угол и смотрите на центр комнаты.</p><p>4. Держите камеру ровно — линия в центре станет зелёной.</p><p class="mut">Оценка кадра видна в видоискателе. Нужно 9 фото: гостиная, кухня, спальня, санузел; подъезд снимается сам при входе.</p><button class="big" id="go">Понятно</button>`); $('go').onclick = () => { closeOverlay(); modal--; }; }
 }
 
 /* video room tour: record the 3D view while walking through every room */
@@ -664,8 +703,7 @@ function toggleRec() {
     }
   } catch (e) { mr = null; }
   I.rec = { t0: performance.now(), mr, chunks, rooms: new Set(), turn: 0, dark: 0, time: 0, yaw: window.FP ? FP.yaw : 0 };
-  $('tRec').classList.add('on'); beep(880, .08, 'sine', .05);
-  log('Видео пишется: пройдите все комнаты плавно, со светом. Стоп — та же кнопка.');
+  beep(880, .08, 'sine', .05); toast('Запись видео', 'Пройдите все комнаты плавно · стоп — в меню');
 }
 function recTick(dt) {
   const R = INT && INT.rec; if (!R) return;
@@ -675,7 +713,7 @@ function recTick(dt) {
   if (R.time > 150) stopRec();
 }
 function stopRec() {
-  const I = INT, R = I.rec; if (!R) return; I.rec = null; $('tRec').classList.remove('on');
+  const I = INT, R = I.rec; if (!R) return; I.rec = null;
   const dur = R.time, need = videoKeys(I), seen = need.filter(k => R.rooms.has(k)), cov = need.length ? seen.length / need.length : 1;
   const turn = R.turn / Math.max(1, dur), dark = R.dark / Math.max(1, dur);
   let q = 15 + Math.round(40 * cov) + Math.round(15 * clamp(dur / 30, 0, 1)) + (turn < .55 ? 15 : turn < .9 ? 8 : 0) + Math.round(15 * (1 - clamp(dark * 1.5, 0, 1)));
@@ -743,16 +781,15 @@ async function leaveInterior() {
   if ((shots.some(s => s.img) || INT.video) && !(await gallery(shots, INT.video))) return;
   const need = ['living', 'bath', 'ext'].concat(L.beds ? ['bed'] : []).concat(L.beds ? ['kitchen'] : []);
   const have = new Set(shots.map(s => s.k === 'kitchenette' ? 'kitchen' : s.k));
-  if (INT.video && INT.video.cov >= .99) have.add('video'); need.push('video');
   const miss = need.filter(k => !have.has(k));
   const names = { video: 'видео-обход всех комнат (кнопка ВИДЕО / R)', living: 'гостиная', bath: 'санузел', ext: 'экстерьер и подъезд (снимите на улице)', bed: 'спальня', kitchen: 'кухня' };
   if (shots.length < 9 || miss.length) {
     dlgOpen('Проверка съёмки', `${shots.length} фото`, '#E3172D', '!', null);
-    sys(`Стандарт: минимум 9 фото интерьера и экстерьера и видео-обход по всему маршруту осмотра. ${shots.length < 9 ? `Сейчас ${shots.length}. ` : ''}${miss.length ? 'Не хватает: ' + miss.map(k => names[k]).join(', ') + '.' : ''}`);
+    sys(`Стандарт: минимум 9 фото интерьера и экстерьера по всему маршруту осмотра. ${shots.length < 9 ? `Сейчас ${shots.length}. ` : ''}${miss.length ? 'Не хватает: ' + miss.map(k => names[k]).join(', ') + '.' : ''}`);
     const c = await choose([{ t: 'Вернуться и доснять', b: 1 }, { t: 'Уйти всё равно' }]); dlgClose(); if (c.b) return;
   }
   lead.shots = shots; if (INT.video) lead.video = { q: INT.video.q, dur: INT.video.dur }; INT = null; hint('');
-  if (shots.length >= 1 && !miss.filter(k => k !== 'ext' && k !== 'video').length) { lead.st = 'shot'; log('Съёмка готова. Теперь Owner Information в CRM.'); S.target = null; setTimeout(() => openPhone('crm'), 300); }
+  if (shots.length >= 1 && !miss.filter(k => k !== 'ext').length) { lead.st = 'shot'; S.target = null; setTimeout(() => postNow(lead), 300); if (0) setTimeout(() => openPhone('crm'), 300); }
   else { log('Съёмка не закончена — вернитесь, пока собственник на месте.'); }
   const p = PL; const e = [L.ex, L.ey]; p.x = e[0]; p.y = e[1];
 }
@@ -805,6 +842,12 @@ function addrVariants(L) {
   const en = L.streetEn ? L.streetEn.replace(/^(\d+\s)/, '') : 'Irakli Abashidze Street';
   const ru = (L.street || 'Абашидзе').replace(/ улица| ул\.|улица /, '').trim();
   return shuffle([{ t: `${num} ${en}`, g: 1 }, { t: `${ru} ${num}`, g: 0 }, { t: `${en.replace(/ Street| Avenue/, ' St')} ${num}`, g: 0 }]);
+}
+function postNow(lead) {
+  modal++;
+  overlay(`<h2>Съёмка готова ✓</h2><p>${lead.shots.length} фото${lead.video ? ' и видео-обход' : ''}. Осталось внести объект в CRM и выложить пост в канал.</p><button class="big" id="go">Внести в CRM и выложить</button> <button class="big" id="later" style="background:#4A5A75">Позже</button>`);
+  $('go').onclick = () => { closeOverlay(); modal--; ownerInfo(lead); };
+  $('later').onclick = () => { closeOverlay(); modal--; log('Owner Information и пост — в телефоне, CRM.'); };
 }
 async function ownerInfo(lead) {
   closePhone(); const L = LB(lead.id), o = lead.owner; let score = 0;
@@ -890,7 +933,7 @@ function renderPhone(view) {
     }).join('') + (done.length ? '<p class="mut" style="margin-top:14px">Архив</p>' + done.map(l => { const L = LB(l.id); return `<div class="card"><span class="chip ${l.st === 'won' ? 'g' : ''}">${l.st === 'won' ? 'сделка +' + money(l.earned) : 'потерян'}</span><h4>${esc(headline(L, l.price))}</h4>${l.lostWhy ? `<p>${esc(l.lostWhy)}</p>` : ''}</div>`; }).join('') : '') + '</div>';
   } else if (view.startsWith('post:') || view === 'tg') {
     const ids = view === 'tg' ? S.posts.map(p => p.id) : [view.slice(5)];
-    h = top + head(view === 'tg' ? 'Rent in Tbilisi · канал' : 'Пост опубликован', view === 'tg' ? 'home' : 'crm') + '<div class="pbody">' + (ids.length ? ids.map(id => { const L = LB(id), lead = S.leads.find(l => l.id === id); if (!L || !lead) return ''; const imgs = L.ph ? Array.from({ length: Math.min(L.ph, 6) }, (_, i) => `photos/${L.id}_${i}.jpg`) : []; return `<div class="post">${imgs.length ? `<div class="gal">${imgs.map(s => `<img src="${s}" alt="" loading="lazy">`).join('')}</div>` : `<div style="aspect-ratio:4/3;background:linear-gradient(135deg,#E6ECF7,#c9d6ee);display:grid;place-items:center;color:#032D6A;font:800 14px Montserrat">${lead.shots.length} фото</div>`}<div class="pt"><b>${esc(headline(L, lead.price))}</b>\n\n${esc(postText(L, lead))}</div></div>${L.ph ? '<p class="mut">Фото — реальные снимки объекта с hge.ge.</p>' : ''}`; }).join('') : '<p class="mut">Пока нет публикаций.</p>') + '</div>';
+    h = top + head(view === 'tg' ? 'Rent in Tbilisi · канал' : 'Пост опубликован', view === 'tg' ? 'home' : 'crm') + '<div class="pbody">' + (ids.length ? ids.map(id => { const L = LB(id), lead = S.leads.find(l => l.id === id); if (!L || !lead) return ''; const own = (lead.shots || []).filter(x => x.img).sort((a, b) => b.q - a.q).map(x => x.img), imgs = own.length >= 3 ? own.slice(0, 6) : L.ph ? Array.from({ length: Math.min(L.ph, 6) }, (_, i) => `photos/${L.id}_${i}.jpg`) : []; return `<div class="post">${imgs.length ? `<div class="gal">${imgs.map(s => `<img src="${s}" alt="" loading="lazy">`).join('')}</div>` : `<div style="aspect-ratio:4/3;background:linear-gradient(135deg,#E6ECF7,#c9d6ee);display:grid;place-items:center;color:#032D6A;font:800 14px Montserrat">${lead.shots.length} фото</div>`}<div class="pt"><b>${esc(headline(L, lead.price))}</b>\n\n${esc(postText(L, lead))}</div></div>${L.ph ? '<p class="mut">Фото — реальные снимки объекта с hge.ge.</p>' : ''}`; }).join('') : '<p class="mut">Пока нет публикаций.</p>') + '</div>';
   } else if (view === 'map') {
     h = top + head('Карта') + `<div class="pbody" style="padding:6px"><canvas id="bigmap" width="600" height="760" style="width:100%;border-radius:12px;background:#26313b;touch-action:none"></canvas><p class="mut">Нажмите на точку объекта, метро или места, чтобы проложить маршрут.</p></div>`;
   } else if (view === 'std') {
