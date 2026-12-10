@@ -96,13 +96,14 @@ function startScreen() {
   modal++;
   overlay(`<div class="wm" style="text-align:left;padding:0">HOMES<span>IN <svg viewBox="0 0 10 10"><path fill="#E3172D" d="M4 0h2v4h4v2H6v4H4V6H0V4h4z"/></svg> GEORGIA</span></div>
   <h1>Агент Тбилиси</h1>
+  ${installHTML()}
   <p>Ты — новый агент Homes in Georgia. Город настоящий: улицы, дома и мосты Тбилиси из OpenStreetMap, квартиры — реальные объекты с hge.ge. Обзванивай собственников, снимай квартиры по нашим стандартам, публикуй в канал и закрывай сделки. Утро начинается в кафе Chiti на Такаишвили.</p>
   <p><input class="t" id="nm" maxlength="24" placeholder="Имя агента" value="${esc(saved ? saved.name : '')}"></p>
   ${ctrlHelp()}
   <p class="mut">Собственники, клиенты и телефоны в игре вымышлены. Адреса, цены, площади и фото — публичные объявления hge.ge. Правила — стандарты Homes in Georgia из MOLECULA.</p>
   <button class="big" id="go">${saved ? 'Новая игра' : 'Начать день'}</button> ${saved ? `<button class="big" id="cont" style="background:#032D6A">Продолжить: день ${saved.day}, ${money(saved.money)}</button>` : ''}`);
   const go = () => { audioInit(); const n = $('nm').value.trim() || 'Агент'; newState(n); spawnWorld(); closeOverlay(); modal--; tutorial(); };
-  $('go').onclick = go;
+  $('go').onclick = go; if ($('inst')) $('inst').onclick = () => { installEv && installEv.prompt(); installEv = null; $('inst').remove(); };
   if (saved) $('cont').onclick = () => { audioInit(); loadState(saved); closeOverlay(); modal--; toast(`День ${S.day}`, fmtT(S.t)); };
 }
 function saveGame(silent) {
@@ -151,7 +152,7 @@ addEventListener('keydown', e => {
   if (['tab', ' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
   if (!keys[k]) pressed[k] = true; keys[k] = true; audioInit();
   if (dlgState.on && /^[1-4]$/.test(k)) { const b = $('dopts').querySelectorAll('button')[+k - 1]; if (b) b.click(); }
-  if (k === 'escape') { if (phoneOn && !dlgState.on) closePhone(); else if (INT && !dlgState.on && !modal) aptMenu(); }
+  if (k === 'escape') { if (phoneOn && !dlgState.on) closePhone(); else if (INT && !dlgState.on && !modal) aptMenu(); else if (PL && !INT && !phoneOn && !dlgState.on && !modal) pauseMenu(); }
   if (k === 'm') { muted = !muted; log(muted ? 'Звук выключен' : 'Звук включён'); }
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
@@ -183,18 +184,65 @@ if (TOUCH) document.body.classList.add('tc');
     const upf = () => { el.classList.remove('dn'); if (k) keys[k] = false; if (flag) touch[flag] = 0; };
     el.addEventListener('pointerdown', dn); el.addEventListener('pointerup', upf); el.addEventListener('pointercancel', upf); el.addEventListener('lostpointercapture', upf);
   };
-  hold($('tE'), 'e'); hold($('tF'), 'f'); hold($('tUp'), 'w'); hold($('tDn'), 's'); hold($('tHb'), ' '); hold($('tGas'), null, 'gas'); hold($('tBrk'), null, 'brk'); hold($('tG'), 'g');
+  hold($('tE'), 'e'); hold($('tF'), 'f'); hold($('tUp'), 'w'); hold($('tDn'), 's'); hold($('tHb'), ' '); hold($('tGas'), null, 'gas'); hold($('tBrk'), null, 'brk');
   const tap = (el, f) => el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); f(); });
   tap($('tP'), () => phoneOn ? closePhone() : openPhone());
-  tap($('tV'), () => window.FP && FP.toggle && FP.toggle());
+  tap($('tM'), () => pauseMenu());
+  $('mission').addEventListener('click', () => { if (PL && !INT && !modal && !phoneOn && !dlgState.on) { routeToTask(); beep(700, .05, 'sine', .04); } });
+  // iPhone Safari ignores user-scalable=no: block pinch-zoom, double-tap zoom and rubber-band scrolling of the page itself
+  for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+  const scrollable = el => el && el.closest && el.closest('.pbody,.dt,.dop,.box,#ovbox');
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 || !scrollable(e.target)) e.preventDefault(); }, { passive: false });
+  let lastEnd = 0; document.addEventListener('touchend', e => { const n = Date.now(); if (n - lastEnd < 320 && !scrollable(e.target) && !e.target.closest('input')) e.preventDefault(); lastEnd = n; }, { passive: false });
   $('imenu').addEventListener('click', e => { e.preventDefault(); aptMenu(); });
   $('icheck').addEventListener('click', e => { if (e.target.closest('button')) { e.preventDefault(); leaveInterior(); } });
-  const fs = $('tFS'), de = document.documentElement, canFS = document.fullscreenEnabled || document.webkitFullscreenEnabled;
-  if (!canFS) fs.style.display = 'none';
+  const de = document.documentElement, canFS = document.fullscreenEnabled || document.webkitFullscreenEnabled;
   let autoFS = false;
-  addEventListener('pointerup', e => { if (autoFS || e.pointerType !== 'touch' || !canFS) return; autoFS = true; if (document.fullscreenElement || document.webkitFullscreenElement) return; try { const r = (de.requestFullscreen || de.webkitRequestFullscreen).call(de, { navigationUI: 'hide' }); if (r && r.then) r.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { })).catch(() => { }); } catch (er) { } }, { capture: true });
-  tap(fs, () => { const on = document.fullscreenElement || document.webkitFullscreenElement; try { const r = on ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : (de.requestFullscreen || de.webkitRequestFullscreen).call(de, { navigationUI: 'hide' }); if (r && r.then) r.then(() => { if (!on && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => { }); }).catch(() => log('Полный экран недоступен в этом браузере')); } catch (er) { log('Полный экран недоступен в этом браузере'); } });
+  addEventListener('pointerup', e => { if (autoFS || e.pointerType !== 'touch' || !canFS) return; autoFS = true; goFull(); }, { capture: true });
 })();
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const APP = navigator.standalone || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+let installEv = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; });
+function goFull() {
+  const de = document.documentElement, on = document.fullscreenElement || document.webkitFullscreenElement;
+  if (on) return;
+  try { const r = (de.requestFullscreen || de.webkitRequestFullscreen).call(de, { navigationUI: 'hide' }); if (r && r.then) r.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { })).catch(() => { }); } catch (er) { }
+}
+const shareIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="#0a84ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+function installHTML() {
+  if (APP) return '';
+  if (IOS) return `<h2>Играть на весь экран, как в приложении</h2><p class="mut">В Safari сверху и снизу всегда видны вкладки и адрес. Установите игру на экран «Домой» — откроется без браузера, на весь экран.</p>
+  <div class="inst"><div><i>${shareIcon}</i>1. Нажмите «Поделиться» в Safari</div><div><i>＋</i>2. Выберите «На экран Домой» → «Добавить»</div><div><i><img src="icon-192.png" style="width:44px;border-radius:12px"></i>3. Запускайте игру с иконки</div></div>`;
+  if (installEv) return `<h2>Установить как приложение</h2><p class="mut">Откроется на весь экран, без вкладок браузера.</p><button class="big" id="inst" style="background:#032D6A">Установить игру</button>`;
+  return '';
+}
+async function pauseMenu() {
+  if (modal || dlgState.on || INT) return;
+  if (phoneOn) closePhone();
+  modal++;
+  const canFS = (document.fullscreenEnabled || document.webkitFullscreenEnabled) && !APP;
+  overlay(`<h2>Пауза</h2><div class="mgrid">
+  <button class="mbtn g" data-m="back"><b>▶</b>Продолжить</button>
+  <button class="mbtn" data-m="route"><b>➜</b>Маршрут к задаче</button>
+  <button class="mbtn" data-m="view"><b>◎</b>${window.FP && FP.on ? 'Вид сверху (карта)' : 'Камера за героем (3D)'}</button>
+  <button class="mbtn" data-m="gfx"><b>✦</b>Графика: ${window.FP && FP.q && !FP.q.hi ? 'экономная — включить высокую' : 'высокая — включить экономную'}</button>
+  <button class="mbtn" data-m="mute"><b>${muted ? '🔇' : '🔊'}</b>${muted ? 'Включить звук' : 'Выключить звук'}</button>
+  ${canFS ? '<button class="mbtn" data-m="fs"><b>⛶</b>Полный экран</button>' : ''}
+  ${!APP && (IOS || installEv) ? '<button class="mbtn" data-m="inst"><b>📲</b>Установить как приложение</button>' : ''}
+  <button class="mbtn" data-m="help"><b>❔</b>Управление</button>
+  <button class="mbtn" data-m="save"><b>💾</b>Сохранить игру</button></div>`);
+  const m = await new Promise(res => $('ovbox').querySelectorAll('.mbtn').forEach(b => b.onclick = () => res(b.dataset.m)));
+  closeOverlay(); modal--;
+  if (m === 'route') routeToTask();
+  else if (m === 'view') window.FP && FP.toggle && FP.toggle();
+  else if (m === 'gfx') { if (window.FP && FP.setGfx) { FP.setGfx(!FP.q.hi); toast('Графика', FP.q.hi ? 'высокая' : 'экономная'); } }
+  else if (m === 'mute') { muted = !muted; toast(muted ? 'Звук выключен' : 'Звук включён'); }
+  else if (m === 'fs') goFull();
+  else if (m === 'inst') { if (installEv) { installEv.prompt(); installEv = null; } else { modal++; overlay(installHTML() + '<button class="big" id="ok">Понятно</button>'); $('ok').onclick = () => { closeOverlay(); modal--; }; } }
+  else if (m === 'help') { modal++; overlay(`<h2>Управление</h2>${ctrlHelp()}<button class="big" id="ok">Понятно</button>`); $('ok').onclick = () => { closeOverlay(); modal--; }; }
+  else if (m === 'save') { saveGame(); }
+}
+if (IOS && !APP) $('rot').firstElementChild.insertAdjacentHTML('beforeend', `<p style="font:600 14px/1.5 Montserrat;opacity:.9;max-width:320px;margin:18px auto 0">Лучше как приложение, без вкладок Safari:<br>«Поделиться» ${shareIcon.replace('stroke="#0a84ff"', 'stroke="#fff" style="width:18px;height:18px;vertical-align:-3px"')} → «На экран Домой» → запуск с иконки</p>`);
 function touchMode() {
   document.body.classList.toggle('inapt', !!INT); document.body.classList.toggle('rec', !!(INT && INT.rec)); if (INT && INT.rec) { const t = INT.rec.time | 0; $('irec').lastElementChild.textContent = (t / 60 | 0) + ':' + String(t % 60).padStart(2, '0'); }
   if (!document.body.classList.contains('tc')) return;
@@ -204,7 +252,7 @@ function touchMode() {
   if (md === 'busy') { touch.gas = touch.brk = 0; touch.x = touch.y = 0; for (const k of ['w', 'a', 's', 'd', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' ', 'e', 'f']) keys[k] = false; document.querySelectorAll('.tb.dn').forEach(b => b.classList.remove('dn')); }
 }
 function ctrlHelp() {
-  if (document.body.classList.contains('tc')) return `<div class="keys"><div><kbd>Левый палец</kbd>джойстик — идти; дотянуть дальше — бежать</div><div><kbd>Правый палец</kbd>водить по экрану — камера</div><div><kbd>Щипок</kbd>ближе / дальше, объектив в квартире</div><div><kbd>Красная кнопка</kbd>появляется сама: сесть, войти, поговорить, свет</div><div><kbd>Машина</kbd>ГАЗ, ТОРМОЗ (держать — назад), РУЧНИК; руль — джойстик</div><div><kbd>Квартира</kbd>▲ вперёд, ▼ назад, повернуться — пальцем · белая кнопка — фото · ☰ Меню — собственник, видео, выход</div><div><kbd>☎ CRM</kbd>телефон · <kbd>➜</kbd>маршрут · <kbd>◎</kbd>вид</div><div><kbd>⟲</kbd>игра работает горизонтально, на весь экран</div></div>${/iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone ? '<p class="mut"><b>iPhone:</b> чтобы было на весь экран, как приложение — Safari → «Поделиться» → «На экран Домой» и запускайте с иконки.</p>' : ''}`;
+  if (document.body.classList.contains('tc')) return `<div class="keys"><div><kbd>Левый палец</kbd>джойстик — идти; дотянуть до края — бежать; в машине — руль</div><div><kbd>Правый палец</kbd>водить по экрану — камера; щипок — ближе / дальше</div><div><kbd>Красная кнопка</kbd>появляется сама: сесть, выйти, войти, поговорить</div><div><kbd>◉ ФОТО</kbd>снять экстерьер дома</div><div><kbd>Машина</kbd>▲ ГАЗ, ▼ ТОРМОЗ (держать — назад), Ⓟ РУЧНИК</div><div><kbd>Задача</kbd>тап по ней вверху — маршрут</div><div><kbd>☎</kbd>телефон: CRM, звонки, пост · <kbd>☰</kbd>пауза и настройки</div><div><kbd>Квартира</kbd>▲ ▼ ходить, белая кнопка — фото, ☰ Меню — собственник, видео, выход</div></div>`;
   return `<div class="keys"><div><kbd>WASD</kbd>идти / газ, тормоз, руль</div><div><kbd>Shift</kbd>бежать</div><div><kbd>E</kbd>сесть / выйти, действие</div><div><kbd>Пробел</kbd>ручник · снять фото</div><div><kbd>Esc</kbd>меню в квартире: собственник, видео, выход</div><div><kbd>Tab</kbd>телефон (CRM, звонки)</div><div><kbd>G</kbd>маршрут к задаче</div><div><kbd>2 пальца</kbd>по трекпаду — камера (или зажать и тянуть)</div><div><kbd>Щипок</kbd>ближе / дальше, объектив в квартире</div><div><kbd>V</kbd>камера сзади / вид сверху</div><div><kbd>H</kbd>сигнал · <kbd>M</kbd>звук</div><div><kbd>1–3</kbd>варианты ответа</div><div><kbd>Esc</kbd>закрыть</div></div>`;
 }
 
@@ -228,8 +276,8 @@ function updHUD() {
   $('lvl').textContent = `${levelName()} · сделок ${S.deals} · экскл. ${S.excl}`;
 
   $('en').firstElementChild.style.width = S.energy + '%'; $('en').firstElementChild.style.background = S.energy < 20 ? '#E3172D' : '#7CF29A';
-  $('rep').firstElementChild.style.width = S.rep + '%';
-  const mt = missionText(); $('mtext').textContent = document.body.classList.contains('tc') ? mt.replace(/\(Tab\)/g, '(кнопка ☎ CRM)').replace(/\(G\)/g, '(➜ ПУТЬ)').replace(/\(E\)/g, '(красная кнопка)').replace(/ \(Пробел\)/g, '') : mt;
+  $('rep').firstElementChild.style.width = S.rep + '%'; $('tP').classList.toggle('ring', !!S.ring);
+  const mt = missionText(); $('mtext').textContent = document.body.classList.contains('tc') ? mt.replace(/\(Tab\)/g, '(кнопка ☎ CRM)').replace(/\(G\)/g, '(тап по задаче)').replace(/\(E\)/g, '(красная кнопка)').replace(/ \(Пробел\)/g, '') : mt;
 }
 function routeToTask() {
   const p = PL.car || PL; const pick = S.leads.filter(l => l.st === 'agreed' || l.st === 'showing').sort((a, b) => (a.st === 'agreed' ? a.appt : a.show) - (b.st === 'agreed' ? b.appt : b.show))[0];
@@ -676,11 +724,11 @@ async function aptMenu() {
   const I = INT, nd = shootNeeds(I);
   modal++;
   overlay(`<h2>Меню съёмки</h2><p class="mut">Фото ${nd.n}/9${nd.ok ? ' — всё готово, можно выходить' : ' · не хватает: ' + (nd.list.filter(x => !x.done).map(x => x.n.toLowerCase()).join(', ') || (9 - nd.n) + ' фото')}</p>
-  <button class="mbtn" data-m="talk"><b>💬</b>Поговорить с собственником</button>
+  <div class="mgrid"><button class="mbtn" data-m="talk"><b>💬</b>Поговорить с собственником</button>
   <button class="mbtn" data-m="rec"><b>${I.rec ? '■' : '🎥'}</b>${I.rec ? 'Остановить видео' : 'Снять видео-обход (по желанию)'}</button>
   <button class="mbtn ${nd.ok ? 'g' : ''}" data-m="exit"><b>🚪</b>${nd.ok ? 'Завершить съёмку и выложить в канал' : 'Выйти из квартиры'}</button>
   <button class="mbtn" data-m="help"><b>❔</b>Как сделать хороший кадр</button>
-  <button class="mbtn" data-m="back"><b>▶</b>Продолжить съёмку</button>`);
+  <button class="mbtn" data-m="back"><b>▶</b>Продолжить съёмку</button></div>`);
   const m = await new Promise(res => $('ovbox').querySelectorAll('.mbtn').forEach(b => b.onclick = () => res(b.dataset.m)));
   closeOverlay(); modal--;
   if (m === 'talk') ownerInPerson();
