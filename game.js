@@ -682,7 +682,7 @@ function enterInterior(lead) {
     $('go').onclick = () => { closeOverlay(); modal--; }; return;
   }
   INT = genInterior(lead);
-  if (!lead.shots.some(s => s.k === 'ext')) { const day = S.t > 8 * 60 && S.t < 19 * 60; INT.shots.push({ n: 'Экстерьер и подъезд', k: 'ext', q: day ? 74 + Math.round(Math.random() * 12) : 45 }); }
+  if (!lead.shots.some(s => s.k === 'ext')) { const day = S.t > 8 * 60 && S.t < 19 * 60; INT.shots.push({ n: 'Экстерьер и подъезд', k: 'ext', q: day ? 74 + Math.round(Math.random() * 12) : 45, img: window.FP && FP.snap ? FP.snap() : null }); }
   else INT.shots.push(...lead.shots.filter(s => s.k === 'ext'));
   toast('Съёмка: 9 фото', 'Пройдите все комнаты · фото подъезда уже есть');
 }
@@ -840,7 +840,7 @@ async function ownerInPerson() {
 function gallery(shots, video) {
   return new Promise(res => {
     modal++;
-    overlay(`<h2>Ваши кадры · ${shots.length}</h2><p class="mut">Стандарт: минимум 9 фото и видео-обход, главное фото — гостиная, кухня или вид, не санузел.</p><div id="vid"></div><div id="gal" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:52vh;overflow:auto"></div><button class="big" id="go">Закончить съёмку</button><button class="big" id="back" style="background:#4A5A75">Доснять</button>`);
+    overlay(`<h2>Ваши кадры · ${shots.length}</h2><p class="mut">Стандарт: минимум 9 фото и видео-обход, главное фото — гостиная, кухня или вид, не санузел.</p><div id="vid"></div><div id="gal" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:52vh;overflow:auto"></div><div class="gfoot"><button class="big" id="go">Закончить съёмку</button><button class="big" id="back" style="background:#4A5A75">Доснять</button></div>`);
     const gal = $('gal'), vb = $('vid');
     if (video) { const t = document.createElement('p'); t.style.cssText = 'margin:4px 0;font-weight:800'; t.textContent = `Видео-обход · ${video.dur} сек · ${video.q}/100${video.tips.length ? ' — ' + video.tips.join(', ') : ''}`; vb.appendChild(t); if (video.url) { const v = document.createElement('video'); v.src = video.url; v.controls = true; v.playsInline = true; v.muted = true; v.addEventListener('loadeddata', () => { if (v.currentTime < .2) v.currentTime = Math.min(.8, (v.duration || 1) / 2); }, { once: true }); v.style.cssText = 'width:100%;max-height:34vh;border-radius:6px;background:#000;margin-bottom:8px'; vb.appendChild(v); } }
     else { const t = document.createElement('p'); t.className = 'mut'; t.textContent = 'Видео-обхода ещё нет.'; vb.appendChild(t); }
@@ -1206,7 +1206,7 @@ function updPlayer(dt) {
     // exterior shot at a lead entrance
     if (pressed[' '] || pressed.f) {
       const lead = S.leads.find(l => l.st === 'agreed' && hyp(LB(l.id).ex - p.x, LB(l.id).ey - p.y) < 14);
-      if (lead) { const day = S.t > 8 * 60 && S.t < 19 * 60; const q = day ? 72 + Math.round(Math.random() * 15) : 38; lead.shots = lead.shots.filter(s => s.k !== 'ext'); lead.shots.push({ n: 'Экстерьер и подъезд', k: 'ext', q }); S.stats.photos++; S.dayStats.photos++; noise(.08, .25); $('shot').style.transition = 'none'; $('shot').style.opacity = .8; requestAnimationFrame(() => { $('shot').style.transition = 'opacity .35s'; $('shot').style.opacity = 0; }); log(`Фото: экстерьер и подъезд · ${q}/100${day ? '' : ' — темно, лучше снимать днём'}`); }
+      if (lead) { const day = S.t > 8 * 60 && S.t < 19 * 60; const q = day ? 72 + Math.round(Math.random() * 15) : 38; lead.shots = lead.shots.filter(s => s.k !== 'ext'); lead.shots.push({ n: 'Экстерьер и подъезд', k: 'ext', q, img: window.FP && FP.snap ? FP.snap() : null }); S.stats.photos++; S.dayStats.photos++; noise(.08, .25); $('shot').style.transition = 'none'; $('shot').style.opacity = .8; requestAnimationFrame(() => { $('shot').style.transition = 'opacity .35s'; $('shot').style.opacity = 0; }); log(`Фото: экстерьер и подъезд · ${q}/100${day ? '' : ' — темно, лучше снимать днём'}`); }
       else if (pressed.f) log('Фото экстерьера — у подъезда объекта на съёмке');
     }
   }

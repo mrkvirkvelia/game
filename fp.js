@@ -6,6 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const FP = window.FP = { on: localStorage.getItem('hig-view') !== 'top', yaw: 0, pitch: 0, look: 0, ready: false };
 const TAU2 = Math.PI * 2;
@@ -30,8 +31,8 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(70, 1, 0.25, 9000);
 
 /* ---------- quality: post effects (bloom, colour grade, vignette) and resolution that adapts to the phone ---------- */
-const Q = FP.q = { hi: localStorage.getItem('hig-gfx') !== 'low', pr: 0, maxPr: Math.min(2, devicePixelRatio || 1), minPr: LITE ? .8 : 1 };
-Q.pr = LITE ? Math.min(Q.maxPr, 1.5) : Q.maxPr;
+const Q = FP.q = { hi: localStorage.getItem('hig-gfx2') === 'high', pr: 0, maxPr: Math.min(2, devicePixelRatio || 1), minPr: LITE ? .8 : 1 };
+Q.pr = LITE ? Math.min(Q.maxPr, Q.hi ? 1.5 : 1.25) : Math.min(Q.maxPr, Q.hi ? 2 : 1.5);
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: LITE ? 2 : 4 }));
 const rpass = new RenderPass(scene, camera); composer.addPass(rpass);
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .32, .55, .86); composer.addPass(bloom);
@@ -65,7 +66,11 @@ function draw(sc, cam) {
   if (Q.hi) { rpass.scene = sc; rpass.camera = cam; composer.render(); }
   else renderer.render(sc, cam);
 }
-FP.setGfx = hi => { Q.hi = hi; localStorage.setItem('hig-gfx', hi ? 'high' : 'low'); sun.shadow.mapSize.set(hi ? 2048 : 1024, hi ? 2048 : 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } };
+FP.snap = () => { // 3:2 picture of what the street camera sees, hero hidden
+  try { const hv = hero && hero.visible; if (hero) hero.visible = false; draw(scene, camera); if (hero) hero.visible = hv;
+    const c = document.createElement('canvas'); c.width = 360; c.height = 240; const src = renderer.domElement, sw = src.width, sh = src.height; let w = sw, h = sw / 1.5; if (h > sh) { h = sh; w = sh * 1.5; }
+    c.getContext('2d').drawImage(src, (sw - w) / 2, (sh - h) / 2, w, h, 0, 0, 360, 240); return c.toDataURL('image/jpeg', .72); } catch (e) { return null; } };
+FP.setGfx = hi => { Q.hi = hi; localStorage.setItem('hig-gfx2', hi ? 'high' : 'low'); sun.shadow.mapSize.set(hi ? 2048 : 1024, hi ? 2048 : 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } };
 
 const DAY_SKY = new THREE.Color('#5d9be0'), DAY_FOG = new THREE.Color('#bcd0e2'), DUSK = new THREE.Color('#f0a46e'), NIGHT = new THREE.Color('#0b1430');
 scene.fog = new THREE.FogExp2(DAY_FOG.clone(), LITE ? .0021 : .0016);
@@ -108,7 +113,7 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 const envScene = new THREE.Scene(); envScene.add(new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), skyMat));
 const envGround = new THREE.Mesh(new THREE.CircleGeometry(390, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#6b6458' })); envGround.position.y = -20; envScene.add(envGround);
 let envRT = null, envT = 0;
-function updEnv(force) { envT -= 1; if (!force && envT > 0) return; envT = 600; const rt = pmrem.fromScene(envScene, 0, 1, 1000); if (envRT) envRT.dispose(); envRT = rt; scene.environment = rt.texture; }
+function updEnv(force) { if (!force) return; const rt = pmrem.fromScene(envScene, 0, 1, 1000); if (envRT) envRT.dispose(); envRT = rt; scene.environment = rt.texture; }
 updEnv(true);
 
 let hills = null, hillMat = null;
@@ -608,7 +613,96 @@ function heroModel() {
   g.userData = { hips, chest, arms, fore, legs, knees, hy: .95 }; g.scale.setScalar(.93); // ≈1.8 m
   return g;
 }
-function makeHero() { hero = heroModel(); scene.add(hero); }
+function makeHero() { hero = heroModel(); scene.add(hero); loadHero(); }
+/* Realistic hero: a rigged human (Mixamo skeleton, idle / walk / run clips) dressed like the character sheet.
+   Clothes are painted by height on the bind pose; hair, face, hood, drawstrings and pockets ride on the bones. */
+function loadHero() {
+  new GLTFLoader().load('models/hero.glb?v=1', gltf => {
+    const root = gltf.scene, meshes = [];
+    root.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); });
+    // measure the bind pose (T-pose, metres, faces +z)
+    let H = 0; const all = [];
+    for (const m of meshes) { const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i += 3) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); all.push([x, y, z]); if (y > H) H = y; } }
+    const box = f => { const b = new THREE.Box3(); for (const v of all) if (f(v)) b.expandByPoint(new THREE.Vector3(...v)); return b; };
+    const headB = box(([x, y]) => y > H * .875 && Math.abs(x) < .14), hc = headB.getCenter(new THREE.Vector3()), hs = headB.getSize(new THREE.Vector3());
+    const chestB = box(([x, y]) => y > H * .7 && y < H * .78 && Math.abs(x) < .12), bellyB = box(([x, y]) => y > H * .58 && y < H * .64 && Math.abs(x) < .1);
+    const thighB = box(([x, y]) => y > H * .38 && y < H * .44 && x > 0);
+    const wristX = box(([x, y]) => y > H * .78 && x > .3).max.x - .19, shX = .2;
+    const Y = k => H * k;
+    const mat = new THREE.MeshStandardMaterial({ roughness: .82, metalness: 0 });
+    mat.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, { uH: { value: H }, uWr: { value: wristX }, uSh: { value: shX } });
+      // loose clothes: push the hoodie and the wide cargo legs out along the normals, before skinning
+      sh.vertexShader = 'varying vec3 vBind; uniform float uH, uWr, uSh;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        vBind = position; { float h = position.y / uH, ax = abs(position.x); bool arm = ax > uSh && h > .74; float k = 0.;
+          if (arm) k = ax < uWr - .01 ? .024 : 0.;
+          else if (h > .548 && h < .855) k = .03 * smoothstep(.855, .8, h) + .006;
+          else if (h > .07 && h <= .548) k = .018 + .022 * smoothstep(.45, .1, h);
+          else if (h <= .07) k = .012;
+          transformed += normal * k; }`);
+      sh.fragmentShader = 'varying vec3 vBind; uniform float uH, uWr, uSh;\n' + sh.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );', `
+        float h = vBind.y / uH, ax = abs(vBind.x);
+        vec3 skin = vec3(.72,.36,.2), hood = vec3(.5,.035,.04), hoodD = vec3(.36,.025,.03), tee = vec3(.85,.84,.8), pants = vec3(.022,.028,.07), shoe = vec3(.92,.92,.9), sole = vec3(.72,.72,.7);
+        vec3 c = hood;
+        bool arm = ax > uSh && h > .74;
+        if (arm) { c = ax > uWr + .015 ? skin : ax > uWr - .035 ? hoodD : hood; }
+        else if (h > .862) c = skin;
+        else if (h > .585) c = hood;
+        else if (h > .565) c = hoodD;
+        else if (h > .548) c = tee;
+        else if (h > .052) c = pants;
+        else if (h > .016) c = shoe; else c = sole;
+        float fold = sin(vBind.y * 90.) * sin(vBind.x * 70. + vBind.z * 50.);
+        if (!arm && h > .1 && h < .862) c *= .96 + .04 * fold;
+        vec4 diffuseColor = vec4( c, opacity );`);
+    };
+    for (const m of meshes) { m.material = mat; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; }
+    const bone = n => root.getObjectByName('mixamorig' + n);
+    root.updateMatrixWorld(true);
+    const M_ = (c, r = .85) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+    const hoodM = M_('#8c1218', .95), hoodDM = M_('#6e0d12', .95), lace = M_('#e7e2d8', .7), hairM = M_('#3a2418', .8), dark = M_('#1a1210', .4), skinM = M_('#dc8c61', .6), pantsD = M_('#10142a', .95);
+    const put = (b, geo, m, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz); o.castShadow = true; root.add(o); o.updateMatrixWorld(); b.attach(o); return o; };
+    const hb = bone('Head'), sp2 = bone('Spine2'), sp = bone('Spine'), hips = bone('Hips');
+    const r = Math.max(hs.x, hs.z) / 2, fz = headB.max.z;
+    // curly hair: a cap plus clumps on top and back, short on the sides, a fringe in front
+    put(hb, new THREE.SphereGeometry(1, 24, 16, 0, Math.PI * 2, 0, Math.PI * .52), hairM, hc.x, hc.y + hs.y * .08, hc.z - .012, r * 1.07, hs.y * .55, r * 1.1, -.42); // tilted back: the face stays open
+    let sd = 11; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < 70; k++) {
+      const th = rr() * Math.PI * 2, ph = rr() * 1.15, x = Math.cos(th) * Math.sin(ph), z = Math.sin(th) * Math.sin(ph), y = Math.cos(ph);
+      if (z > .25 && y < .75) continue;
+      put(hb, new THREE.IcosahedronGeometry(.022 + rr() * .016, 2), hairM, hc.x + x * r * 1.04, hc.y + hs.y * .08 + y * hs.y * .5, hc.z + z * r * 1.04 - .006);
+    }
+    // face: eyes, brows, nose, smile, ears
+    for (const s of [-1, 1]) {
+      put(hb, new THREE.SphereGeometry(.012, 12, 10), dark, hc.x + s * r * .36, hc.y + hs.y * .04, fz - .012, 1, 1.25, .7);
+      put(hb, new THREE.BoxGeometry(.034, .008, .01), hairM, hc.x + s * r * .37, hc.y + hs.y * .15, fz - .016, 1, 1, 1, 0, 0, -s * .12);
+      put(hb, new THREE.SphereGeometry(.026, 12, 10), skinM, hc.x + s * r * .98, hc.y + hs.y * .02, hc.z - .005, .55, 1, .75);
+    }
+    put(hb, new THREE.SphereGeometry(.014, 12, 10), skinM, hc.x, hc.y - hs.y * .05, fz + .002, 1, .9, 1.1);
+    put(hb, new THREE.TorusGeometry(.021, .0045, 8, 16, Math.PI), M_('#7a2a22', .6), hc.x, hc.y - hs.y * .15, fz - .018, 1, .8, 1, 0, 0, Math.PI);
+    // hood on the back, rim around the neck, two drawstrings
+    put(sp2, new THREE.SphereGeometry(.14, 20, 14), hoodM, 0, Y(.835), chestB.min.z - .045, 1.1, .85, .6);
+    put(sp2, new THREE.TorusGeometry(.085, .028, 12, 24), hoodM, 0, Y(.855), (chestB.min.z + chestB.max.z) / 2 - .01, 1.1, 1, 1.15, Math.PI / 2);
+    for (const s of [-1, 1]) { put(sp2, new THREE.CylinderGeometry(.005, .005, .16, 6), lace, s * .035, Y(.79), chestB.max.z + .03); put(sp2, new THREE.CylinderGeometry(.009, .009, .022, 8), lace, s * .035, Y(.735), chestB.max.z + .032); }
+    // kangaroo pocket
+    put(sp, new THREE.BoxGeometry(.22, .1, .02), hoodM, 0, Y(.615), bellyB.max.z + .034, 1, 1, 1, -.1);
+    // cargo pockets on the outer thighs
+    for (const s of [-1, 1]) { const ul = bone(s > 0 ? 'LeftUpLeg' : 'RightUpLeg'); put(ul, new THREE.BoxGeometry(.025, .13, .12), pantsD, s * (thighB.max.x + .028), Y(.4), (thighB.min.z + thighB.max.z) / 2); put(ul, new THREE.BoxGeometry(.03, .035, .125), pantsD, s * (thighB.max.x + .032), Y(.455), (thighB.min.z + thighB.max.z) / 2); }
+    // facing +x like the rest of the game, ~1.8 m
+    const g = new THREE.Group(); root.rotation.y = Math.PI / 2; root.scale.setScalar(1.8 / H); g.add(root);
+    const mixer = new THREE.AnimationMixer(root), act = {};
+    for (const n of ['idle', 'walk', 'run']) { const c = gltf.animations.find(a => a.name === n); if (c) { act[n] = mixer.clipAction(c); act[n].play(); act[n].setEffectiveWeight(n === 'idle' ? 1 : 0); } }
+    g.userData = { mixer, act, w: { idle: 1, walk: 0, run: 0 }, rig: true };
+    const old = hero; g.position.copy(old.position); g.rotation.copy(old.rotation); g.visible = old.visible; scene.remove(old); hero = g; scene.add(g);
+    FP.heroRig = true; FP.heroObj = g;
+  }, undefined, e => console.warn('hero model not loaded, using the simple one', e));
+}
+function heroAnim(dt, spd) { // blend idle → walk → run by real speed; clips are in place, so match their pace to the ground
+  const u = hero.userData, A = u.act, tw = spd < .3 ? 'idle' : spd < 3 ? 'walk' : 'run', k = Math.min(1, dt * 8);
+  for (const n in A) { u.w[n] += ((n === tw ? 1 : 0) - u.w[n]) * k; A[n].setEffectiveWeight(u.w[n]); }
+  if (A.walk) A.walk.timeScale = clamp(spd / 1.45, .6, 1.6); if (A.run) A.run.timeScale = clamp(spd / 5.2, .7, 1.5);
+  u.mixer.update(dt);
+}
 function syncEntities(t) {
   const seen = new Set();
   for (const c of ent.cars) {
@@ -759,8 +853,9 @@ FP.frame = dt => {
   hero.visible = !car || car.kind === 'scooter';
   if (hero.visible) {
     hero.position.set(PL.x, car ? .2 : 0, PL.y); hero.rotation.set(0, -(car ? car.a : PL.a), 0);
-    const u = hero.userData, mv = !car && Math.hypot(PL.x - (u.px ?? PL.x), PL.y - (u.py ?? PL.y)) > .004; u.px = PL.x; u.py = PL.y; u.mvT = mv ? .12 : (u.mvT || 0) - dt; animPed(hero, PL.ph || 0, u.mvT > 0);
-    if (car) { hero.userData.arms[0].rotation.z = .9; hero.userData.arms[1].rotation.z = .9; }
+    const u = hero.userData, dd = Math.hypot(PL.x - (u.px ?? PL.x), PL.y - (u.py ?? PL.y)), mv = !car && dd > .004; u.px = PL.x; u.py = PL.y; u.mvT = mv ? .12 : (u.mvT || 0) - dt;
+    if (u.rig) { u.spd = lerp(u.spd || 0, car ? 0 : dd / Math.max(dt, 1e-3), Math.min(1, dt * 6)); heroAnim(dt, u.spd); }
+    else { animPed(hero, PL.ph || 0, u.mvT > 0); if (car) { u.arms[0].rotation.z = .9; u.arms[1].rotation.z = .9; } }
   }
 
   const sp = car ? Math.abs(car.v) : 0; const tf = 68 + Math.min(16, sp * .5); vfov = lerp(vfov, tf, dt * 2); if (Math.abs(camera.fov - vfov) > .05) { camera.fov = vfov; camera.updateProjectionMatrix(); }
@@ -783,7 +878,7 @@ FP.frame = dt => {
   scene.environmentIntensity = .15 + .55 * (1 - nightK); M.wall.emissiveIntensity = nightK * .8; heroL.intensity = nightK * 7; heroL.position.set(tx + 1.5, 4, tz + 1); CM.head.emissiveIntensity = .4 + nightK * 4; CM.tail.emissiveIntensity = .3 + nightK * 2.5;
   if (nightK > .2) M.lamp.color.setRGB(3.2, 2.4, 1.2); else M.lamp.color.set('#9a9a8a');
   bloom.strength = .22 + nightK * .5; bloom.threshold = .9 - nightK * .2; grade.uniforms.warm.value = .015 + duskK * .04 - nightK * .03;
-  updEnv(Math.abs(hr - (FP.envHr ?? -9)) > .5 && (FP.envHr = hr, true));
+  updEnv(Math.abs(hr - (FP.envHr ?? -9)) > 1.5 && (FP.envHr = hr, true));
   headL.intensity = car && car.kind !== 'scooter' && nightK > .2 ? 60 * nightK : 0;
   if (headL.intensity) { const fx = Math.cos(car.a), fz = Math.sin(car.a); headL.position.set(car.x + fx * 2, 1, car.y + fz * 2); headL.target.position.set(car.x + fx * 30, 0, car.y + fz * 30); }
   sky.position.copy(camera.position); hills.position.set(ex, 0, ez); ground.position.set(Math.round(ex / 96) * 96, 0, Math.round(ez / 96) * 96);
