@@ -98,7 +98,7 @@ function startScreen() {
   <h1>Агент Тбилиси</h1>
   ${installHTML()}
   <p>Ты — новый агент Homes in Georgia. Город настоящий: улицы, дома и мосты Тбилиси из OpenStreetMap, квартиры — реальные объекты с hge.ge. Обзванивай собственников, снимай квартиры по нашим стандартам, публикуй в канал и закрывай сделки. Утро начинается в кафе Chiti на Такаишвили.</p>
-  <p><input class="t" id="nm" maxlength="24" placeholder="Имя агента" value="${esc(saved ? saved.name : '')}"></p>
+  <p><input class="t" id="nm" maxlength="24" placeholder="Имя агента" value="${esc(saved ? saved.name : (TG && TG.initDataUnsafe && TG.initDataUnsafe.user ? TG.initDataUnsafe.user.first_name || '' : ''))}"></p>
   ${ctrlHelp()}
   <p class="mut">Собственники, клиенты и телефоны в игре вымышлены. Адреса, цены, площади и фото — публичные объявления hge.ge. Правила — стандарты Homes in Georgia из MOLECULA.</p>
   <button class="big" id="go">${saved ? 'Новая игра' : 'Начать день'}</button> ${saved ? `<button class="big" id="cont" style="background:#032D6A">Продолжить: день ${saved.day}, ${money(saved.money)}</button>` : ''}`);
@@ -180,7 +180,7 @@ if (TOUCH) document.body.classList.add('tc');
   const up = e => { if (e.pointerId !== id) return; id = null; touch.on = false; touch.x = touch.y = 0; touch.run = false; knob.style.transform = ''; joy.style.left = joy.style.top = ''; joy.classList.remove('on', 'run'); };
   zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up);
   const hold = (el, k, flag) => {
-    const dn = e => { e.preventDefault(); e.stopPropagation(); el.classList.add('dn'); if (k) { keys[k] = true; pressed[k] = true; } if (flag) touch[flag] = 1; audioInit(); try { el.setPointerCapture(e.pointerId); } catch (er) { } if (navigator.vibrate && k && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) try { navigator.vibrate(8); } catch (er) { } };
+    const dn = e => { e.preventDefault(); e.stopPropagation(); el.classList.add('dn'); if (k) { keys[k] = true; pressed[k] = true; } if (flag) touch[flag] = 1; audioInit(); try { el.setPointerCapture(e.pointerId); } catch (er) { } if (k || flag) haptic(flag ? 'medium' : 'light'); };
     const upf = () => { el.classList.remove('dn'); if (k) keys[k] = false; if (flag) touch[flag] = 0; };
     el.addEventListener('pointerdown', dn); el.addEventListener('pointerup', upf); el.addEventListener('pointercancel', upf); el.addEventListener('lostpointercapture', upf);
   };
@@ -198,12 +198,38 @@ if (TOUCH) document.body.classList.add('tc');
   $('icheck').addEventListener('click', e => { if (e.target.closest('button')) { e.preventDefault(); leaveInterior(); } });
   const de = document.documentElement, canFS = document.fullscreenEnabled || document.webkitFullscreenEnabled;
   let autoFS = false;
-  addEventListener('pointerup', e => { if (autoFS || e.pointerType !== 'touch' || !canFS) return; autoFS = true; goFull(); }, { capture: true });
+  addEventListener('pointerup', e => { if (autoFS || e.pointerType !== 'touch' || !canFS || (window.Telegram && Telegram.WebApp && Telegram.WebApp.initData)) return; autoFS = true; goFull(); }, { capture: true });
 })();
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const APP = navigator.standalone || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+/* ---------- Telegram Mini App: the game opens inside Telegram from a bot, full screen, no browser tabs ---------- */
+const TG = window.Telegram && Telegram.WebApp && Telegram.WebApp.initData ? Telegram.WebApp : null;
+const APP = !!TG || navigator.standalone || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+function haptic(kind) { try { if (TG && TG.HapticFeedback) TG.HapticFeedback.impactOccurred(kind || 'light'); else if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(8); } catch (er) { } }
+if (TG) {
+  document.body.classList.add('tg');
+  try {
+    TG.ready(); TG.expand();
+    if (TG.isVersionAtLeast('6.1')) { TG.setHeaderColor('#021F4A'); TG.setBackgroundColor('#021F4A'); }
+    if (TG.isVersionAtLeast('6.2')) TG.enableClosingConfirmation(); // a stray swipe does not close the game
+    if (TG.isVersionAtLeast('7.7')) TG.disableVerticalSwipes();
+    if (TG.isVersionAtLeast('8.0')) { TG.requestFullscreen(); if (innerWidth > innerHeight) TG.lockOrientation(); }
+  } catch (er) { }
+  // keep HUD clear of the notch and of Telegram's own close / menu buttons in full screen
+  const tgInsets = () => {
+    const sa = TG.safeAreaInset || {}, ca = TG.contentSafeAreaInset || {}, b = document.body.style;
+    b.setProperty('--T', `max(10px, env(safe-area-inset-top), ${(sa.top || 0) + (ca.top || 0) + 4}px)`);
+    b.setProperty('--B', `max(10px, env(safe-area-inset-bottom), ${(sa.bottom || 0) + (ca.bottom || 0)}px)`);
+    b.setProperty('--L', `max(14px, env(safe-area-inset-left), ${(sa.left || 0) + (ca.left || 0)}px)`);
+    b.setProperty('--R', `max(14px, env(safe-area-inset-right), ${(sa.right || 0) + (ca.right || 0)}px)`);
+  };
+  tgInsets();
+  for (const ev of ['safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged', 'viewportChanged']) try { TG.onEvent(ev, tgInsets); } catch (er) { }
+  try { TG.onEvent('fullscreenChanged', () => { if (TG.isFullscreen && innerWidth > innerHeight) TG.lockOrientation(); }); } catch (er) { }
+  addEventListener('orientationchange', () => setTimeout(() => { try { if (TG.isFullscreen && innerWidth > innerHeight) TG.lockOrientation(); } catch (er) { } }, 400));
+}
 let installEv = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; });
 function goFull() {
+  if (TG) { try { TG.requestFullscreen(); } catch (er) { } return; }
   const de = document.documentElement, on = document.fullscreenElement || document.webkitFullscreenElement;
   if (on) return;
   try { const r = (de.requestFullscreen || de.webkitRequestFullscreen).call(de, { navigationUI: 'hide' }); if (r && r.then) r.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { })).catch(() => { }); } catch (er) { }
@@ -220,7 +246,7 @@ async function pauseMenu() {
   if (modal || dlgState.on || INT) return;
   if (phoneOn) closePhone();
   modal++;
-  const canFS = (document.fullscreenEnabled || document.webkitFullscreenEnabled) && !APP;
+  const canFS = TG ? TG.isVersionAtLeast('8.0') && !TG.isFullscreen : (document.fullscreenEnabled || document.webkitFullscreenEnabled) && !APP;
   overlay(`<h2>Пауза</h2><div class="mgrid">
   <button class="mbtn g" data-m="back"><b>▶</b>Продолжить</button>
   <button class="mbtn" data-m="route"><b>➜</b>Маршрут к задаче</button>
