@@ -542,12 +542,73 @@ function animPed(m, ph, moving, sit) {
   u.knees[0].rotation.z = -Math.max(0, -c) * .9 - (moving ? .1 : 0); u.knees[1].rotation.z = -Math.max(0, c) * .9 - (moving ? .1 : 0);
   u.arms[0].rotation.z = -s * .45; u.arms[1].rotation.z = s * .45;
   u.fore[0].rotation.z = .25 + (moving ? .2 : 0); u.fore[1].rotation.z = .25 + (moving ? .2 : 0);
-  u.hips.position.y = .93 + (moving ? Math.abs(c) * .03 - .02 : 0);
+  u.hips.position.y = (u.hy ?? .93) + (moving ? Math.abs(c) * .03 - .02 : 0);
   u.chest.rotation.y = s * .08;
 }
 const live = new Map();
 let hero = null;
-function makeHero() { hero = pedModel(PL, { jacket: '#0b2a5c', pants: '#34435f', shoes: '#5a3b24', collar: '#f2f2f2', camera: true, badge: true, female: false }); hero.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(hero); }
+/* the hero: red hoodie with hood and drawstrings, white tee hem, wide navy cargo pants with side pockets, white sneakers, curly dark hair.
+   Model faces +x, y up; joints match pedModel so the same walk cycle drives it. ~1.8 m tall. */
+function heroModel() {
+  const g = new THREE.Group();
+  const M_ = (c, r = .85) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+  const skin = M_('#eeb48a', .6), hood = M_('#b5242b', .95), hoodD = M_('#9a1d24', .95), tee = M_('#f3f2ee', .8), pants = M_('#1b2440', .95), pantsD = M_('#151c33', .95), shoe = M_('#f4f4f1', .55), sole = M_('#dcdcd6', .7), hair = M_('#3a2418', .8), dark = M_('#1a1210', .4), lace = M_('#e7e2d8', .7);
+  const L = (geo, m, x, y, z, p, sh = true) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = sh; o.receiveShadow = true; p.add(o); return o; };
+  const cap = (r, l) => new THREE.CapsuleGeometry(r, l, 6, 14).translate(0, -(l / 2 + r), 0);
+  const hips = joint(0, .95, 0, g);
+  L(new THREE.CapsuleGeometry(.15, .14, 6, 14).rotateX(Math.PI / 2), pants, 0, 0, 0, hips).scale.set(.85, 1, 1);
+  const chest = joint(0, .04, 0, hips);
+  // white tee showing under the hoodie hem, then the hoodie body with ribbed hem band and kangaroo pocket
+  L(new THREE.CylinderGeometry(.17, .17, .05, 20), tee, 0, .04, 0, chest).scale.set(.78, 1, 1.22);
+  L(new THREE.CylinderGeometry(.185, .18, .08, 20), hoodD, 0, .1, 0, chest).scale.set(.8, 1, 1.25);
+  const body = L(new THREE.CapsuleGeometry(.2, .26, 8, 18), hood, 0, .36, 0, chest); body.scale.set(.78, 1, 1.22);
+  L(new THREE.BoxGeometry(.04, .13, .22), hoodD, .14, .22, 0, chest);
+  // hood lying on the back and its rim around the neck
+  const hb = L(new THREE.SphereGeometry(.15, 18, 12), hood, -.11, .6, 0, chest); hb.scale.set(.75, .85, 1.1);
+  L(new THREE.TorusGeometry(.1, .035, 10, 22).rotateX(Math.PI / 2), hood, -.01, .6, 0, chest).scale.set(.9, 1, 1.15);
+  for (const z of [-.04, .04]) { L(new THREE.CylinderGeometry(.007, .007, .17, 6), lace, .13, .5, z, chest, false); L(new THREE.CylinderGeometry(.012, .012, .025, 8), lace, .13, .41, z, chest, false); }
+  L(new THREE.CylinderGeometry(.05, .055, .08, 12), skin, 0, .64, 0, chest, false);
+  // head: big friendly face, ears, eyes, brows, nose, smile, curly hair
+  const head = joint(0, .77, 0, chest); head.scale.setScalar(1.3); // big friendly cartoon head, as on the character sheet
+  L(new THREE.SphereGeometry(1, 24, 18), skin, 0, 0, 0, head).scale.set(.115, .135, .112);
+  for (const z of [-1, 1]) {
+    L(new THREE.SphereGeometry(.03, 10, 8), skin, -.005, 0, z * .112, head, false).scale.set(.7, 1, .6);
+    L(new THREE.SphereGeometry(.013, 10, 8), dark, .104, .012, z * .042, head, false).scale.set(.6, 1.2, 1);
+    const br = L(new THREE.BoxGeometry(.008, .009, .036), hair, .108, .045, z * .044, head, false); br.rotation.x = z * .12;
+  }
+  L(new THREE.SphereGeometry(.016, 10, 8), skin, .115, -.012, 0, head, false);
+  const sm = L(new THREE.TorusGeometry(.024, .0045, 6, 14, Math.PI), M_('#8a4a3a', .6), .107, -.045, 0, head, false); sm.rotation.set(0, Math.PI / 2, Math.PI);
+  const hc = L(new THREE.SphereGeometry(1, 20, 14, 0, Math.PI * 2, 0, Math.PI * .5), hair, -.01, .015, 0, head, false); hc.scale.set(.122, .135, .118);
+  let sd = 11; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 46; k++) { // curls: more on top and back, short at the sides, fringe at the front
+    const th = rr() * Math.PI * 2, ph = rr() * 1.05, x = Math.cos(th) * Math.sin(ph), z = Math.sin(th) * Math.sin(ph), y = Math.cos(ph);
+    if (x > .55 && y < .55) continue;
+    const r = .028 + rr() * .018; L(new THREE.IcosahedronGeometry(r, 1), hair, x * .118 - .01, y * .13 + .03, z * .112, head, false);
+  }
+  const arms = [], fore = [], legs = [], knees = [];
+  for (const s of [-1, 1]) {
+    const sh = joint(0, .52, s * .24, chest);
+    L(cap(.072, .2), hood, 0, 0, 0, sh);
+    const el = joint(0, -.31, 0, sh); L(cap(.066, .18), hood, 0, 0, 0, el);
+    L(new THREE.CylinderGeometry(.058, .058, .05, 14), hoodD, 0, -.29, 0, el, false);
+    L(new THREE.SphereGeometry(1, 12, 10), skin, .005, -.36, 0, el, false).scale.set(.045, .058, .035);
+    arms.push(sh); fore.push(el);
+    // wide cargo legs with a flap pocket on the outer thigh
+    const hp = joint(0, -.02, s * .1, hips);
+    L(cap(.095, .3), pants, 0, 0, 0, hp);
+    L(new THREE.BoxGeometry(.13, .14, .025), pantsD, 0, -.3, s * .09, hp); L(new THREE.BoxGeometry(.135, .035, .03), pantsD, 0, -.235, s * .093, hp);
+    const kn = joint(0, -.45, 0, hp); L(cap(.09, .3), pants, 0, 0, 0, kn);
+    L(new THREE.CylinderGeometry(.095, .1, .06, 14), pants, 0, -.42, 0, kn, false);
+    const ft = joint(0, -.47, 0, kn);
+    L(new THREE.CapsuleGeometry(.055, .17, 6, 12).rotateZ(Math.PI / 2), shoe, .055, -.005, 0, ft).scale.set(1, .85, 1.05);
+    L(new THREE.BoxGeometry(.3, .03, .12), sole, .055, -.05, 0, ft, false);
+    for (let k = 0; k < 3; k++) L(new THREE.BoxGeometry(.012, .008, .06), lace, .06 + k * .03, .045 - k * .006, 0, ft, false);
+    legs.push(hp); knees.push(kn);
+  }
+  g.userData = { hips, chest, arms, fore, legs, knees, hy: .95 }; g.scale.setScalar(.93); // ≈1.8 m
+  return g;
+}
+function makeHero() { hero = heroModel(); scene.add(hero); }
 function syncEntities(t) {
   const seen = new Set();
   for (const c of ent.cars) {
