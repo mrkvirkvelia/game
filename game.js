@@ -624,7 +624,38 @@ function closeDeal(lead) {
 }
 
 /* ---------- photo shoot: interior ---------- */
+/* Real flats rebuilt from their listing photos and walk-through video (one-to-one plans, metres).
+   o15181 · 18g Ateni Street, Vake · 80 m², 4/12: open kitchen-living, two bedrooms, bathroom, hall, storeroom, balcony. */
+function aptAteni(lead) {
+  const R = (n, k, x, y, w, h, o = {}) => ({ n, k, x, y, w, h, ...o });
+  const rooms = [
+    R('Кухня-столовая', 'kitchen', 0, 0, 4.4, 3.8, { top: 1, sw: { x: 4.3, y: .25 } }),
+    R('Гостиная', 'living', 4.4, 0, 4.6, 3.8, { top: 1, sw: { x: 8.85, y: 2.3 } }),
+    R('Спальня 1', 'bed', 0, 3.8, 4.8, 3.2, { door: { x: 3.6, y: 3.8 }, sw: { x: 3.0, y: 4.05 } }),
+    R('Спальня 2', 'bed', 4.8, 3.8, 4.2, 3.2, { door: { x: 8.2, y: 3.8 }, sw: { x: 7.6, y: 4.05 } }),
+    R('Санузел', 'bath', 9, 3.8, 2.4, 2.4, { door: { x: 10.2, y: 3.8 }, sw: { x: 9.6, y: 3.65 } }),
+    R('Балкон', 'balcony', 7.2, 7, 1.8, 1.1),
+    R('Прихожая', 'hall', 9, 2.5, 4, 1.3),
+    R('Кладовка', 'hall', 9, 0, 1.6, 2.5),
+  ];
+  const walls = [[0, 0, 10.6, 0], [10.6, 0, 10.6, 2.5], [9, 2.5, 13, 2.5], [13, 2.5, 13, 3.8], [0, 0, 0, 7], [0, 7, 7.6, 7], [8.4, 7, 9, 7],
+    [9, 0, 9, .9], [9, 1.9, 9, 2.5], [0, 3.8, 3.2, 3.8], [4, 3.8, 7.8, 3.8], [8.6, 3.8, 9, 3.8], [9, 3.8, 9.8, 3.8], [10.6, 3.8, 13, 3.8],
+    [4.8, 3.8, 4.8, 7], [9, 3.8, 9, 7], [11.4, 3.8, 11.4, 6.2], [9, 6.2, 11.4, 6.2], [7.2, 7, 7.2, 8.1], [9, 7, 9, 8.1], [7.2, 8.1, 9, 8.1, 'rail']];
+  const F = (x0, y0, x1, y1, col, lab, soft) => ({ x: x0, y: y0, w: x1 - x0, h: y1 - y0, col, lab, soft, room: roomAtXY(x0 + (x1 - x0) / 2, y0 + (y1 - y0) / 2) });
+  const roomAtXY = (x, y) => rooms.find(r => r.k !== 'hall' && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) || rooms[6];
+  const furn = [F(.1, 0, 2, .62, '#e3b23c', 'кухня'), F(2, 0, 2.5, 2.2, '#f4f2ee', 'остров'), F(2.85, .8, 4.35, 2.5, '#f4f2ee', 'стол'),
+    F(5.5, 0, 7.6, .42, '#8a6a48', 'ТВ'), F(5, 2.9, 7.3, 3.75, '#eeeae4', 'диван'), F(5.8, 1.6, 6.8, 2.2, '#cfe0ea', 'столик'),
+    F(7.9, 1, 8.8, 1.9, '#f2f0ec', 'кресло'), F(7.35, 3.05, 7.85, 3.55, '#f2f0ec', 'пуф'), F(8.3, .05, 9, .75, '#f4f4f4', 'холодильник'),
+    F(2.8, 4.6, 4.75, 6.2, '#b9b2aa', 'кровать'), F(.05, 4, .55, 5.1, '#111', 'комод'), F(4.85, 4.8, 6.85, 6.2, '#eee', 'кровать'),
+    F(8.55, 4.4, 9, 5.6, '#c9a46e', 'комод'), F(9, 4.1, 9.55, 5.7, '#cfcac3', 'тумба'), F(10.85, 4.6, 11.4, 5.1, '#fff', 'унитаз'), F(11.6, 2.5, 12.2, 2.9, '#f4f4f4', 'шкаф')];
+  const pool = [{ x: 1.2, y: 1.3, n: 'пакет', col: '#e8e0c8' }, { x: 3.6, y: .45, n: 'посуда', col: '#f2f2f2' }, { x: 2.1, y: 4.9, n: 'одежда', col: '#c44d4d' },
+    { x: 8.1, y: 6.55, n: 'коробка', col: '#a8783c' }, { x: 6.4, y: 1.1, n: 'игрушки', col: '#e0b22c' }, { x: 1.3, y: 2.6, n: 'бутылки', col: '#3f8f4f' }];
+  const clutter = pool.filter(() => Math.random() < .55).map(c => ({ ...c, room: roomAtXY(c.x, c.y) }));
+  for (const r of rooms) r.light = r.k === 'balcony' || r.k === 'hall' ? r.k === 'balcony' : Math.random() < .45;
+  return { lead, custom: 'ateni', rooms, walls, furn, clutter, W0: 13, HH: 8.1, shots: lead.shots.slice(), px: 12.3, py: 3.15, pa: Math.PI, yaw0: Math.PI, owner: { x: 7.7, y: 2.6 }, ex: { x: 12.6, y: 3.15 } };
+}
 function genInterior(lead) {
+  if (lead.id === 'o15181') return aptAteni(lead);
   const L = LB(lead.id); const nb = Math.min(3, L.beds || 0); const W0 = nb >= 2 ? 15 : 12.5, HT = 4.4, CY0 = 4.4, CY1 = 6, HB = 4.4, HH = CY1 + HB;
   const rooms = [];
   const balcony = (L.ams || []).includes('balcony') || Math.random() < .4;
