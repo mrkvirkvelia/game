@@ -255,65 +255,6 @@ async function corpEnter() {
   say('Коллега', p.late ? 'Наконец-то! Мы уже разложили шары. Присоединяйся.' : 'Вовремя! Сегодня отдыхаем. Стол уже готов.');
   await choose([{ t: 'Войти в зал' }]); dlgClose(); enterPartyRoom();
 }
-function poolGame() {
-  modal++;
-  overlay(`<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:22px">Joys · бильярд</h2><button id="poolClose">В зал ✕</button></div><p id="poolInfo" style="margin:5px 0;font-size:13px">Прицельтесь пальцем → выберите силу → нажмите «Удар». 3 попытки, без автоматических ударов.</p><canvas id="pool" width="900" height="430" aria-label="Бильярдный стол: коснитесь стола, чтобы прицелиться" style="display:block;width:100%;max-height:51dvh;object-fit:contain;border-radius:14px;touch-action:none"></canvas><div style="display:flex;align-items:center;gap:14px;margin-top:8px"><label style="font-size:12px;flex:1">Сила <input id="poolPower" type="range" min="15" max="100" value="58" style="width:65%;vertical-align:middle;touch-action:auto"></label><button class="big" id="poolShot" style="margin:0">Удар</button></div>`);
-  const cv = $('pool'), g = cv.getContext('2d'), B = { x: 50, y: 58, w: 800, h: 324 }, R = 10;
-  const pockets = [[50,58],[450,58],[850,58],[50,382],[450,382],[850,382]];
-  let balls = [{x:240,y:225,vx:0,vy:0,c:'#fff9e9',cue:true},{x:610,y:180,vx:0,vy:0,c:'#e64748'},{x:640,y:230,vx:0,vy:0,c:'#e9b742'},{x:600,y:290,vx:0,vy:0,c:'#509ee9'}];
-  let a = -.12, moving = false, turn = 0, scores = [0,0], last = performance.now(), alive = true, aimed = false;
-  const close = () => { alive=false; closeOverlay(); modal--; touchMode(); };
-  $('poolClose').onpointerdown=e=>{e.preventDefault();close();};
-  const info = $('poolInfo'), shot = $('poolShot');
-  const point = e => { const r=cv.getBoundingClientRect(), scale=Math.min(r.width/900,r.height/430), ox=(r.width-900*scale)/2, oy=(r.height-430*scale)/2; return {x:(e.clientX-r.left-ox)/scale,y:(e.clientY-r.top-oy)/scale}; };
-  const aim = e => { if (moving) return; const p=point(e), c=balls.find(b=>b.cue); a=Math.atan2(p.y-c.y,p.x-c.x); aimed=true; shot.disabled=false; info.textContent=`Прицел готов · попытка ${turn+1}/3. Выберите силу и нажмите «Удар».`; };
-  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);aim(e);};cv.onpointermove=e=>{if(e.buttons)aim(e);};
-  function launch(angle,power) { const c=balls.find(b=>b.cue); c.vx=Math.cos(angle)*power; c.vy=Math.sin(angle)*power;moving=true;aimed=false;shot.disabled=true; cv.dataset.shots=String(turn+1); info.textContent='Шары катятся… Следующий удар — только по вашей кнопке.'; }
-  shot.disabled=true; cv.dataset.shots='0';
-  shot.onpointerdown=e=>{e.preventDefault();if(alive&&!moving&&aimed) launch(a,Number($('poolPower').value)*6);};
-  function settle() {
-    moving=false; turn++;
-    const cue=balls.find(b=>b.cue); if(cue.sunk){cue.sunk=false;cue.x=240;cue.y=220;}
-    if(turn>=3 || balls.filter(b=>!b.cue).every(b=>b.sunk)) { finish(); return; }
-    shot.disabled=true; info.textContent=`Попытка ${turn+1}/3 · забито ${scores[0]}. Снова выберите направление пальцем.`;
-  }
-  function finish() {
-    alive=false; S.party.pool={you:scores[0],colleague:0};
-    overlay(`<h2>🎱 Серия завершена</h2><p>Забито шаров: ${scores[0]}. Сделано ударов: ${turn}.</p><p>Можно сыграть ещё, попробовать консоль или отдохнуть у столика.</p><button class="big" id="poolAgain">Ещё партия</button><button id="poolBack">Вернуться в зал</button>`);
-    $('poolAgain').onpointerdown=()=>{closeOverlay();modal--;poolGame();};
-    $('poolBack').onpointerdown=()=>{closeOverlay();modal--;};
-  }
-  function draw(t) {
-    if(!alive)return; const dt=Math.min(.05,(t-last)/1000);last=t;
-    // warm club room, timber frame, green baize and six real pockets
-    const bg=g.createLinearGradient(0,0,900,430);bg.addColorStop(0,'#24172f');bg.addColorStop(1,'#111726');g.fillStyle=bg;g.fillRect(0,0,900,430);
-    g.fillStyle='#e8b563';g.font='900 18px Montserrat';g.fillText('JOYS  /  HOMES IN GEORGIA',50,30);g.font='700 16px Montserrat';g.fillText(`ЗАБИТО: ${scores[0]}`,750,30);
-    g.shadowColor='rgba(0,0,0,.65)';g.shadowBlur=20;g.fillStyle='#70452e';g.fillRect(27,37,846,366);g.shadowBlur=0;g.fillStyle='#134e42';g.fillRect(41,49,818,342);
-    const felt=g.createLinearGradient(0,58,0,382);felt.addColorStop(0,'#287969');felt.addColorStop(1,'#165d50');g.fillStyle=felt;g.fillRect(B.x,B.y,B.w,B.h);
-    g.strokeStyle='rgba(255,255,255,.09)';g.lineWidth=1;g.beginPath();g.arc(250,220,70,0,Math.PI*2);g.stroke();
-    for(const [x,y]of pockets){g.fillStyle='#090c10';g.beginPath();g.arc(x,y,19,0,Math.PI*2);g.fill();}
-    let speed=0;
-    if(moving) for(let step=0;step<3;step++) {
-      for(const b of balls.filter(b=>!b.sunk)) {
-        b.x+=b.vx*dt/3;b.y+=b.vy*dt/3;const v=Math.hypot(b.vx,b.vy),fr=v?Math.max(0,1-75*dt/3/v):0;b.vx*=fr;b.vy*=fr;
-        if(pockets.some(([x,y])=>Math.hypot(b.x-x,b.y-y)<18)) { if(b.cue){b.sunk=true;b.vx=b.vy=0;}else{b.sunk=true;scores[0]++;}continue; }
-        if(b.x<B.x+R||b.x>B.x+B.w-R){b.x=clamp(b.x,B.x+R,B.x+B.w-R);b.vx*=-.87;}
-        if(b.y<B.y+R||b.y>B.y+B.h-R){b.y=clamp(b.y,B.y+R,B.y+B.h-R);b.vy*=-.87;}
-      }
-      const active=balls.filter(b=>!b.sunk);for(let i=0;i<active.length;i++)for(let j=i+1;j<active.length;j++){
-        const b=active[i],c=active[j],dx=c.x-b.x,dy=c.y-b.y,d=Math.hypot(dx,dy);if(d>0&&d<2*R){const nx=dx/d,ny=dy/d,v=(b.vx-c.vx)*nx+(b.vy-c.vy)*ny;if(v>0){b.vx-=v*nx;b.vy-=v*ny;c.vx+=v*nx;c.vy+=v*ny;}const m=(2*R-d)/2;b.x-=nx*m;b.y-=ny*m;c.x+=nx*m;c.y+=ny*m;}
-      }
-    }
-    for(const b of balls.filter(b=>!b.sunk)) {
-      speed+=Math.hypot(b.vx,b.vy);g.shadowColor='#0008';g.shadowBlur=5;g.shadowOffsetY=3;
-      const grad=g.createRadialGradient(b.x-3,b.y-4,1,b.x,b.y,R);grad.addColorStop(0,'#fff');grad.addColorStop(.25,b.c);grad.addColorStop(1,b.cue?'#a5a49b':'#242631');g.fillStyle=grad;g.beginPath();g.arc(b.x,b.y,R,0,Math.PI*2);g.fill();g.shadowBlur=0;g.shadowOffsetY=0;
-    }
-    if(!moving){const c=balls.find(b=>b.cue);g.setLineDash([5,6]);g.strokeStyle='#fffd';g.beginPath();g.moveTo(c.x,c.y);g.lineTo(c.x+Math.cos(a)*150,c.y+Math.sin(a)*150);g.stroke();g.setLineDash([]);g.strokeStyle='#cba575';g.lineWidth=5;g.beginPath();g.moveTo(c.x-Math.cos(a)*24,c.y-Math.sin(a)*24);g.lineTo(c.x-Math.cos(a)*130,c.y-Math.sin(a)*130);g.stroke();}
-    if(moving&&speed<7){for(const b of balls)b.vx=b.vy=0;settle();}
-    if(alive)requestAnimationFrame(draw);
-  }
-  requestAnimationFrame(draw);
-}
 async function corpTeam() {
   dlgOpen('Команда Homes in Georgia', 'Joys · корпоратив', '#753e9d','H',null);
   say('Ведущий','Последний вопрос вечера: что делает агента сильнее?');
@@ -338,7 +279,7 @@ async function enterPartyRoom() {
     FP.yaw = -Math.PI / 2 - .12; FP.pitch = -.10;
     S.party.phase = 'inside';
     closeOverlay(); modal--;
-    FP.partyDrink(S.party.drink);$('partySip').style.display=S.party.drink?'':'none';
+    FP.partyDrink(S.party.drink);if(window.JoysMusic)JoysMusic.sync(true);$('partySip').style.display=S.party.drink?'':'none';
     toast('Добро пожаловать в Joys', 'Бильярд, PlayStation и напитки — кнопка «Занятия».', 3200);
   } catch (e) {
     modal--; S.party.phase = 'drive'; corpRoute();
@@ -381,10 +322,11 @@ function partyAction() {
 function partyActivities() {
   if(!PARTY_ROOM||modal||dlgState.on)return;
   modal++;
-  overlay(`<h2>Joys · чем займёмся?</h2><p>Выберите место в зале. Можно свободно менять занятия.</p><div class="mgrid"><button class="mbtn" data-party="pool"><b>🎱</b>Бильярд<br><small>3 удара · только вручную</small></button><button class="mbtn" data-party="console"><b>🎮</b>PlayStation<br><small>Матч у большого экрана</small></button><button class="mbtn" data-party="drink"><b>🥤</b>Отдохнуть у столика</button><button class="mbtn" data-party="team"><b>🥂</b>Присоединиться к команде</button></div><button id="partyBack">Просто погулять по залу</button>`);
+  overlay(`<h2>Joys · чем займёмся?</h2><p>Выберите место в зале. Можно свободно менять занятия.</p><div class="mgrid"><button class="mbtn" data-party="pool"><b>🎱</b>Бильярд<br><small>Восьмёрка · полная партия</small></button><button class="mbtn" data-party="console"><b>🎮</b>PlayStation<br><small>6 ретро-игр</small></button><button class="mbtn" data-party="drink"><b>🥤</b>Отдохнуть у столика</button><button class="mbtn" data-party="music"><b>♫</b>Музыка и громкость</button><button class="mbtn" data-party="team"><b>🥂</b>Присоединиться к команде</button></div><button id="partyBack">Просто погулять по залу</button>`);
   $('partyBack').onpointerdown=()=>{closeOverlay();modal--;};
   document.querySelectorAll('[data-party]').forEach(b=>b.onpointerdown=()=>{
     closeOverlay();modal--;const action=b.dataset.party;
+    if(action==='music')return JoysMusic.menu();
     if(action==='team')return corpTeam();
     if(action==='pool'){PARTY_ROOM.x=-.2;PARTY_ROOM.z=1;FP.yaw=Math.PI;FP.pitch=-.2;return poolGame();}
     if(action==='console'){PARTY_ROOM.x=3.25;PARTY_ROOM.z=3.4;FP.yaw=1.06;FP.pitch=-.08;return consoleGame();}
@@ -393,14 +335,15 @@ function partyActivities() {
 }
 function partyDrinks() {
   if(modal)return;modal++;
-  overlay('<h2>У столика с командой</h2><p>Можно выдохнуть, взять напиток и поговорить о прошедшем годе.</p><div class="mgrid"><button class="mbtn" data-drink="Сок">🥤 Сок</button><button class="mbtn" data-drink="Вода">💧 Вода</button><button class="mbtn" data-drink="Кофе">☕ Кофе</button></div><button id="drinkBack">Вернуться в зал</button>');
+  overlay('<h2>У столика с командой</h2><p>Можно выдохнуть, взять напиток и поговорить о прошедшем годе.</p><div class="mgrid"><button class="mbtn" data-drink="Пиво">🍺 Пиво</button><button class="mbtn" data-drink="Сок">🥤 Сок</button><button class="mbtn" data-drink="Вода">💧 Вода</button><button class="mbtn" data-drink="Кофе">☕ Кофе</button></div><h3>Еда на столе</h3><div class="mgrid"><button class="mbtn" data-food="Пицца">🍕 Пицца</button><button class="mbtn" data-food="Хачапури">🧀 Хачапури</button><button class="mbtn" data-food="Закуски">🥨 Закуски</button></div><button id="drinkBack">Вернуться в зал</button>');
   $('drinkBack').onpointerdown=()=>{closeOverlay();modal--;};
+  document.querySelectorAll('[data-food]').forEach(b=>b.onpointerdown=()=>{S.party.food=b.dataset.food;closeOverlay();modal--;FP.partyEat(S.party.food);toast(S.party.food,'Приятного аппетита!',2000);});
   document.querySelectorAll('[data-drink]').forEach(b=>b.onpointerdown=()=>{
     S.party.drink=b.dataset.drink;closeOverlay();modal--;FP.partyDrink(S.party.drink);$('partySip').style.display='';
-    toast(S.party.drink+' · за команду!', 'Вы у столика. Можно осмотреться или выбрать другое занятие.',3200);
+    toast(S.party.drink+' · за команду!', 'Еда и напитки доступны через «Занятия».',2200);
   });
 }
-function consoleGame() {
+function pongGame() {
   if(modal)return;modal++;
   overlay(`<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">PlayStation · матч</h2><button id="consoleClose">В зал ✕</button></div><p id="consoleInfo">Двигайте ракетку пальцем по экрану или кнопками ◀ ▶. Матч до трёх очков.</p><canvas id="partyArcade" width="800" height="380" style="display:block;width:100%;max-height:47dvh;object-fit:contain;background:#111934;border-radius:12px;touch-action:none"></canvas><div style="display:flex;justify-content:space-between;margin-top:8px"><button id="psLeft" style="min-width:100px;min-height:48px">◀</button><button id="psStart" class="big" style="margin:0">Начать матч</button><button id="psRight" style="min-width:100px;min-height:48px">▶</button></div>`);
   const c=$('partyArcade'),g=c.getContext('2d');let alive=true,started=false,waiting=false,x=400,ai=400,bx=400,by=190,vx=130,vy=180,you=0,them=0,left=false,right=false,last=performance.now();

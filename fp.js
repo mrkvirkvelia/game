@@ -1616,10 +1616,11 @@ FP.frameParty = dt => {
   const cp=Math.cos(FP.pitch);
   partyCamera.lookAt(r.x+Math.cos(FP.yaw)*cp,1.48+Math.sin(FP.pitch),r.z+Math.sin(FP.yaw)*cp);
   if(partyCup){partySipTime=Math.max(0,partySipTime-dt);const lift=Math.sin((2-partySipTime)/2*Math.PI)*(partySipTime>0?1:0);partyCup.position.set(.25-.08*lift,-.24+.19*lift,-.48+.10*lift);partyCup.rotation.x=lift*.35;}
+  if(partyFood){partyEatTime=Math.max(0,partyEatTime-dt);partyFood.visible=partyEatTime>0;const lift=Math.sin((2-partyEatTime)/2*Math.PI);partyFood.position.set(-.25+.09*lift,-.24+.20*lift,-.48+.1*lift);}
   draw(partyScene,partyCamera);adapt(dt);
 };
 
-let partyCup,partySipTime=0;
+let partyCup,partySipTime=0,partyFood,partyEatTime=0;
 function buildPartyLounge(){
   const dark=mat('#111522'),white=mat('#edf0fa'),metal=mat('#525d70');
   const add=(geo,m,sx,sy,sz,x,y,z,parent=partyScene)=>part(geo,m,sx,sy,sz,x,y,z,parent);
@@ -1655,9 +1656,23 @@ function buildPartyLounge(){
   FP.partySolid.push([1.5,3.8,.48,.48],[4.25,5.02,1.18,.28]);
   // Glass held in the right hand, animated only when the player chooses a sip.
   partyCup=new THREE.Group();partyCup.visible=false;partyCamera.add(partyCup);partyCup.position.set(.25,-.24,-.48);
-  add(cyl,white,.095,.14,.095,0,0,0,partyCup);FP.partyLiquid=add(cyl,mat('#edac42'),.082,.007,.082,0,.072,0,partyCup);
+  FP.partyCupBody=add(cyl,white,.095,.14,.095,0,0,0,partyCup);FP.partyFoam=add(cyl,white,.084,.016,.084,0,.08,0,partyCup);FP.partyFoam.visible=false;FP.partyLiquid=add(cyl,mat('#edac42'),.082,.007,.082,0,.072,0,partyCup);
   add(sph,mat('#c99677'),.10,.075,.07,.045,-.025,.02,partyCup);
+  // Beer bottles with labels, amber glasses and foam.
+  for(const [x,z] of [[1.82,3.8],[1.6,4.12]]){
+    add(cyl,mat('#6b491e'),.085,.28,.085,x,1.2,z);add(cyl,mat('#6b491e'),.035,.13,.035,x,1.405,z);
+    add(cyl,mat('#e8c871'),.088,.10,.088,x,1.22,z);add(cyl,metal,.04,.018,.04,x,1.475,z);
+  }
+  add(cyl,mat('#d69b24'),.13,.21,.13,1.78,1.18,3.62);add(cyl,white,.133,.045,.133,1.78,1.296,3.62);
+  const foodTray=new THREE.Group();foodTray.position.set(1.5,1.07,3.8);partyScene.add(foodTray);
+  add(cyl,white,.46,.016,.46,-.12,0,0,foodTray);add(cyl,mat('#cb8e45'),.38,.035,.38,-.12,.025,0,foodTray);add(cyl,mat('#e4c66c'),.33,.015,.33,-.12,.05,0,foodTray);
+  for(const [x,z]of [[-.2,-.07],[0,0],[-.15,.10],[-.04,-.10]])add(cyl,mat('#b44f32'),.055,.008,.055,x,.061,z,foodTray);
+  for(let i=0;i<5;i++)add(box,mat('#d6ab67'),.08,.04,.035,1.12+i*.04,1.13,4.02);
+  partyFood=new THREE.Group();partyCamera.add(partyFood);partyFood.position.set(-.25,-.22,-.48);partyFood.visible=false;
+  add(box,mat('#d49a54'),.14,.045,.1,0,0,0,partyFood);add(box,mat('#e5cd7e'),.125,.015,.085,0,.03,0,partyFood);add(sph,mat('#c99677'),.09,.07,.07,-.045,-.035,.02,partyFood);
   FP.partyProps=true;
 }
-FP.partyDrink=name=>{if(!partyCup)return;partyCup.visible=!!name;if(!name)return;FP.partyLiquid.material=mat(name==='Вода'?'#9ecbe3':name==='Кофе'?'#56301c':'#edac42');partySipTime=2;};
+FP.partyDrink=name=>{if(!name&&partyFood)partyFood.visible=false;if(!partyCup)return;partyCup.visible=!!name;if(!name)return;FP.partyFoam.visible=name==='Пиво';FP.partyCupBody.material=mat(name==='Пиво'?'#d4aa58':'#edf0fa');FP.partyLiquid.material=mat(name==='Вода'?'#9ecbe3':name==='Кофе'?'#56301c':name==='Пиво'?'#d5a12c':'#edac42');partySipTime=2;};
 FP.partySip=()=>{if(partyCup&&partyCup.visible)partySipTime=2;};
+
+FP.partyEat=name=>{if(partyFood){partyFood.visible=true;partyEatTime=2;}};

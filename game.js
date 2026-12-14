@@ -1425,6 +1425,7 @@ function loop(t) {
   const dt = Math.min(.05, (t - lastT) / 1000 || .016); lastT = t;
   if (!PL) { requestAnimationFrame(loop); return; }
   touchMode();
+  if(window.JoysMusic)JoysMusic.sync();
   // The pool mini-game has its own canvas and animation loop; keep the paused city frame.
   if (modal && ($('pool') || $('partyArcade'))) { requestAnimationFrame(loop); return; }
   cx.setTransform(DPR, 0, 0, DPR, 0, 0);
