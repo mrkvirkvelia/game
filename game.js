@@ -45,6 +45,7 @@ function entrance(x, y) {
 
 /* ---------- state ---------- */
 function newState(name) {
+  delete S.campaign;delete S.party;delete S.demo;if(typeof PARTY_ROOM!=='undefined')PARTY_ROOM=null;
   Object.assign(S, { v: 1, name: name || 'Агент', money: 150, deals: 0, excl: 0, rep: 50, energy: 100, day: 1, t: 9 * 60, wanted: 0, wantedT: 0, leads: [], posts: [], calls: [], stats: { calls: 0, photos: 0, posts: 0, shows: 0, fines: 0 }, dayStats: null, nextLead: 9 * 60 + 40, tips: {}, target: null, fixedWarn: false, carHp: 100, lastPhoneFine: 0 });
   S.dayStats = { calls: 0, photos: 0, posts: 0, shows: 0, deals: 0, earned: 0 };
   const near = LST.filter(l => l.svc === 'rent').map(l => [l, hyp(l.x - PLACES.chiti.x, l.y - PLACES.chiti.y) - (l.ph ? 900 : 0)]).sort((a, b) => a[1] - b[1]);
@@ -86,6 +87,7 @@ async function boot() {
     for (const m of METRO) { const e = entrance(m.x, m.y); m.ex = e[0]; m.ey = e[1]; }
     initPlaces();
     await loadDemoConfig();
+    await campaignLoad();
     try { ATENI_BOUNDS = await (await fetch('data/ateni-bounds.json')).json(); } catch (e) { console.warn('План Атени не загрузился, используется базовая планировка'); }
     $('load').style.display = 'none';
     resize(); startScreen();
@@ -98,23 +100,27 @@ function startScreen() {
   let saved = null; try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { }
   modal++;
   overlay(`<div class="wm" style="text-align:left;padding:0">HOMES<span>IN <svg viewBox="0 0 10 10"><path fill="#E3172D" d="M4 0h2v4h4v2H6v4H4V6H0V4h4z"/></svg> GEORGIA</span></div>
-  <h1>Симулятор Агента Homes in Georgia · демо</h1>
+  <div class="camp-kicker">HOMES IN GEORGIA · ИСТОРИЯ АГЕНТА</div><h1>Зажги город</h1>
   ${installHTML()}
-  <p>Один рабочий день: снять квартиру, встретить клиента и подписать первую сделку. Потом — корпоратив в Joys, <b>15 декабря к 18:00</b>.</p>
+  <p>Начните в Старом Тбилиси с наставником Давидом. Пройдите десять учебных сделок, зажигайте окна города и приезжайте всей командой в Joys.</p>
   <p><input class="t" id="nm" maxlength="24" placeholder="Имя агента" value="${esc(saved ? saved.name : (TG && TG.initDataUnsafe && TG.initDataUnsafe.user ? TG.initDataUnsafe.user.first_name || '' : ''))}"></p>
   <details><summary style="cursor:pointer;min-height:36px;font-weight:700">Как играть</summary>${ctrlHelp()}</details>
   <p class="mut">Собственники, клиенты и телефоны в игре вымышлены. Адреса, цены, площади и фото — публичные объявления hge.ge. Правила — стандарты Homes in Georgia из MOLECULA.</p>
-  <div class="mpick"><button class="big" id="demo"><b>▶ Миссия 1 · Первая сделка</b><small>доехать → 9 фото → оператор → показ → подпись</small></button>
+  <div class="mpick"><button class="big" id="campaign"><b>▶ Начать историю</b><small>Давид → квартира на Атени → первая сделка</small></button>${CAMPAIGN_PROGRESS.snapshot?'<button class="big" id="campaignContinue"><b>Продолжить обучение</b><small>Сохранённый этап кампании</small></button>':''}<button id="campaignJournal">Обучение: ${CAMPAIGN_PROGRESS.completed.length}/10 · главы и результаты</button><button class="big" id="demo"><b>▶ Миссия 1 · Первая сделка</b><small>доехать → 9 фото → оператор → показ → подпись</small></button>
   <button class="big" id="corp" style="background:#7a3fb0"${window.corpStart ? '' : ' disabled'}><b>🎉 Миссия 2 · Корпоратив</b><small>${window.corpStart ? 'Joys · к 18:00 · встреча и бильярд' : 'скоро'}</small></button></div>
   <details><summary style="cursor:pointer;min-height:36px">Другие режимы</summary><button class="big" id="go" style="background:#4A5A75">Свободная игра</button> ${saved ? `<button class="big" id="cont" style="background:#032D6A">Продолжить: день ${saved.day}, ${money(saved.money)}</button>` : ''}</details>`);
   const nm = () => $('nm').value.trim() || 'Агент';
   const go = () => { audioInit(); newState(nm()); S.demo = null; spawnWorld(); closeOverlay(); modal--; tutorial(); };
+  $('campaign').onpointerdown=()=>{audioInit();const n=$('nm').value.trim()||'Сандро';closeOverlay();modal--;campaignStart(n);};
+  if($('campaignContinue'))$('campaignContinue').onpointerdown=()=>{audioInit();closeOverlay();modal--;campaignResume();};
+  $('campaignJournal').onpointerdown=()=>{closeOverlay();modal--;campaignJournal(true);};
   $('demo').onclick = () => { audioInit(); const n = nm(); closeOverlay(); modal--; demoStart(n); };
   if (window.corpStart) $('corp').onclick = () => { audioInit(); const n = nm(); closeOverlay(); modal--; corpStart(n); };
   $('go').onclick = go; if ($('inst')) $('inst').onclick = () => { installEv && installEv.prompt(); installEv = null; $('inst').remove(); };
   if (saved) $('cont').onclick = () => { audioInit(); loadState(saved); closeOverlay(); modal--; toast(`День ${S.day}`, fmtT(S.t)); };
 }
 function saveGame(silent) {
+  if(S.campaign){campaignSave();return;}
   if (S.demo || S.party) return;
   try {
     const p = PL.car || PL;
@@ -315,6 +321,7 @@ function log(t) { const el = document.createElement('div'); el.textContent = t; 
 function overlay(html) { $('ovbox').innerHTML = html; $('ov').classList.add('on'); }
 function closeOverlay() { $('ov').classList.remove('on'); }
 function agentShare(excl) {
+  if(S.campaign&&DAVID_TRAINING){const sp=campaignSplit();return [sp.agent/100,`обучение Давида ${S.campaign.number}/10: ${sp.agent}/${sp.mentor}/${sp.platform}`];}
   const n = S.deals + 1;
   if (n <= 5) return [0.25, `сделка №${n}, правило 5+5: 25%`];
   if (n <= 10) return [0.5, `сделка №${n}, правило 5+5: 50%`];
@@ -333,6 +340,7 @@ function updHUD() {
   const mt = missionText(); $('mtext').textContent = document.body.classList.contains('tc') ? mt.replace(/\(Tab\)/g, '(кнопка ☎ CRM)').replace(/\(G\)/g, '(тап по задаче)').replace(/\(E\)/g, '(красная кнопка)').replace(/ \(Пробел\)/g, '') : mt;
 }
 function routeToTask() {
+  if(S.campaign&&S.campaign.phase==='brief'){campaignRouteMentor();return;}
   if (S.party && S.party.phase === 'drive') { corpRoute(); return; }
   const p = PL.car || PL; const pick = S.leads.filter(l => l.st === 'agreed' || l.st === 'showing').sort((a, b) => (a.st === 'agreed' ? a.appt : a.show) - (b.st === 'agreed' ? b.appt : b.show))[0];
   if (pick) { const L = LB(pick.id); S.target = { x: L.ex, y: L.ey, label: L.street, id: pick.id }; toast('Маршрут', (pick.st === 'agreed' ? 'Съёмка · ' : 'Показ · ') + L.street); }
@@ -345,6 +353,7 @@ function missionText() {
   if (INT) return `Съёмка: ${INT.shots.length} фото. Нужны все комнаты, экстерьер и минимум 9 кадров. Выход — у входной двери (E).`;
   if (S.ring) return 'Входящий звонок — откройте телефон (Tab).';
   if (S.party) return S.party.phase === 'drive' ? `15 декабря · доехать в Joys к 18:00. Сейчас ${fmtT(S.t)} · тап по задаче — маршрут.` : 'Корпоратив · Joys · встреча команды и бильярд';
+  if (S.campaign&&!S.party) return campaignText();
   if (S.demo) return demoMission();
   if (!live) return 'Ждём новых собственников. Загляните в CRM или выпейте кофе в Chiti.';
   const l = LB(live.id);
@@ -377,7 +386,7 @@ function sys(text) { say('', text, 'sys'); }
 function choose(opts) {
   return new Promise(res => {
     const box = $('dopts'); box.innerHTML = '';
-    opts.forEach((o, i) => { const b = document.createElement('button'); b.innerHTML = `<kbd>${i + 1}</kbd>`; if (o.img) { const im = document.createElement('img'); im.src = o.img; im.style.cssText = 'width:72px;height:48px;object-fit:cover;border-radius:3px;vertical-align:middle;margin-right:8px'; b.appendChild(im); } b.appendChild(document.createTextNode(o.t)); b.onclick = () => { box.innerHTML = ''; beep(660, .05, 'sine', .05); if (S.demo && o.g === 0) S.demo.err.push(o.why || `Неудачный ответ: «${o.t}»`); res(o); }; box.appendChild(b); });
+    opts.forEach((o, i) => { const b = document.createElement('button');if(o.g!==undefined)b.dataset.correct=String(o.g); b.innerHTML = `<kbd>${i + 1}</kbd>`; if (o.img) { const im = document.createElement('img'); im.src = o.img; im.style.cssText = 'width:72px;height:48px;object-fit:cover;border-radius:3px;vertical-align:middle;margin-right:8px'; b.appendChild(im); } b.appendChild(document.createTextNode(o.t)); b.onclick = () => { box.innerHTML = ''; beep(660, .05, 'sine', .05); if (S.demo && o.g === 0) S.demo.err.push(o.why || `Неудачный ответ: «${o.t}»`); res(o); }; box.appendChild(b); });
     box.scrollTop = 0; requestAnimationFrame(() => { $('dtext').scrollTop = 1e6; });
     setTimeout(() => { $('dtext').scrollTop = 1e6; if (document.body.classList.contains('tc')) return; const f = box.querySelector('button'); f && f.focus({ preventScroll: true }); }, 30);
   });
@@ -387,6 +396,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------- owner call (стандарты 2.2: типы собственников, вопросы, комиссии) ---------- */
 async function callOwner(lead) {
+  if(S.campaign&&lead.id===S.campaign.leadId)return campaignCall(lead);
   const L = LB(lead.id), o = lead.owner, T = TYPES[o.type];
   if (S.t < 9 * 60 || S.t > 22 * 60) { log('Собственникам звоним с 09:00 до 22:00 — уважайте их время'); return; }
   if (lead.callAgain > now()) { log(`${o.name} просил(а) перезвонить после ${fmtT(lead.callAgain % 1440)}`); return; }
@@ -548,8 +558,8 @@ function updAppointments() {
   }
   for (const id of need) {
     const lead = S.leads.find(l => 'o' + l.id === id || 'c' + l.id === id), L = LB(lead.id);
-    if (id[0] === 'o') ensureNPC(id, L.ex + 1.2, L.ey + .4, { shirt: '#7a5c3e', hair: '#555', accent: null }, lead.owner.name);
-    else ensureNPC(id, L.ex - 1.2, L.ey - .4, { shirt: '#c25a7c', hair: '#2c1b10' }, lead.client.name);
+    if (id[0] === 'o') ensureNPC(id, L.ex + 1.2, L.ey + .4, { shirt: '#7a5c3e', hair: '#555', accent: null, female:lead.owner.fem }, lead.owner.name);
+    else ensureNPC(id, L.ex - 1.2, L.ey - .4, { shirt: '#c25a7c', hair: '#2c1b10', female:S.campaign?campaignLesson().clientFemale:false }, lead.client.name);
   }
   for (let i = npcs.length - 1; i >= 0; i--) if (!need.has(npcs[i].key)) npcs.splice(i, 1);
   if (S.t >= 9 * 60 && S.t < 21 * 60 && T >= S.nextLead && S.leads.filter(l => !['won', 'lost'].includes(l.st)).length < 8) {
@@ -622,6 +632,7 @@ async function doShowing(lead) {
   else { sys('Ответственность не заканчивается комиссией: нельзя обещать за собственника или поставщика.'); p -= .12; }
   if (lead.promised) { say(lead.owner.name, 'Какая кошка? Я же говорил(а) — без животных.'); sys('Обещание за собственника всплыло. Клиент разочарован.'); p -= .3; S.rep = clamp(S.rep - 3, 0, 100); }
   if (L.svc === 'sale' && !lead.regOK) { say(C.name, 'Банк проверил реестр — там вдвое меньше площади, чем в объявлении. Нет, спасибо.'); p = 0; S.rep = clamp(S.rep - 5, 0, 100); }
+  if(S.campaign)await campaignHonesty(lead);
   const ok = S.demo ? true : Math.random() < clamp(p, .05, .95);
   await wait(300);
   if (!ok) {
@@ -644,6 +655,7 @@ function closeDeal(lead) {
   const L = LB(lead.id), sale = L.svc === 'sale';
   const comm = sale ? lead.price * .03 : lead.price * (S.demo ? DEMO_DEAL.ownerComm : .5);
   const [sh, why] = agentShare(lead.excl);
+  if(S.campaign&&(!S.campaign.confirmedFee||!S.campaign.report)){log('Давид: сначала подтверждение комиссии и отчёт в CRM.');return;}
   const mine = comm * sh;
   S.money += mine; S.deals++; S.dayStats.deals++; S.dayStats.earned += mine; if (lead.excl) S.excl++; S.rep = clamp(S.rep + 6, 0, 100);
   lead.st = 'won'; lead.earned = mine; S.target = null;
@@ -651,7 +663,7 @@ function closeDeal(lead) {
   modal++;
   overlay(`<h2>Сделка №${S.deals}</h2><p style="font:900 40px Montserrat;color:#2e9e5b;margin:4px 0" class="num">+${money(mine)}</p>
   <p><b>${esc(L.dist)} · ${esc(beds(L))} · ${L.area} м² · ${sale ? money(lead.price) : money(lead.price) + '/мес'}</b><br><span class="mut">${esc(L.street)} · ${esc(L.id)}</span></p>
-  <p>${sale ? `Комиссия продажи 3%: ${money(comm)}` : `Комиссия собственника: 50% одного месяца = ${money(comm)}. Клиент из канала — 0%.`}<br>Ваша доля: ${Math.round(sh * 100)}% (${esc(why)}) = <b>${money(mine)}</b>. Платформе: ${money(comm - mine)}.</p>
+  <p>${sale ? `Комиссия продажи 3%: ${money(comm)}` : `Комиссия собственника: 50% одного месяца = ${money(comm)}. Клиент из канала — 0%.`}<br>Ваша доля: ${Math.round(sh * 100)}% (${esc(why)}) = <b>${money(mine)}</b>. ${S.campaign?`Наставнику: ${money(comm*campaignSplit().mentor/100)}. Платформе: ${money(comm*campaignSplit().platform/100)}.`:`Платформе: ${money(comm-mine)}.`}</p>
   ${lead.excl ? '<p>Эксклюзив засчитан в лестницу 50 → 70 → 90.</p>' : '<p class="mut">Без эксклюзива — в лестницу 70/90 сделка не идёт.</p>'}
   <p class="mut">Транзакция проведена — собственник закреплён за вами навсегда.</p>
   <button class="big" id="go">Дальше</button>`);
@@ -765,6 +777,7 @@ function enterInterior(lead) {
   if (!lead.shots.some(s => s.k === 'ext')) { const day = S.t > 8 * 60 && S.t < 19 * 60; INT.shots.push({ n: 'Экстерьер и подъезд', k: 'ext', q: day ? 74 + Math.round(Math.random() * 12) : 45, img: window.FP && FP.snap ? FP.snap() : null }); }
   else INT.shots.push(...lead.shots.filter(s => s.k === 'ext'));
   toast('Съёмка: 9 фото', 'Пройдите все комнаты · фото подъезда уже есть');
+  if(S.campaign)setTimeout(()=>{if(INT)campaignInspect();},100);
 }
 function intCollide(x, y, r) {
   if (INT.custom === 'ateni-reference') {
@@ -820,6 +833,7 @@ function shootNeeds(I) {
   const list = [['living', 'Гостиная'], ['kitchen', 'Кухня'], ['bed', 'Спальня'], ['bath', 'Санузел'], ['ext', 'Подъезд']]
     .filter(([k]) => k !== 'bed' || L.beds).filter(([k]) => k !== 'kitchen' || I.rooms.some(r => r.k === 'kitchen' || r.k === 'kitchenette'))
     .map(([k, n]) => ({ k, n, done: have.has(k) }));
+  if(S.campaign)list.push({k:'video',n:'Видео-обход',done:!!I.video});
   return { list, n: I.shots.length, ok: I.shots.length >= 9 && list.every(x => x.done) };
 }
 function renderCheck() {
@@ -942,7 +956,7 @@ async function leaveInterior() {
   const needed = shootNeeds(INT);
   const need = needed.list.map(x => x.k);
   const have = new Set(shots.map(s => s.k === 'kitchenette' ? 'kitchen' : s.k));
-  const miss = need.filter(k => !have.has(k));
+  const miss = need.filter(k => k==='video'?!INT.video:!have.has(k));
   const names = { video: 'видео-обход всех комнат (кнопка ВИДЕО / R)', living: 'гостиная', bath: 'санузел', ext: 'экстерьер и подъезд (снимите на улице)', bed: 'спальня', kitchen: 'кухня' };
   if (shots.length < 9 || miss.length) {
     dlgOpen('Проверка съёмки', `${shots.length} фото`, '#E3172D', '!', null);
@@ -1146,6 +1160,9 @@ function drawBigMap() {
   c.onclick = e => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) * c.width / r.width, y = (e.clientY - r.top) * c.height / r.height; let best = null, bd = 400; for (const q of pts) { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2; if (d < bd) { bd = d; best = q; } } if (best) { S.target = { x: best[2], y: best[3], label: best[4] }; routeFor = ''; log('Маршрут: ' + best[4]); drawBigMap(); } };
 }
 const STANDARDS = [
+  ['Обучение Давида', '10 учебных сделок', 'Сделки 1–5: 25% агенту, 50% наставнику, 25% платформе. Сделки 6–10: 50% агенту, 25% наставнику, 25% платформе.'],
+  ['Обучение Давида', 'Завершение сделки', 'Договор → подтверждение получения аренды и депозита собственником → счётчики, акт и ключи → счёт на комиссию → подтверждение её оплаты → полный отчёт в CRM. Подпись и скрин перевода сами по себе не подтверждают оплату.'],
+  ['Обучение Давида', 'Подготовка съёмки', 'Осмотр с собственником, открытые шторы, порядок и закрытая крышка унитаза. Съёмка днём при естественном свете: минимум 9 фото и один видео-обход.'],
   ['2.2.5', 'Путь собственника', 'Внесение в базу закрепляет собственника за агентом на 90 дней. Только транзакция даёт вечную фиксацию. Если потом работает другой агент: 50% первичному, 40% вторичному, 10% платформе.'],
   ['2.1.8', 'Закрепление объекта', 'Фиксируйте планы в «Make a Photo from Platform» ДО съёмки, даже если она через неделю. После съёмки — Owner Information.'],
   ['2.2.11', 'Типы собственников', 'Профи — цифры и аналоги. Новичок — дружелюбие и простые шаги. «Вылетевший» — вопросы и тест цены. «Хам» — спокойствие и границы. Неуверенный — взять инициативу и рекомендовать.'],
@@ -1164,6 +1181,7 @@ const STANDARDS = [
 /* ---------- player update ---------- */
 let interactT = 0;
 function nearestInteract() {
+  if(S.campaign&&S.campaign.phase==='brief'&&!PL.car){const c=campaignPlace();if(hyp(PL.x-c.x,PL.y-c.y)<5)return [0,'Давид · начать обучение',()=>campaignBrief()];}
   const p = PL; const out = [];
   if (!p.car && S.party && S.party.phase === 'drive' && hyp(p.x - S.party.ex, p.y - S.party.ey) < 6) return [0, 'Joys · войти на корпоратив', () => corpEnter()];
   if (!p.car) {
@@ -1360,6 +1378,7 @@ function drawRoute() {
 /* ---------- markers ---------- */
 function markerList() {
   const m = [];
+  if(S.campaign&&S.campaign.phase==='brief'){const c=campaignPlace();m.push({x:c.x,y:c.y,col:'#e8b765',lab:'Давид · наставник',icon:'Д',big:1});}
   if (S.party && S.party.phase === 'drive') m.push({ x: S.party.ex, y: S.party.ey, col: '#b267e6', lab: 'Joys · 15 декабря · 18:00', icon: 'J', big: 1 });
   for (const k of ['chiti', 'stamba']) { const p = PLACES[k]; m.push({ x: p.ex, y: p.ey, col: p.col, lab: p.name, icon: k === 'chiti' ? 'C' : 'H' }); }
   for (const q of METRO) m.push({ x: q.ex, y: q.ey, col: '#E3172D', lab: 'м. ' + q.n, icon: 'M', small: 1 });
@@ -1425,6 +1444,8 @@ function loop(t) {
   const dt = Math.min(.05, (t - lastT) / 1000 || .016); lastT = t;
   if (!PL) { requestAnimationFrame(loop); return; }
   touchMode();
+  campaignTick(dt);
+  partyStoryTick();
   if(window.JoysMusic)JoysMusic.sync();
   // The pool mini-game has its own canvas and animation loop; keep the paused city frame.
   if (modal && ($('pool') || $('partyArcade'))) { requestAnimationFrame(loop); return; }

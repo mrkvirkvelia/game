@@ -32,6 +32,7 @@ async function loadDemoConfig() {
 }
 function demoReset() {
   PARTY_ROOM = null;
+  delete S.campaign;
   delete S.demo; delete S.party; modal = 0; dlgState.on = false; $('dlg').classList.remove('on'); closeOverlay();
   closePhone(); S.ring = null; INT = null; rival = null; npcs.length = 0;
   for (const k in keys) keys[k] = false;
@@ -63,7 +64,7 @@ function demoStart(name) {
   $('go').onclick = () => { closeOverlay(); modal--; routeToTask(); toast('Шаг 1 из 4', 'Внедорожник у кафе. Тап по задаче — маршрут'); };
 }
 function demoMission() {
-  const lead = S.leads.find(l => l.id === DEMO_ID); if (!lead) return '';
+  const lead = S.leads.find(l => l.id === (S.campaign?.leadId||DEMO_ID)); if (!lead) return '';
   const L = LB(lead.id);
   if (lead.st === 'agreed') return `Шаг 1/4 · Съёмка: Ваке, ${L.addr}, к ${fmtT(lead.appt % 1440)}. Внедорожник у кафе — садитесь и езжайте.`;
   if (lead.st === 'published') return S.demo.opShown ? 'Шаг 2/4 · Свяжитесь с клиентом.' : 'Шаг 2/4 · Объект опубликован. Ждите сообщения оператора о клиенте.';
@@ -73,6 +74,7 @@ function demoMission() {
 }
 /* after the shoot: the operator checks the photos and posts the flat */
 function demoAfterShoot(lead) {
+  if(S.campaign)return campaignPublication(lead);
   if (S.demo.step !== 1 || lead.shots.length < 9) return;
   const L = LB(lead.id), q = lead.shots.length ? Math.round(lead.shots.reduce((a, s) => a + (s.q || 0), 0) / lead.shots.length) : 0;
   lead.q = q; lead.st = 'published'; lead.clientT = null; S.demo.step = 2; S.demo.shotQ = q; S.demo.opT = now() + 2;
@@ -84,7 +86,7 @@ function demoAfterShoot(lead) {
   $('go').onclick = () => { closeOverlay(); modal--; };
 }
 function demoTick(T) {
-  const lead = S.leads.find(l => l.id === DEMO_ID); if (!lead) return;
+  const lead = S.leads.find(l => l.id === (S.campaign?.leadId||DEMO_ID)); if (!lead) return;
   if (lead.st === 'published' && !lead.client && !S.demo.opShown && T >= S.demo.opT && !modal && !dlgState.on && !INT) { S.demo.opShown = true; demoOperator(lead); }
   if (lead.st === 'showing' && !lead.lateNoted && T > lead.show + 15) { lead.lateNoted = 1; S.demo.err.push('Опоздание на показ: клиент и собственник ждали у подъезда'); log(`${DEMO_DEAL.client} и ${DEMO_DEAL.owner} ждут у подъезда — вы опаздываете`); }
 }
@@ -119,7 +121,7 @@ async function demoTime(lead, trust) {
     { t: `Записал(а): ${fmtT(t1 % 1440)}, ${L.addr}. Пришлю локацию и напомню за час. Собственник тоже будет.`, g: 1 },
     { t: 'Ок, до встречи.', g: 0, why: 'Подтверждение показа: время, точный адрес, локация и напоминание — иначе клиент теряется' }]));
   say(S.name, c.t, 'me'); say(C.name, 'Отлично, спасибо!');
-  lead.show = t1; lead.st = 'showing'; lead.ctrust = trust; S.demo.step = 3;
+  lead.show = t1; lead.st = 'showing';if(S.campaign)S.campaign.phase='showing'; lead.ctrust = trust; S.demo.step = 3;
   S.target = { x: L.ex, y: L.ey, label: L.street, id: lead.id };
   await choose([{ t: 'Записать показ в календарь CRM' }]);
   dlgClose(); S.t += 4; toast('Шаг 3 из 4', `Показ в ${fmtT(t1 % 1440)} — ${L.addr}`);
@@ -173,6 +175,7 @@ async function demoSign(lead) {
     { t: 'Внесу в CRM в конце месяца', g: 0, why: 'Сделку вносят в CRM сразу — запись должна быть корректной и видимой' }]));
   say(S.name, c.t, 'me'); await wait(250); dlgClose();
   await demoDealForm(lead);
+  if(S.campaign)await campaignSettlement(lead);
   S.demo.signed = true; S.demo.signing = false; closeDeal(lead);
 }
 function demoSignature(client, owner) {
@@ -205,6 +208,7 @@ function demoDealForm(lead) {
   });
 }
 function demoFinish() {
+  if(S.campaign)return campaignFinish();
   const d = S.demo, n = d.err.length, score = Math.max(0, 100 - n * 9), min = Math.max(1, Math.round((Date.now() - d.t0) / 60000));
   const grade = score >= 90 ? 'Агент-профи' : score >= 70 ? 'Уверенный агент' : score >= 50 ? 'Стажёр' : 'Нужна ещё одна попытка';
   modal++;
@@ -322,10 +326,12 @@ function partyAction() {
 function partyActivities() {
   if(!PARTY_ROOM||modal||dlgState.on)return;
   modal++;
-  overlay(`<h2>Joys · чем займёмся?</h2><p>Выберите место в зале. Можно свободно менять занятия.</p><div class="mgrid"><button class="mbtn" data-party="pool"><b>🎱</b>Бильярд<br><small>Восьмёрка · полная партия</small></button><button class="mbtn" data-party="console"><b>🎮</b>PlayStation<br><small>6 ретро-игр</small></button><button class="mbtn" data-party="drink"><b>🥤</b>Отдохнуть у столика</button><button class="mbtn" data-party="music"><b>♫</b>Музыка и громкость</button><button class="mbtn" data-party="team"><b>🥂</b>Присоединиться к команде</button></div><button id="partyBack">Просто погулять по залу</button>`);
+  overlay(`<h2>Joys · чем займёмся?</h2><p>Выберите место в зале. Можно свободно менять занятия.</p><div class="mgrid"><button class="mbtn" data-party="pool"><b>🎱</b>Бильярд<br><small>Восьмёрка · полная партия</small></button><button class="mbtn" data-party="console"><b>🎮</b>PlayStation<br><small>6 ретро-игр</small></button><button class="mbtn" data-party="drink"><b>🥤</b>Отдохнуть у столика</button><button class="mbtn" data-party="story"><b>📷</b>Вечер команды · 15 кадров</button><button class="mbtn" data-party="realcamera"><b>📱</b>Настоящая камера · корпоратив</button><button class="mbtn" data-party="music"><b>♫</b>Музыка и громкость</button><button class="mbtn" data-party="team"><b>🥂</b>Присоединиться к команде</button></div><button id="partyBack">Просто погулять по залу</button>`);
   $('partyBack').onpointerdown=()=>{closeOverlay();modal--;};
   document.querySelectorAll('[data-party]').forEach(b=>b.onpointerdown=()=>{
     closeOverlay();modal--;const action=b.dataset.party;
+    if(action==='story')return partyStory();
+    if(action==='realcamera')return realCorporateCamera();
     if(action==='music')return JoysMusic.menu();
     if(action==='team')return corpTeam();
     if(action==='pool'){PARTY_ROOM.x=-.2;PARTY_ROOM.z=1;FP.yaw=Math.PI;FP.pitch=-.2;return poolGame();}

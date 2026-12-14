@@ -1,0 +1,251 @@
+{
+  "source": "MOLECULA: Зажги город, n17 · Давид и Кай; сценарии и проверка: Нова",
+  "trainingSplit": {
+    "firstFive": {
+      "agent": 25,
+      "mentor": 50,
+      "platform": 25
+    },
+    "nextFive": {
+      "agent": 50,
+      "mentor": 25,
+      "platform": 25
+    }
+  },
+  "lessons": [
+    {
+      "number": 1,
+      "title": "«Давид показывает»",
+      "owner": "Лия",
+      "female": true,
+      "client": "Георгий",
+      "clientFemale": false,
+      "call": "yes",
+      "permission": true,
+      "asking": 650,
+      "rent": 600,
+      "comparables": [
+        580,
+        600,
+        640
+      ],
+      "question": "Соседи шумные?",
+      "honest": "Не знаю — спрошу у Лии и честно скажу",
+      "wrong": "Тут все тихие, не переживайте",
+      "details": {
+        "ph": 3,
+        "pets": "без животных",
+        "ex": 1,
+        "dup": "Старое объявление у другого агента: фото прошлого года, цена $590.",
+        "risk": [
+          "шум соседей — неизвестно",
+          "кран на кухне — со слов Лии, капает"
+        ],
+        "ans": "Сверху — пожилая пара, очень тихо. Снизу кафе, закрывается в 23:00 — в спальне не слышно.",
+        "insp": "Кран на кухне капает — Лия вызовет мастера до заезда."
+      }
+    },
+    {
+      "number": 2,
+      "title": "«Сандро повторяет»",
+      "owner": "Звиад",
+      "female": false,
+      "client": "Марина",
+      "clientFemale": true,
+      "call": "later",
+      "permission": true,
+      "asking": 750,
+      "rent": 750,
+      "comparables": [
+        720,
+        760,
+        800
+      ],
+      "question": "Школа рядом есть?",
+      "honest": "Точно не знаю — проверю по карте и пришлю",
+      "wrong": "Да, прямо за углом",
+      "details": {
+        "ph": 0,
+        "pets": "можно с кошкой",
+        "ex": 0,
+        "dup": "Дублей не найдено.",
+        "risk": [
+          "школа рядом — неизвестно",
+          "собственник за рулём — перезвонить"
+        ],
+        "ans": "Школа — в восьми минутах пешком, по карте 650 м."
+      }
+    },
+    {
+      "number": 3,
+      "title": "«Своими руками»",
+      "owner": "Медея",
+      "female": true,
+      "client": "Тамаз",
+      "clientFemale": false,
+      "call": "terms",
+      "permission": true,
+      "asking": 480,
+      "rent": 480,
+      "comparables": [
+        450,
+        480,
+        520
+      ],
+      "question": "Первый этаж — сыро?",
+      "honest": "Зимой у окна бывает сырость — Медея ставит осушитель",
+      "wrong": "Нет, никогда",
+      "details": {
+        "ph": 2,
+        "pets": "по договорённости",
+        "ex": 1,
+        "dup": "Медея сама выложила объявление год назад и не сняла.",
+        "risk": [
+          "первый этаж — сырость?",
+          "сомневается в комиссии 50%"
+        ],
+        "ans": "Зимой у окна бывает сырость — ставлю осушитель, он остаётся."
+      }
+    },
+    {
+      "number": 4,
+      "title": "«Звонок за звонком»",
+      "owner": "Анзор",
+      "female": false,
+      "client": "Ана и Гига",
+      "clientFemale": true,
+      "call": "yes",
+      "permission": false,
+      "asking": 880,
+      "rent": 820,
+      "comparables": [
+        790,
+        820,
+        850
+      ],
+      "question": "Лифт работает?",
+      "honest": "Сейчас на ремонте до пятницы — пятый этаж пешком",
+      "wrong": "Работает, конечно"
+    },
+    {
+      "number": 5,
+      "title": "«Пятая: этап 25% закрыт»",
+      "owner": "Цира",
+      "female": true,
+      "client": "Ирма",
+      "clientFemale": true,
+      "call": "yes",
+      "permission": true,
+      "asking": 640,
+      "rent": 640,
+      "comparables": [
+        600,
+        640,
+        680
+      ],
+      "question": "С кошкой можно?",
+      "honest": "Цира разрешила, депозит на $50 больше — так и впишем",
+      "wrong": "Конечно, без проблем"
+    },
+    {
+      "number": 6,
+      "title": "«Первая под 50%»",
+      "owner": "Гоча",
+      "female": false,
+      "client": "Дмитрий",
+      "clientFemale": false,
+      "call": "later",
+      "permission": true,
+      "asking": 780,
+      "rent": 780,
+      "comparables": [
+        750,
+        780,
+        820
+      ],
+      "question": "Парковка есть?",
+      "honest": "Во дворе нет — улица, место обычно находится вечером",
+      "wrong": "Да, своя во дворе"
+    },
+    {
+      "number": 7,
+      "title": "«Сам решаю»",
+      "owner": "Ламара",
+      "female": true,
+      "client": "Мариам",
+      "clientFemale": true,
+      "call": "terms",
+      "permission": true,
+      "asking": 560,
+      "rent": 520,
+      "comparables": [
+        490,
+        520,
+        540
+      ],
+      "question": "Отопление какое?",
+      "honest": "Электрические радиаторы — зимой счёт выше, покажу прошлые квитанции",
+      "wrong": "Центральное, всё включено"
+    },
+    {
+      "number": 8,
+      "title": "«Честный показ»",
+      "owner": "Бадри",
+      "female": false,
+      "client": "Элене",
+      "clientFemale": true,
+      "call": "yes",
+      "permission": false,
+      "asking": 690,
+      "rent": 690,
+      "comparables": [
+        660,
+        690,
+        720
+      ],
+      "question": "Интернет проведён?",
+      "honest": "Есть оптика, договор на Бадри — переоформим или оставим",
+      "wrong": "Да, бесплатный"
+    },
+    {
+      "number": 9,
+      "title": "«Без подсказок»",
+      "owner": "Нателла",
+      "female": true,
+      "client": "семья Гелашвили",
+      "clientFemale": false,
+      "call": "yes",
+      "permission": true,
+      "asking": 950,
+      "rent": 900,
+      "comparables": [
+        860,
+        900,
+        940
+      ],
+      "question": "Мебель вся остаётся?",
+      "honest": "Остаётся всё, кроме пианино — Нателла его забирает",
+      "wrong": "Да, всё ваше"
+    },
+    {
+      "number": 10,
+      "title": "«Десятая: я агент»",
+      "owner": "Отар",
+      "female": false,
+      "client": "Хатия",
+      "clientFemale": true,
+      "call": "terms",
+      "permission": true,
+      "asking": 850,
+      "rent": 850,
+      "comparables": [
+        820,
+        850,
+        880
+      ],
+      "question": "Окна во двор или на улицу?",
+      "honest": "Спальня во двор, гостиная на улицу — днём слышно машины",
+      "wrong": "Все во двор, тишина"
+    }
+  ]
+}

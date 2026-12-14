@@ -8,6 +8,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const FP = window.FP = { on: localStorage.getItem('hig-view') !== 'top', yaw: 0, pitch: 0, look: 0, ready: false };
@@ -840,6 +841,7 @@ function loadHero() {
   FP.actorReady=new Promise((resolve,reject)=>{
     new GLTFLoader().load('models/vake-agent.glb',gltf=>{
       try{
+        FP.humanTemplate=gltf.scene;FP.humanClips=gltf.animations;
         const root=gltf.scene, bone=n=>root.getObjectByName('mixamorig'+n);
         let eyes;
         root.traverse(m=>{
@@ -927,10 +929,10 @@ function syncEntities(t, dt = .016) {
   }
   const peds = ent.peds.concat(npcs);
   for (const p of peds) {
-    let m = live.get(p); if (!m) { const npc = npcs.includes(p); m = pedModel(p, npc ? { badge: false, jacket: p.shirt } : {}); live.set(p, m); scene.add(m); }
+    let m = live.get(p);const npc=npcs.includes(p);if (!m||(npc&&FP.humanTemplate&&!m.userData.realHuman)) {if(m)scene.remove(m);m = npc?realPerson(p):pedModel(p); live.set(p, m); scene.add(m); }
     seen.add(p); m.position.set(p.x, 0, p.y);
-    if (p.st === 'down') { m.rotation.set(0, -p.a, Math.PI / 2); m.position.y = .15; animPed(m, 0, false); }
-    else { m.rotation.set(0, -p.a, 0); const u = m.userData, mv = Math.hypot(p.x - (u.px ?? p.x), p.y - (u.py ?? p.y)) > .004; u.px = p.x; u.py = p.y; u.mvT = mv ? .15 : (u.mvT || 0) - .016; animPed(m, p.ph, u.mvT > 0); }
+    if (p.st === 'down') { m.rotation.set(0, -p.a, Math.PI / 2); m.position.y = .15; if(m.userData.realHuman)animateRealPerson(m,dt,false);else animPed(m, 0, false); }
+    else { m.rotation.set(0, -p.a, 0); const u = m.userData, mv = Math.hypot(p.x - (u.px ?? p.x), p.y - (u.py ?? p.y)) > .004; u.px = p.x; u.py = p.y; u.mvT = mv ? .15 : (u.mvT || 0) - .016; if(u.realHuman)animateRealPerson(m,dt,u.mvT>0);else animPed(m, p.ph, u.mvT > 0); }
   }
   for (const [k, m] of live) if (!seen.has(k)) { scene.remove(m); live.delete(k); }
 }
@@ -1031,9 +1033,9 @@ FP.show = on => {
 FP.init = () => {
   if (FP.ready) return;
   bucket = new Map();
-  for (let i = 0; i < W_.blds.length; i++) { const b = W_.blds[i], k = Math.floor(b.cx / BCH) + ',' + Math.floor(b.cy / BCH); let a = bucket.get(k); if (!a) bucket.set(k, a = []); a.push(i); }
+  for (let i = 0; i < W_.blds.length; i++) { const b = W_.blds[i];if(campaignLandmarkAt(b.cx,b.cy))continue;const k = Math.floor(b.cx / BCH) + ',' + Math.floor(b.cy / BCH); let a = bucket.get(k); if (!a) bucket.set(k, a = []); a.push(i); }
   buildRoads(); buildAreas(); buildTrees(); buildHills();
-  makeHero(); FP.ready = true; FP.warm = true; FP.yaw = PL.car ? PL.car.a : PL.a || 0;
+  buildMergedOldTown();if(!hero)makeHero(); FP.ready = true; FP.warm = true; FP.yaw = PL.car ? PL.car.a : PL.a || 0;
 };
 let lastCar = null, vfov = 70, drawCabin = null; FP.cabin = false;
 FP.frame = dt => {
@@ -1216,7 +1218,7 @@ function buildInterior(I) {
   iLights = []; clutterMeshes = new Map(); winMats = []; lampMats = [];
   iscene.add(new THREE.HemisphereLight('#fff6ea', '#6b5a48', .35)); FP.iHemi = iscene.children[0];
   FP.iSun = null;
-  if (I.custom === 'ateni-reference') { buildReferenceFlat(I); ownerMesh = pedModel({skin:'#e0ac7e',shirt:'#7a5c3e',pants:'#333',hair:'#555',ph:.3},{female:true}); iscene.add(ownerMesh); return; }
+  if (I.custom === 'ateni-reference') { buildReferenceFlat(I); ownerMesh = realPerson({skin:'#e0ac7e',shirt:'#7a5c3e',pants:'#333333',hair:'#555555',female:I.lead.owner.fem});iscene.add(ownerMesh); return; }
   if (I.custom === 'ateni') { buildAteni(I); ownerMesh = pedModel({ skin: '#e0ac7e', shirt: '#7a5c3e', pants: '#333', hair: '#555', ph: .3 }, { jacket: '#7a5c3e', female: true }); iscene.add(ownerMesh); return; }
   const wallM = S_('#eee8de'), ceilM = S_('#f7f5f0');
   for (const r of I.rooms) {
@@ -1534,6 +1536,7 @@ FP.leaveInt = () => { if (FP.saveView) { FP.yaw = FP.saveView.yaw; FP.pitch = FP
 FP.frameInt = dt => {
   if (!FP.ready) FP.init();
   if (iref !== INT) { buildInterior(INT); FP.enterInt(); lastStripN = -1; }
+  if(ownerMesh&&FP.humanTemplate&&!ownerMesh.userData.realHuman){const previous=ownerMesh;ownerMesh=realPerson({skin:'#e0ac7e',shirt:'#7a5c3e',pants:'#333333',hair:'#555555',female:INT.lead.owner.fem});iscene.remove(previous);iscene.add(ownerMesh);}
   const I = INT, day = S.t > 8 * 60 && S.t < 19 * 60, eve = !day && S.t > 6 * 60 && S.t < 21 * 60;
   // lights follow switches; daylight through windows
   for (const { r, L, lamp } of iLights) { const on = r.light || r.k === 'balcony' && false; L.intensity = ((r.light ? 9 : 0) + (day && r.k !== 'hall' ? 2.2 : 0) + (r.k === 'balcony' ? (day ? 6 : 1) : 0)) * (I.custom ? .5 : 1); lamp.emissiveIntensity = r.light ? 2.2 : 0; if (r.swMesh) r.swMesh.emissiveIntensity = r.light ? .9 : 0; }
@@ -1545,7 +1548,7 @@ FP.frameInt = dt => {
   // clutter
   for (const c of I.clutter) if (!clutterMeshes.has(c)) { const m = clutterModel(c); iscene.add(m); clutterMeshes.set(c, m); }
   for (const [c, m] of clutterMeshes) if (!I.clutter.includes(c)) { iscene.remove(m); clutterMeshes.delete(c); }
-  ownerMesh.position.set(I.owner.x, 0, I.owner.y); ownerMesh.rotation.y = -Math.atan2(I.py - I.owner.y, I.px - I.owner.x); animPed(ownerMesh, 0, false);
+  ownerMesh.position.set(I.owner.x, 0, I.owner.y); ownerMesh.rotation.y = -Math.atan2(I.py - I.owner.y, I.px - I.owner.x); if(ownerMesh.userData.realHuman)animateRealPerson(ownerMesh,dt,false);else animPed(ownerMesh, 0, false);
   // camera
   icam.aspect = innerWidth / innerHeight; if (Math.abs(icam.fov - FP.ifov) > .01) icam.fov = lerp(icam.fov, FP.ifov, Math.min(1, dt * 10)); icam.updateProjectionMatrix();
   const bob = Math.sin(I.ph || 0) * .015, cp = Math.cos(FP.pitch);
@@ -1583,8 +1586,9 @@ FP.show = (on, inside) => {
 
 
 /* Separate hall scene: original tour geometry and collision metadata. */
-let partyScene, partyCamera, partyLoad;
+let partyScene, partyCamera, partyLoad;const partyPeople=[];
 FP.loadParty = () => {
+  if(!hero)makeHero();
   if (partyLoad) return partyLoad;
   partyLoad = new Promise((resolve,reject)=>{
     new GLTFLoader().load('models/billiards.glb', gl=>{
@@ -1595,7 +1599,7 @@ FP.loadParty = () => {
       const grainMap=new THREE.CanvasTexture(grainCanvas);grainMap.wrapS=grainMap.wrapT=THREE.RepeatWrapping;grainMap.repeat.set(6,6);grainMap.colorSpace=THREE.SRGBColorSpace;
       gl.scene.traverse(o=>{if(o.isMesh){for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(/^(Carpet|Ceiling|Plaster)/.test(m.name)){m.map=grainMap;m.needsUpdate=true;}}});
       for(const [x,z,shirt] of [[4.6,1.2,'#753e9d'],[4,1.5,'#19395e'],[-4.7,-.6,'#bc7556']]){
-        const colleague=pedModel({shirt,hair:'#34251a'});colleague.position.set(x,0,z);colleague.rotation.y=1.1;partyScene.add(colleague);
+        const colleague=realPerson({shirt,hair:'#34251a',skin:'#d8b39a',pants:'#303848'});colleague.position.set(x,0,z);colleague.rotation.y=1.1;partyScene.add(colleague);partyPeople.push(colleague);
       }
       partyScene.add(gl.scene);FP.partySolid=gl.scene.userData.solid || [];
       partyScene.add(new THREE.HemisphereLight('#becbff','#66663f',1.3));
@@ -1610,7 +1614,7 @@ FP.loadParty = () => {
 };
 FP.frameParty = dt => {
   const r=PARTY_ROOM;if(!partyScene||!r)return;
-  vf.style.display='none';renderer.toneMappingExposure=1.05;
+  vf.style.display='none';renderer.toneMappingExposure=1.05;for(let i=0;i<partyPeople.length;i++){let p=partyPeople[i];if(FP.humanTemplate&&!p.userData.realHuman){const m=realPerson({shirt:['#753e9d','#19395e','#bc7556'][i],hair:'#34251a',skin:'#d8b39a',pants:'#303848'});m.position.copy(p.position);m.rotation.copy(p.rotation);partyScene.remove(p);partyScene.add(m);partyPeople[i]=p=m;}animateRealPerson(p,dt,false);}
   partyCamera.aspect=innerWidth/innerHeight;partyCamera.updateProjectionMatrix();
   partyCamera.position.set(r.x,1.48,r.z);
   const cp=Math.cos(FP.pitch);
@@ -1676,3 +1680,27 @@ FP.partyDrink=name=>{if(!name&&partyFood)partyFood.visible=false;if(!partyCup)re
 FP.partySip=()=>{if(partyCup&&partyCup.visible)partySipTime=2;};
 
 FP.partyEat=name=>{if(partyFood){partyFood.visible=true;partyEatTime=2;}};
+
+
+/* David's n17 landmarks converted to the game's geographic projection; one Three runtime. */
+function buildMergedOldTown(){
+  if(FP.oldTown||!window.CAMPAIGN_LANDMARKS)return;
+  const root=new THREE.Group();root.name='Старый Тбилиси · Давид / Кай / Нова';
+  for(const data of CAMPAIGN_LANDMARKS.meshes){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(data.position,3));if(data.index)geo.setIndex(data.index);if(data.color.length){const colors=new Uint8Array(data.color);geo.setAttribute('color',new THREE.BufferAttribute(colors,3,true));}geo.computeVertexNormals();geo.computeBoundingSphere();
+    const material=new THREE.MeshStandardMaterial({color:data.base,vertexColors:!!data.color.length,roughness:.88,side:data.double?THREE.DoubleSide:THREE.FrontSide});const mesh=new THREE.Mesh(geo,material);mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);
+  }scene.add(root);FP.oldTown=root;
+  const lights=new THREE.Group();for(const p of CAMPAIGN_PROGRESS.lights){const l=new THREE.PointLight('#ffb959',6,12,2);l.position.set(p.x,3,p.y);lights.add(l);}scene.add(lights);FP.completedWindows=lights;
+}
+function realPerson(p){
+  if(!FP.humanTemplate)return pedModel({skin:p.skin||'#d8b39a',shirt:p.shirt||'#454f65',pants:p.pants||'#303848',hair:p.hair||'#34251a',ph:p.ph||0});
+  const root=cloneSkeleton(FP.humanTemplate),g=new THREE.Group();root.rotation.y=Math.PI/2;root.scale.setScalar(.971);g.add(root);
+  root.traverse(o=>{if(!o.isSkinnedMesh)return;o.geometry=o.geometry.clone();o.castShadow=true;o.frustumCulled=false;o.material=o.material.clone();const name=o.material.name;if(name==='Fleece'||name==='Hood')o.material.color.set(p.shirt||'#746452');if(name==='Charcoal denim')o.material.color.set(p.pants||'#303848');if(name==='Waves')o.material.color.set(p.hair||'#34251a');if(['Face','Hands','Neck'].includes(name))o.material.color.set(p.skin||'#d8b39a');});
+  if(p.female){g.scale.set(.94,.94,.94);const head=root.getObjectByName('mixamorigHead');if(head){const hair=new THREE.Mesh(new THREE.SphereGeometry(.11,16,12),mat(p.hair||'#34251a'));hair.scale.set(1.05,1.2,.8);hair.position.set(0,.04,-.065);head.add(hair);}}
+  const mixer=new THREE.AnimationMixer(root),idle=mixer.clipAction(THREE.AnimationClip.findByName(FP.humanClips,'idle')),walk=mixer.clipAction(THREE.AnimationClip.findByName(FP.humanClips,'walk'));idle.play();walk.play();walk.setEffectiveWeight(0);g.userData={realHuman:true,mixer,idle,walk,mv:0};return g;
+}
+function animateRealPerson(m,dt,moving){const u=m.userData;if(!u.realHuman)return;u.mv=lerp(u.mv,moving?1:0,Math.min(1,dt*7));u.idle.setEffectiveWeight(1-u.mv);u.walk.setEffectiveWeight(u.mv);u.mixer.update(dt);}
+FP.partySnap=()=>{if(!PARTY_ROOM)return null;FP.frameParty(.016);const c=document.createElement('canvas');c.width=640;c.height=360;c.getContext('2d').drawImage(canvas,0,0,640,360);return c.toDataURL('image/jpeg',.78);};
+
+FP.partyGather=()=>{partyPeople.forEach((p,i)=>{p.position.set(2.2+i*.55,0,1.5);p.rotation.y=Math.PI;});};
+
+FP.lightWindow=L=>{if(!FP.ready)return;const b=W_.blds.reduce((best,b)=>!best||hyp(b.cx-L.x,b.cy-L.y)<hyp(best.cx-L.x,best.cy-L.y)?b:best,null);if(!b)return;const x=clamp(L.ex,b.x0,b.x1),z=clamp(L.ey,b.y0,b.y1),y=Math.min(4,b.h*.5);const glow=new THREE.Mesh(new THREE.BoxGeometry(1,1.2,.08),new THREE.MeshBasicMaterial({color:'#ffcd7a'}));glow.position.set(x,y,z);glow.rotation.y=Math.atan2(L.ex-b.cx,L.ey-b.cy);scene.add(glow);const light=new THREE.PointLight('#ffbc61',6,10,2);light.position.set(x,y,z);scene.add(light);};
