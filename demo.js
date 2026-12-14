@@ -59,12 +59,12 @@ function demoStart(name) {
   <div><b>4</b> Провести сделку и подписать договор аренды</div></div>
   <p class="mut">Каждый ответ оценивается по стандартам Homes in Georgia. В конце — итог и разбор ошибок.</p>
   <div class="gfoot"><button class="big" id="go">Поехали</button></div>`);
-  $('go').onclick = () => { closeOverlay(); modal--; routeToTask(); toast('Шаг 1 из 4', 'Prius у кафе. Тап по задаче — маршрут'); };
+  $('go').onclick = () => { closeOverlay(); modal--; routeToTask(); toast('Шаг 1 из 4', 'Внедорожник у кафе. Тап по задаче — маршрут'); };
 }
 function demoMission() {
   const lead = S.leads.find(l => l.id === DEMO_ID); if (!lead) return '';
   const L = LB(lead.id);
-  if (lead.st === 'agreed') return `Шаг 1/4 · Съёмка: Ваке, ${L.addr}, к ${fmtT(lead.appt % 1440)}. Prius у кафе — садитесь и езжайте.`;
+  if (lead.st === 'agreed') return `Шаг 1/4 · Съёмка: Ваке, ${L.addr}, к ${fmtT(lead.appt % 1440)}. Внедорожник у кафе — садитесь и езжайте.`;
   if (lead.st === 'published') return S.demo.opShown ? 'Шаг 2/4 · Свяжитесь с клиентом.' : 'Шаг 2/4 · Объект опубликован. Ждите сообщения оператора о клиенте.';
   if (lead.st === 'showing') return `Шаг 3/4 · Показ в ${fmtT(lead.show % 1440)}: Ваке, ${L.addr}. Клиент и собственник будут у подъезда.`;
   if (lead.st === 'won') return 'Миссия выполнена!';
@@ -249,7 +249,7 @@ async function corpEnter() {
     const c = await choose([{ t: 'Подождать до 18:00', wait: true }, { t: 'Вернуться на улицу' }]); dlgClose();
     if (!c.wait) return; S.t = p.due;
   }
-  p.late = p.arrivedAt > p.due + 5; p.phase = 'inside'; S.target = null;
+  p.late = p.arrivedAt > p.due + 5; p.phase = 'inside'; S.target = null; routePath = null;
   dlgOpen('Joys · команда собралась', '15 декабря · 18:00', '#753e9d', 'J', null);
   say('Коллега', p.late ? 'Наконец-то! Мы уже разложили шары. Присоединяйся.' : 'Вовремя! Сегодня отдыхаем. Стол уже готов.');
   await choose([{ t: 'Сыграть в бильярд' }]); dlgClose(); poolGame();
@@ -283,7 +283,7 @@ function poolGame() {
     choose([{t:'Присоединиться к команде'}]).then(()=>{dlgClose();corpTeam();});
   }
   function draw(t) {
-    if(!alive)return; const dt=Math.min(.025,(t-last)/1000);last=t;
+    if(!alive)return; const dt=Math.min(.05,(t-last)/1000);last=t;
     // warm club room, timber frame, green baize and six real pockets
     const bg=g.createLinearGradient(0,0,900,430);bg.addColorStop(0,'#24172f');bg.addColorStop(1,'#111726');g.fillStyle=bg;g.fillRect(0,0,900,430);
     g.fillStyle='#e8b563';g.font='900 18px Montserrat';g.fillText('JOYS  /  HOMES IN GEORGIA',50,30);g.font='700 16px Montserrat';g.fillText(`${scores[0]} : ${scores[1]}`,786,30);

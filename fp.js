@@ -1,5 +1,7 @@
 /* Агент Тбилиси — вид от первого лица (Three.js). Мир строится из тех же данных OSM, что и вид сверху. */
 import * as THREE from 'three';
+import { makeCabin } from './cabin.mjs';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -465,7 +467,225 @@ function carGeo(kind, L, Wd) {
   geoCache.set(key, g); return g;
 }
 const tyreGeo = new THREE.CylinderGeometry(1, 1, 1, 20).rotateX(Math.PI / 2), rimGeo = new THREE.CylinderGeometry(1, 1, 1, 14).rotateX(Math.PI / 2);
+function agencyTexture() {
+  const c=document.createElement('canvas');c.width=1320;c.height=464;
+  const g=c.getContext('2d');
+  g.scale(2,2);g.translate(-44,-47);
+  const ink='#082d65';
+  const path=(s,col=ink)=>{g.fillStyle=col;g.fill(new Path2D(s),'evenodd')};
+  path('M93 81H127.5V117H159.5V81H194V182H159.5V145H127.5V182H93Z');
+  const oval=(x,y,rx,ry,ix,iy)=>{
+    g.fillStyle=ink;g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);
+    g.moveTo(x+ix,y);g.ellipse(x,y,ix,iy,0,0,Math.PI*2);g.fill('evenodd');
+  };
+  oval(264.5,131.4,57.6,53,22.6,25.5);
+  path('M335 182V81H363L396 135L428 81H456L457 182H426L425.8 136L404 173H389L367 137V182Z');
+  path('M474 81H556V106.5H508V118.5H550V143H508V156.5H558V182H474Z');
+  path('M654 87.5L643.5 112C634 106.5 624 104 614 104C605 104 600 106 600 110.5C600 119.5 629 117.2 645.3 127.3C654.2 132.4 658 140.5 658 150C658 171.2 639.6 184.5 610.6 184.5C593.2 184.5 575.2 180.2 564.8 174L575.8 149.3C584.7 155.4 598.4 159.2 610.8 159.2C619.7 159.2 623.6 157.2 623.6 153.5C623.6 144.9 596.7 147.1 579.6 137.1C570.1 131.6 565.6 124.1 565.6 113.2C565.6 92.3 583.9 78.3 613.9 78.3C629.7 78.3 643.4 81.8 654 87.5Z');
+  path('M121.5 203.5H133V237H121.5ZM149 203.5H158.4L171.3 218V203.5H182.7V237H173L160.3 222V237H149Z');
+  path('M231 193H252.4L248.4 214L267.6 209.6V231L248.7 226L252.6 247H231L235.6 226L215.5 231V209.6L235.8 214Z','#e5162f');
+  const letterG=x=>{g.save();g.translate(x,0);
+    path('M34.7 5.8L27.5 12.1C25.2 9.8 22.7 8.2 19.1 8.2C14.1 8.2 11.4 12.1 11.4 17.3C11.4 22.6 14.6 25.8 19.1 25.8L23.7 25V16.4H34V31C29.4 33.8 23.9 35.1 18.5 35.1C7.6 35.1 0 27.9 0 17.2C0 6.8 8 -.5 19.1 -.5C25.9 -.5 31.3 1.8 34.7 5.8Z');g.restore()};
+  g.save();g.translate(0,202.9);letterG(294.8);letterG(495.5);g.restore();
+  path('M345.5 203.5H373V211.8H357V216H371V224H357V228.5H373.7V237H345.5Z');
+  oval(405.9,220.1,19.4,17.8,7.7,8.6);
+  path('M439.6 203.5H456C465.7 203.5 471.6 208 471.6 216C471.6 221 469.2 224 465.6 226.1L472.8 237H460.3L454.9 228.5H451V237H439.6ZM451 212V220H455.4C461.5 220 461.5 212 455.4 212Z');
+  path('M545 203.5H556.7V237H545ZM569.8 237L584.5 203.5H595.9L610.8 237H599L596.7 231H583.5L581.1 237ZM587 223.2H593.5L590.2 214.6Z');
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
+}
+const agencyMark=new THREE.MeshBasicMaterial({map:agencyTexture(),toneMapped:false,transparent:true,depthWrite:false,side:THREE.FrontSide});
+const agencyLabel=(parent,w,x,y,z,yaw,rx=0)=>{
+  const obj=new THREE.Mesh(new THREE.PlaneGeometry(w,w*232/660),agencyMark);
+  obj.name='Homes in Georgia'; obj.position.set(x,y,z);obj.rotation.order='YXZ';obj.rotation.set(rx,yaw,0);
+  parent.add(obj);return obj;
+};
+
+// A 4.24 m two-box company 4x4. Nose is +X, up is +Y, axles run along Z.
+function companySUV(c){
+  const car=new THREE.Group(), body=new THREE.Group();
+  car.name='Homes in Georgia 4x4'; car.add(body);
+  const coat=(color,metalness=.05,roughness=.46)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
+  const pearl=coat(c.hp>0?'#fafbff':'#414453',.10,.27), edge=coat('#dde6ed',.22,.29);
+  const dark=coat('#10171e',.1,.52), black=coat('#080e16',.07,.66),metal=coat('#c8d1da',.63,.24),rim=coat('#718292',.54,.28);
+  const glass=coat('#162c40',.43,.12), sideGlass=coat('#1e394d',.37,.18),rubber=coat('#1a1a1f',.01,.85);
+  const drl=new THREE.MeshBasicMaterial({color:'#fff8e1'}), tail=new THREE.MeshStandardMaterial({color:'#a40015',emissive:'#ff1328',emissiveIntensity:.55,roughness:.23});
+  const mats=new Map();
+  function add(group,geo,mat,x,y,z,rx=0,ry=0,rz=0){
+    geo.rotateX(rx);geo.rotateY(ry);geo.rotateZ(rz);geo.translate(x,y,z);
+    let byMaterial=mats.get(group); if(!byMaterial)mats.set(group,byMaterial=new Map());
+    if(!byMaterial.has(mat))byMaterial.set(mat,[]);
+    let plain=geo.index?geo.toNonIndexed():geo;
+    plain.deleteAttribute('uv');byMaterial.get(mat).push(plain);
+  }
+  const block=(x,y,z,l,h,d,m,r=.014,tilt=0,group=body)=>{
+    add(group,r?new RoundedBoxGeometry(l,h,d,1,r):new THREE.BoxGeometry(l,h,d),m,x,y,z,0,0,tilt);
+  };
+  const rod=(x,y,z,x1,y1,z1,w,d,m)=>block((x+x1)/2,(y+y1)/2,z,Math.hypot(x1-x,y1-y)+.015,w,d,m,.009,Math.atan2(y1-y,x1-x));
+  const cylinder=(group,m,r,depth,x,y,z,axis='z',n=28)=>add(group,new THREE.CylinderGeometry(r,r,depth,n),m,x,y,z,axis==='z'?Math.PI/2:0,0,axis==='x'?Math.PI/2:0);
+  const section=(points,depth,bevel,m,y=0)=>add(body,extr(points,depth,bevel),m,0,y,0);
+  const wheelX=1.335, wheelR=.384;
+  // Lower shell has four open arches, raised bonnet and stepped tailgate.
+  const sh=new THREE.Shape();
+  sh.moveTo(-2.05,.44);sh.lineTo(-1.79,.35);sh.lineTo(-1.77,.42);
+  sh.absarc(-wheelX,.417,.435,Math.PI,0,true);sh.lineTo(.9,.417);
+  sh.absarc(wheelX,.417,.435,Math.PI,0,true);
+  sh.lineTo(1.79,.35);sh.lineTo(2.046,.43);sh.lineTo(2.046,.97);sh.lineTo(1.954,1.087);sh.lineTo(.887,1.149);sh.lineTo(-1.93,1.165);sh.lineTo(-2.05,1.09);sh.closePath();
+  const shell=new THREE.ExtrudeGeometry(sh,{depth:1.686,bevelThickness:.064,bevelSize:.035,bevelSegments:3,curveSegments:14});
+  shell.translate(0,0,-.843);add(body,shell,pearl,0,0,0);
+  block(0,.44,0,3.82,.25,1.38,black,.05);
+  section([[-1.98,1.14],[-1.82,1.708],[-1.7,1.77],[.44,1.77],[.95,1.14]],1.71,.045,glass);
+  section([[-1.90,1.745],[-1.82,1.8],[.43,1.8],[.506,1.764]],1.76,.033,pearl);
+  block(-.67,1.815,0,1.91,.016,1.23,dark,.006);
+  block(-1.863,1.75,0,.34,.07,1.67,pearl,.027);
+  block(-1.995,1.723,0,.075,.032,.83,tail,.009);
+  block(1.47,1.138,0,1.096,.058,1.49,pearl,.024,-.054);
+  block(-2.08,.439,0,.186,.206,1.835,dark,.058);
+  block(2.087,.435,0,.176,.218,1.819,dark,.063);
+  block(-2.16,.395,0,.047,.087,1.31,rim,.018);
+  block(2.165,.37,0,.07,.087,1.3,metal,.022);
+  // Grille, headlamps, front and rear bumpers.
+  block(2.083,.876,0,.07,.35,1.64,dark,.033);
+  block(2.117,.853,0,.032,.279,1.052,black);
+  for(let i=-5;i<=5;i++)block(2.14,.857,i*.089,.026,.222,.027,rim,.009);
+  block(2.141,.577,0,.032,.122,1.54,black);
+  block(2.147,.715,0,.025,.02,1.1,metal,.007);
+  block(-2.086,.877,0,.026,.544,1.39,pearl);
+  block(-2.104,1.121,0,.017,.048,1.24,metal);
+  block(-2.107,.622,0,.024,.055,1.01,black);
+  block(-1.981,1.263,-.11,.025,.019,.68,black,.007);
+  block(-1.98,1.273,.19,.036,.046,.078,black,.009);
+  const wheels=[];
+  for (const side of [-1,1]){
+    const z=side*.913;
+    block(-.49,1.184,side*.844,2.90,.037,.049,dark);
+    block(-.51,1.199,side*.866,2.84,.018,.017,rim,.006);
+    block(-.51,1.736,side*.845,2.22,.05,.057,pearl);
+    rod(.95,1.17,side*.842,.45,1.765,0,.078,.085,pearl);
+    rod(-1.963,1.157,side*.838,-1.79,1.741,0,.168,.08,pearl);
+    rod(-1.056,1.18,side*.853,-1.046,1.746,0,.061,.041,dark);
+    rod(-.142,1.18,side*.855,-.198,1.732,0,.095,.039,dark);
+    block(-.141,1.47,side*.868,.011,.50,.014,rim,.001,-.096);
+    block(-.65,1.884,side*.69,2.17,.046,.07,rim,.02);
+    for(const x of [-1.59,.28])block(x,1.851,side*.69,.161,.096,.086,dark,.026);
+    block(-.01,1.105,z,1.93,.018,.023,edge);
+    block(0,.365,z,1.88,.127,.109,dark,.038);
+    block(0,.342,side*.968,1.72,.035,.028,metal,.009);
+    block(-.11,.766,z,.01,.65,.009,black,0);
+    for(const x of [-.828,.862])block(x,.787,z,.012,.646,.01,dark,.002);
+    for(const x of [-.655,.08]){
+      block(x,1.07,z,.205,.059,.028,dark,.018);
+      block(x,1.08,side*.941,.169,.029,.034,metal,.009);
+    }
+    // Mirror and marker light
+    block(.717,1.227,side*.943,.147,.058,.19,dark);
+    block(.706,1.284,side*1.039,.153,.135,.22,pearl,.047);
+    block(.632,1.286,side*1.035,.015,.088,.173,metal,.007);
+    block(.732,1.283,side*1.15,.087,.014,.01,drl,.004);
+    block(1.535,1.148,side*.608,.82,.031,.062,edge,.013,-.055);
+    block(-1.981,.927,side*.899,.157,.315,.052,dark);
+    block(-2.094,.931,side*.766,.105,.363,.237,black,.04);
+    block(-2.151,.932,side*.769,.022,.287,.159,tail,.01);
+    block(-2.161,.948,side*.769,.01,.035,.157,drl,.004);
+    block(-2.149,.651,side*.719,.033,.041,.171,tail,.009);
+    block(-2.122,.273,side*.665,.111,.064,.158,rim,.024);
+    block(-2.18,.27,side*.665,.012,.041,.118,black,.005);
+    cylinder(body,metal,.143,.06,2.117,.88,side*.673,'x');
+    cylinder(body,glass,.119,.065,2.125,.88,side*.673,'x');
+    add(body,new THREE.TorusGeometry(.108,.016,7,32),drl,2.164,.884,side*.673,0,Math.PI/2);
+    cylinder(body,drl,.05,.028,2.17,.876,side*.673,'x');
+    block(2.159,.565,side*.704,.044,.037,.146,drl,.012);
+    agencyLabel(body,1.54,-.013,.761,side*.935,side>0?0:Math.PI);
+    for(const x of [-wheelX,wheelX]){
+      add(body,new THREE.TorusGeometry(.435,.064,8,32,Math.PI),dark,x,.404,side*.893);
+      add(body,new THREE.TorusGeometry(.47,.017,6,32,Math.PI),edge,x,.403,side*.934);
+      const fork=new THREE.Group(), hub=new THREE.Group();
+      fork.name=x>0?'Front axle':'Rear axle';fork.position.set(x,wheelR+.029,side*.833);
+      car.add(fork);fork.add(hub);wheels.push({fork,hub,front:x>0});
+      cylinder(hub,rubber,wheelR,.211,0,0,0);
+      add(hub,new THREE.TorusGeometry(.31,.073,8,32),rubber,0,0,side*.075);
+      cylinder(hub,black,.245,.223,0,0,0);
+      cylinder(hub,rim,.197,.228,0,0,0);
+      add(hub,new THREE.TorusGeometry(.233,.013,8,32),metal,0,0,side*.123);
+      for(let n=0;n<10;n++){
+        const a=n*Math.PI/5;
+        block(Math.cos(a)*.142,Math.sin(a)*.142,side*.123,.171,.037,.023,n%2?dark:metal,0,a+.108,hub);
+      }
+      cylinder(hub,dark,.086,.032,0,0,side*.136);
+      cylinder(hub,metal,.044,.037,0,0,side*.14);
+    }
+  }
+  agencyLabel(body,1.14,-2.105,.874,0,-Math.PI/2);
+  // Georgian band, five-cross flag and condensed display lettering.
+  const plate=canvasTex(1024,216,(g,w,h)=>{
+    g.fillStyle='#fff';g.fillRect(0,0,w,h);
+    const frame=()=>{g.beginPath();if(g.roundRect)g.roundRect(6,6,w-12,h-12,14);else g.rect(6,6,w-12,h-12)};
+    g.save();frame();g.clip();g.fillStyle='#03399b';g.fillRect(0,0,105,h);g.restore();
+    g.lineWidth=7;g.strokeStyle='#1f2023';frame();g.stroke();
+    g.fillStyle='#fff';g.fillRect(15,23,80,52);
+    g.fillStyle='#ce132a';g.fillRect(50,23,10,52);g.fillRect(15,44,80,10);
+    for(const x of [32,78])for(const y of [33.5,64.5]){
+      g.save();g.translate(x,y);g.scale(.7,.7);
+      g.fill(new Path2D('M-4 -10H4L2 -2L10 -4V4L2 2L4 10H-4L-2 2L-10 4V-4L-2 -2Z'));g.restore();
+    }
+    g.fillStyle='#fff';g.textAlign='center';g.font='bold 77px Arial';g.fillText('GE',55,193,81);
+    // The glyphs stay identical offline even when no DIN fonts are installed.
+    const letters={
+      H:'M0 0V126 M0 62H55 M55 0V126',
+      O:'M28 0 Q0 0 0 29 V97 Q0 126 28 126 Q55 126 55 97 V29 Q55 0 28 0Z',
+      M:'M0 126V0L32 75L64 0V126',
+      E:'M53 0H0V126H53 M0 61H42',
+      S:'M53 17Q50 0 26 0Q0 0 0 27Q0 51 26 62Q55 75 55 99Q55 126 27 126Q4 126 0 106',
+      3:'M0 17Q3 0 27 0Q55 0 55 30Q55 62 24 62Q55 62 55 94Q55 126 26 126Q3 126 0 107',
+      6:'M51 13Q44 0 29 0Q0 0 0 38V95Q0 126 27 126Q55 126 55 93Q55 62 28 62Q0 62 0 89',
+      9:'M3 112Q10 126 27 126Q55 126 55 90V32Q55 0 28 0Q0 0 0 33Q0 64 27 64Q55 64 55 38'
+    };
+    g.translate(159,45);g.strokeStyle='#17181a';g.lineJoin='round';g.lineCap='square';g.lineWidth=23;
+    for(const ch of 'HOMES 369'){
+      if(ch===' '){g.translate(58,0);continue}
+      g.stroke(new Path2D(letters[ch]));g.translate(ch==='M'?107:99,0);
+    }
+  },false);
+  plate.anisotropy=8;
+  const tag=new THREE.MeshBasicMaterial({map:plate,toneMapped:false});
+  for (const s of [-1,1]){
+    const face=new THREE.Mesh(new THREE.PlaneGeometry(.758,.16),tag);
+    face.name='HOMES 369';face.position.set(s*2.19,s>0?.565:.506,0);
+    face.rotation.y=s*Math.PI/2;body.add(face);
+    block(s*2.167,face.position.y,0,.04,.178,.775,black,.009);
+  }
+  // One draw call per finish on each animated assembly.
+  for (const [group,byMat] of mats)for(const [m,geos] of byMat){
+    const mesh=new THREE.Mesh(mergeGeometries(geos,false),m);mesh.castShadow=m!==drl;mesh.receiveShadow=true;group.add(mesh);
+    for(const geo of geos)geo.dispose();
+  }
+  // Contact shading keeps the tyres visually anchored on streets and pavements.
+  const shadow=canvasTex(128,128,(g,w,h)=>{
+    const gradient=g.createRadialGradient(64,64,8,64,64,64);
+    gradient.addColorStop(0,'rgba(0,0,0,.7)'); gradient.addColorStop(.58,'rgba(0,0,0,.5)');gradient.addColorStop(1,'rgba(0,0,0,0)');
+    g.fillStyle=gradient;g.fillRect(0,0,w,h);
+  },false);
+  const contact=new THREE.Mesh(new THREE.PlaneGeometry(5.76,2.87),new THREE.MeshBasicMaterial({map:shadow,transparent:true,depthWrite:false}));
+  contact.rotation.x=-Math.PI/2;contact.position.y=.084;car.add(contact);
+  car.userData.suv={wheels,body,tail,lastX:c.x,lastY:c.y,prevSpeed:c.v||0};
+  return car;
+}
+function animateSUV(m,c,dt){
+  const u=m.userData.suv;
+  const d=clamp((c.x-u.lastX)*Math.cos(c.a)+(c.y-u.lastY)*Math.sin(c.a),-2,2);
+  u.lastX=c.x;u.lastY=c.y;
+  for(const wheel of u.wheels){
+    wheel.hub.rotation.z-=d/.384;
+    wheel.fork.rotation.y=wheel.front?-(c.wheelAngle??.49*(c.st||0)):0;
+  }
+  const speed=c.v||0,ax=clamp((speed-u.prevSpeed)/Math.max(.01,dt),-12,10);
+  const weight=1-Math.exp(-dt*7);
+  u.body.rotation.z=lerp(u.body.rotation.z,ax*.002,weight);
+  u.body.rotation.x=lerp(u.body.rotation.x,(c.st||0)*clamp(speed,-9,9)*.004,weight);
+  u.tail.emissiveIntensity=c.brake?2.8:.55;u.prevSpeed=speed;
+}
+
 function carModel(c) {
+  if (c.mine || c.kind === 'suv') return companySUV(c);
   const g = new THREE.Group(), L = c.l, Wd = c.w;
   if (c.kind === 'scooter') {
     part(box, paint(c.col), L * .75, .08, .2, -.05, .17, 0, g);
@@ -617,97 +837,93 @@ function makeHero() { hero = heroModel(); scene.add(hero); loadHero(); }
 /* Realistic hero: a rigged human (Mixamo skeleton, idle / walk / run clips) dressed like the character sheet.
    Clothes are painted by height on the bind pose; hair, face, hood, drawstrings and pockets ride on the bones. */
 function loadHero() {
-  new GLTFLoader().load('models/hero.glb?v=1', gltf => {
-    const root = gltf.scene, meshes = [];
-    root.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); });
-    // measure the bind pose (T-pose, metres, faces +z)
-    let H = 0; const all = [];
-    for (const m of meshes) { const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i += 3) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); all.push([x, y, z]); if (y > H) H = y; } }
-    const box = f => { const b = new THREE.Box3(); for (const v of all) if (f(v)) b.expandByPoint(new THREE.Vector3(...v)); return b; };
-    const headB = box(([x, y]) => y > H * .875 && Math.abs(x) < .14), hc = headB.getCenter(new THREE.Vector3()), hs = headB.getSize(new THREE.Vector3());
-    const chestB = box(([x, y]) => y > H * .7 && y < H * .78 && Math.abs(x) < .12), bellyB = box(([x, y]) => y > H * .58 && y < H * .64 && Math.abs(x) < .1);
-    const thighB = box(([x, y]) => y > H * .38 && y < H * .44 && x > 0);
-    const wristX = box(([x, y]) => y > H * .78 && x > .3).max.x - .19, shX = .2;
-    const Y = k => H * k;
-    const mat = new THREE.MeshStandardMaterial({ roughness: .82, metalness: 0 });
-    mat.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, { uH: { value: H }, uWr: { value: wristX }, uSh: { value: shX } });
-      // loose clothes: push the hoodie and the wide cargo legs out along the normals, before skinning
-      sh.vertexShader = 'varying vec3 vBind; uniform float uH, uWr, uSh;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-        vBind = position; { float h = position.y / uH, ax = abs(position.x); bool arm = ax > uSh && h > .74; float k = 0.;
-          if (arm) k = ax < uWr - .01 ? .024 : 0.;
-          else if (h > .548 && h < .855) k = .03 * smoothstep(.855, .8, h) + .006;
-          else if (h > .07 && h <= .548) k = .018 + .022 * smoothstep(.45, .1, h);
-          else if (h <= .07) k = .012;
-          transformed += normal * k; }`);
-      sh.fragmentShader = 'varying vec3 vBind; uniform float uH, uWr, uSh;\n' + sh.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );', `
-        float h = vBind.y / uH, ax = abs(vBind.x);
-        vec3 skin = vec3(.72,.36,.2), hood = vec3(.5,.035,.04), hoodD = vec3(.36,.025,.03), tee = vec3(.85,.84,.8), pants = vec3(.022,.028,.07), shoe = vec3(.92,.92,.9), sole = vec3(.72,.72,.7);
-        vec3 c = hood;
-        bool arm = ax > uSh && h > .74;
-        if (arm) { c = ax > uWr + .015 ? skin : ax > uWr - .035 ? hoodD : hood; }
-        else if (h > .862) c = skin;
-        else if (h > .585) c = hood;
-        else if (h > .565) c = hoodD;
-        else if (h > .548) c = tee;
-        else if (h > .052) c = pants;
-        else if (h > .016) c = shoe; else c = sole;
-        float fold = sin(vBind.y * 90.) * sin(vBind.x * 70. + vBind.z * 50.);
-        if (!arm && h > .1 && h < .862) c *= .96 + .04 * fold;
-        vec4 diffuseColor = vec4( c, opacity );`);
-    };
-    for (const m of meshes) { m.material = mat; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; }
-    const bone = n => root.getObjectByName('mixamorig' + n);
-    root.updateMatrixWorld(true);
-    const M_ = (c, r = .85) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
-    const hoodM = M_('#8c1218', .95), hoodDM = M_('#6e0d12', .95), lace = M_('#e7e2d8', .7), hairM = M_('#3a2418', .8), dark = M_('#1a1210', .4), skinM = M_('#dc8c61', .6), pantsD = M_('#10142a', .95);
-    const put = (b, geo, m, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz); o.castShadow = true; root.add(o); o.updateMatrixWorld(); b.attach(o); return o; };
-    const hb = bone('Head'), sp2 = bone('Spine2'), sp = bone('Spine'), hips = bone('Hips');
-    const r = Math.max(hs.x, hs.z) / 2, fz = headB.max.z;
-    // curly hair: a cap plus clumps on top and back, short on the sides, a fringe in front
-    put(hb, new THREE.SphereGeometry(1, 24, 16, 0, Math.PI * 2, 0, Math.PI * .52), hairM, hc.x, hc.y + hs.y * .08, hc.z - .012, r * 1.07, hs.y * .55, r * 1.1, -.42); // tilted back: the face stays open
-    let sd = 11; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-    for (let k = 0; k < 70; k++) {
-      const th = rr() * Math.PI * 2, ph = rr() * 1.15, x = Math.cos(th) * Math.sin(ph), z = Math.sin(th) * Math.sin(ph), y = Math.cos(ph);
-      if (z > .25 && y < .75) continue;
-      put(hb, new THREE.IcosahedronGeometry(.022 + rr() * .016, 2), hairM, hc.x + x * r * 1.04, hc.y + hs.y * .08 + y * hs.y * .5, hc.z + z * r * 1.04 - .006);
-    }
-    // face: eyes, brows, nose, smile, ears
-    for (const s of [-1, 1]) {
-      put(hb, new THREE.SphereGeometry(.012, 12, 10), dark, hc.x + s * r * .36, hc.y + hs.y * .04, fz - .012, 1, 1.25, .7);
-      put(hb, new THREE.BoxGeometry(.034, .008, .01), hairM, hc.x + s * r * .37, hc.y + hs.y * .15, fz - .016, 1, 1, 1, 0, 0, -s * .12);
-      put(hb, new THREE.SphereGeometry(.026, 12, 10), skinM, hc.x + s * r * .98, hc.y + hs.y * .02, hc.z - .005, .55, 1, .75);
-    }
-    put(hb, new THREE.SphereGeometry(.014, 12, 10), skinM, hc.x, hc.y - hs.y * .05, fz + .002, 1, .9, 1.1);
-    put(hb, new THREE.TorusGeometry(.021, .0045, 8, 16, Math.PI), M_('#7a2a22', .6), hc.x, hc.y - hs.y * .15, fz - .018, 1, .8, 1, 0, 0, Math.PI);
-    // hood on the back, rim around the neck, two drawstrings
-    put(sp2, new THREE.SphereGeometry(.14, 20, 14), hoodM, 0, Y(.835), chestB.min.z - .045, 1.1, .85, .6);
-    put(sp2, new THREE.TorusGeometry(.085, .028, 12, 24), hoodM, 0, Y(.855), (chestB.min.z + chestB.max.z) / 2 - .01, 1.1, 1, 1.15, Math.PI / 2);
-    for (const s of [-1, 1]) { put(sp2, new THREE.CylinderGeometry(.005, .005, .16, 6), lace, s * .035, Y(.79), chestB.max.z + .03); put(sp2, new THREE.CylinderGeometry(.009, .009, .022, 8), lace, s * .035, Y(.735), chestB.max.z + .032); }
-    // kangaroo pocket
-    put(sp, new THREE.BoxGeometry(.22, .1, .02), hoodM, 0, Y(.615), bellyB.max.z + .034, 1, 1, 1, -.1);
-    // cargo pockets on the outer thighs
-    for (const s of [-1, 1]) { const ul = bone(s > 0 ? 'LeftUpLeg' : 'RightUpLeg'); put(ul, new THREE.BoxGeometry(.025, .13, .12), pantsD, s * (thighB.max.x + .028), Y(.4), (thighB.min.z + thighB.max.z) / 2); put(ul, new THREE.BoxGeometry(.03, .035, .125), pantsD, s * (thighB.max.x + .032), Y(.455), (thighB.min.z + thighB.max.z) / 2); }
-    // facing +x like the rest of the game, ~1.8 m
-    const g = new THREE.Group(); root.rotation.y = Math.PI / 2; root.scale.setScalar(1.8 / H); g.add(root);
-    const mixer = new THREE.AnimationMixer(root), act = {};
-    for (const n of ['idle', 'walk', 'run']) { const c = gltf.animations.find(a => a.name === n); if (c) { act[n] = mixer.clipAction(c); act[n].play(); act[n].setEffectiveWeight(n === 'idle' ? 1 : 0); } }
-    g.userData = { mixer, act, w: { idle: 1, walk: 0, run: 0 }, rig: true };
-    const old = hero; g.position.copy(old.position); g.rotation.copy(old.rotation); g.visible = old.visible; scene.remove(old); hero = g; scene.add(g);
-    FP.heroRig = true; FP.heroObj = g;
-  }, undefined, e => console.warn('hero model not loaded, using the simple one', e));
+  FP.actorReady=new Promise((resolve,reject)=>{
+    new GLTFLoader().load('models/vake-agent.glb',gltf=>{
+      try{
+        const root=gltf.scene, bone=n=>root.getObjectByName('mixamorig'+n);
+        let eyes;
+        root.traverse(m=>{
+          if(!m.isSkinnedMesh)return;
+          m.frustumCulled=false;m.castShadow=true;m.receiveShadow=true;
+          const name=m.material.name;
+          if(name==='Eyes')eyes=m;
+          if(name==='Charcoal denim'||name==='Fleece'||name==='Hood'){
+            m.material.onBeforeCompile=shader=>{
+              shader.vertexShader='varying vec3 fabricPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfabricPoint=position;');
+              shader.fragmentShader='varying vec3 fabricPoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+                 vec3 p=fract(floor(fabricPoint*550.)*vec3(.1031,.1030,.0973));
+                 p+=dot(p,p.yzx+33.33);
+                 float fade=clamp(1.-length(fwidth(fabricPoint))*280.,0.,1.);
+                 diffuseColor.rgb*=1.+fade*.18*(fract((p.x+p.y)*p.z)-.5);`);
+            };
+          }
+        });
+        if(!eyes||!bone('Head'))throw new Error('Не удалось открыть обновлённую модель. Перезагрузите игру.');
+        const g=new THREE.Group();g.name='Homes in Georgia / Vake';
+        root.rotation.y=Math.PI/2;root.scale.setScalar(.971);g.add(root);
+        const mixer=new THREE.AnimationMixer(root),act={};
+        for(const n of ['idle','walk','run']){
+          const clip=THREE.AnimationClip.findByName(gltf.animations,n);
+          if(!clip)throw new Error('Нет анимации '+n);
+          act[n]=mixer.clipAction(clip);act[n].play();act[n].setEffectiveWeight(n==='idle'?1:0);
+        }
+        g.userData={mixer,act,eyes,life:0,blinkAt:2.3,rig:true,w:{idle:1,walk:0,run:0},
+          rigBones:{head:bone('Head'),hips:bone('Hips'),spine:bone('Spine'),legs:[bone('RightUpLeg'),bone('LeftUpLeg')]}};
+        const old = hero; if (old) { g.position.copy(old.position); g.rotation.copy(old.rotation); g.visible=old.visible; scene.remove(old); } hero=g;scene.add(g);FP.heroRig=true;FP.heroObj=g;
+        mixer.update(0);resolve();
+      }catch(e){reject(e)}
+    },undefined,()=>reject(new Error('Не удалось загрузить модель агента. Проверьте соединение и повторите запуск.')));
+  });
+  FP.actorReady.catch(e => console.warn('Модель агента: временно используется базовый герой', e));
 }
-function heroAnim(dt, spd) { // blend idle → walk → run by real speed; clips are in place, so match their pace to the ground
-  const u = hero.userData, A = u.act, tw = spd < .3 ? 'idle' : spd < 3 ? 'walk' : 'run', k = Math.min(1, dt * 8);
-  for (const n in A) { u.w[n] += ((n === tw ? 1 : 0) - u.w[n]) * k; A[n].setEffectiveWeight(u.w[n]); }
-  if (A.walk) A.walk.timeScale = clamp(spd / 1.45, .6, 1.6); if (A.run) A.run.timeScale = clamp(spd / 5.2, .7, 1.5);
+
+function heroAnim(dt, speed) {
+  const u=hero.userData, A=u.act, smooth=THREE.MathUtils.smoothstep;
+  // Both captured clips have right-foot support at phase zero and left at .5.
+  // Drive the loop by distance and crossfade at matching foot contacts.
+  const move=smooth(speed,.08,.58),run=smooth(speed,1.73,2.68),sprint=smooth(speed,4.15,7);
+  const weights={idle:1-move,walk:move*(1-run),run:move*run};
+  const k=1-Math.exp(-dt*16);
+  for(const n in A){
+    u.w[n]+=k*(weights[n]-u.w[n]);
+    A[n].setEffectiveWeight(u.w[n]);
+  }
+  const stride=lerp(1.54,2.58+1.33*sprint,run);
+  u.phase=((u.phase||0)+Math.min(1.82,speed/stride)*dt)%1;
+  for(const name of ['walk','run']){
+    const action=A[name];if(!action)continue;
+    action.paused=true;action.time=action.getClip().duration*u.phase;
+  }
   u.mixer.update(dt);
+  u.life+=dt;
+  const blink=u.life-u.blinkAt;
+  u.eyes.morphTargetInfluences[0]=blink<0||blink>.155?0:Math.sin(blink/.155*Math.PI);
+  if(blink>.155)u.blinkAt=u.life+2.7+.83*Math.sin(u.life*1.631);
+  const still=u.w.idle,head=u.rigBones.head;
+  head.rotateY(still*(.087*Math.sin(u.life*.93)+.035*Math.sin(u.life*.45)));
+  head.rotateZ(still*(-.052+.026*Math.sin(u.life*.89)));
+  head.rotateX(still*.014*Math.sin(u.life*1.58));
+  // Add hip extension at sprint cadence in character space, retaining the captured knee bend.
+  if(u.rigBones){
+    const {hips,spine,legs}=u.rigBones;
+    const power=u.w.run*sprint;
+    if(power>.0001){
+      const axis=new THREE.Vector3(1,0,0).applyQuaternion(hips.quaternion.clone().invert());
+      for(let i=0;i<2;i++){
+        const phase=(u.phase+i*.5)%1;
+        const reach=.195*power*Math.sin(2*Math.PI*(phase+.035));
+        legs[i].quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis,reach));
+      }
+      spine.rotateX(.072*power);
+    }
+  }
 }
-function syncEntities(t) {
+
+function syncEntities(t, dt = .016) {
   const seen = new Set();
   for (const c of ent.cars) {
     let m = live.get(c); if (!m || m.userData.hp0 !== (c.hp <= 0)) { if (m) scene.remove(m); m = carModel(c); m.userData.hp0 = c.hp <= 0; live.set(c, m); scene.add(m); }
-    seen.add(c); m.position.set(c.x, 0, c.y); m.rotation.y = -c.a;
+    seen.add(c); m.position.set(c.x, 0, c.y); m.rotation.y = -c.a; m.visible = !(FP.inside && c === PL.car); if (m.userData.suv) animateSUV(m, c, dt);
   }
   const peds = ent.peds.concat(npcs);
   for (const p of peds) {
@@ -819,7 +1035,7 @@ FP.init = () => {
   buildRoads(); buildAreas(); buildTrees(); buildHills();
   makeHero(); FP.ready = true; FP.warm = true; FP.yaw = PL.car ? PL.car.a : PL.a || 0;
 };
-let lastCar = null, vfov = 70;
+let lastCar = null, vfov = 70, drawCabin = null; FP.cabin = false;
 FP.frame = dt => {
   if (!FP.ready) FP.init();
   const t = performance.now() / 1000, car = PL.car;
@@ -827,7 +1043,7 @@ FP.frame = dt => {
   if (phoneOn || modal || dlgState.on) { if (locked) document.exitPointerLock(); }
   FP.lookT = (FP.lookT || 0) - dt; if (FP.lookT < 0 && car) { FP.look *= Math.exp(-dt * 2.5); FP.pitch = lerp(FP.pitch, 0, dt * 1.5); }
   // third-person chase camera
-  FP.inside = false;
+  FP.inside = !!(FP.cabin && car && car.mine);
   let tx, tz, th, D, yaw;
   if (car) {
     const big = car.kind === 'van' || car.kind === 'bus', sc = car.kind === 'scooter';
@@ -846,9 +1062,13 @@ FP.frame = dt => {
   const want = D; D = Math.min(D, d); FP.camD = FP.camD == null ? D : (D < FP.camD ? D : lerp(FP.camD, D, dt * 2)); D = FP.camD;
   // blocked by a wall behind: rise above the hero's shoulder instead of pressing into the back of the head
   const lift = Math.max(0, want - D) * .55; FP.camL = lerp(FP.camL || 0, lift, Math.min(1, dt * 4));
-  const ex = tx + bx * D, ez = tz + bz * D, ey = Math.max(.4, th + Math.sin(el) * D + FP.camL);
+  let ex = tx + bx * D, ez = tz + bz * D, ey = Math.max(.4, th + Math.sin(el) * D + FP.camL);
   camera.position.set(ex, ey, ez);
   camera.lookAt(tx + Math.cos(yaw) * 2.5, th + (car ? .2 : .5), tz + Math.sin(yaw) * 2.5);
+  if (FP.inside) { const fx=Math.cos(car.a),fz=Math.sin(car.a),vyaw=car.a+FP.look;
+    ex=car.x+fx*.1+fz*.4;ez=car.y+fz*.1-fx*.4;ey=1.42;camera.position.set(ex,ey,ez);camera.lookAt(ex+Math.cos(vyaw),ey+Math.sin(FP.pitch)*.4,ez+Math.sin(vyaw));
+  }
+  const cabButton=document.getElementById('tCab');if(cabButton) cabButton.textContent=FP.inside?'Снаружи':'В салон';
   // the hero
   hero.visible = !car || car.kind === 'scooter';
   if (hero.visible) {
@@ -883,10 +1103,11 @@ FP.frame = dt => {
   if (headL.intensity) { const fx = Math.cos(car.a), fz = Math.sin(car.a); headL.position.set(car.x + fx * 2, 1, car.y + fz * 2); headL.target.position.set(car.x + fx * 30, 0, car.y + fz * 30); }
   sky.position.copy(camera.position); hills.position.set(ex, 0, ez); ground.position.set(Math.round(ex / 96) * 96, 0, Math.round(ez / 96) * 96);
   updChunks(ex, ez); FP.warm = false;
-  syncEntities(t); syncMarkers(markerList(), t); syncRoute();
+  syncEntities(t, dt); syncMarkers(markerList(), t); syncRoute();
   cross.style.display = locked ? 'block' : 'none';
-  draw(scene, camera); adapt(dt);
+  draw(scene, camera); if (FP.inside) { drawCabin ||= makeCabin(); car.wheelAngle=.49*(car.st||0); drawCabin(renderer,car,innerWidth/innerHeight,nightK); } adapt(dt);
 };
+addEventListener('keydown', e => { if (e.key.toLowerCase() === 'c' && PL && PL.car && PL.car.mine && !INT && !modal && e.target.tagName !== 'INPUT') FP.cabin=!FP.cabin; });
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'v' && e.target.tagName !== 'INPUT' && PL && !INT && !modal) FP.toggle(); });
 
 /* =====================================================================
@@ -974,11 +1195,28 @@ function clutterModel(c) {
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   return g;
 }
+function buildReferenceFlat(I) {
+  const target = iscene; FP.flatReady = false;
+  target.add(new THREE.AmbientLight('#fff7ef', .9));
+  const sun = new THREE.DirectionalLight('#fffbf4', .83); sun.position.set(-3,6,-5);target.add(sun);FP.iSun=null;
+  // Unobtrusive geometry while the full textured model is downloaded; also a usable fallback.
+  const placeholder = new THREE.Group(); target.add(placeholder);
+  for (const r of I.rooms) {
+    const floor= new THREE.Mesh(new THREE.PlaneGeometry(r.w,r.h),mat('#c8a77c'));floor.rotation.x=-Math.PI/2;floor.position.set(r.x+r.w/2,-.01,r.y+r.h/2);placeholder.add(floor);
+    const L = new THREE.PointLight('#fff4e5',8,Math.max(r.w,r.h)*2.5,1.6);L.position.set(r.x+r.w/2,2.1,r.y+r.h/2);target.add(L);iLights.push({r,L,lamp:{emissiveIntensity:0}});
+  }
+  for(const [x0,z0,x1,z1] of I.walls){const L=Math.hypot(x1-x0,z1-z0),wall=bx(L,2.7,.1,mat('#eee8dc'),(x0+x1)/2,1.35,(z0+z1)/2,placeholder);wall.rotation.y=-Math.atan2(z1-z0,x1-x0);}
+  FP.flatPromise = new Promise(resolve=>new GLTFLoader().load('models/ateni-18g.glb',gl=>{
+    if (iref !== I || iscene !== target) return resolve(false);
+    target.remove(placeholder);gl.scene.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});target.add(gl.scene);FP.flatReady=true;resolve(true);
+  },undefined,e=>{console.warn('Атени: модель не загрузилась',e);resolve(false);}));
+}
 function buildInterior(I) {
   disposeInterior(); iref = I; iscene = new THREE.Scene(); iscene.environment = scene.environment; iscene.environmentIntensity = .25; iscene.background = new THREE.Color('#1a1d24');
   iLights = []; clutterMeshes = new Map(); winMats = []; lampMats = [];
   iscene.add(new THREE.HemisphereLight('#fff6ea', '#6b5a48', .35)); FP.iHemi = iscene.children[0];
   FP.iSun = null;
+  if (I.custom === 'ateni-reference') { buildReferenceFlat(I); ownerMesh = pedModel({skin:'#e0ac7e',shirt:'#7a5c3e',pants:'#333',hair:'#555',ph:.3},{female:true}); iscene.add(ownerMesh); return; }
   if (I.custom === 'ateni') { buildAteni(I); ownerMesh = pedModel({ skin: '#e0ac7e', shirt: '#7a5c3e', pants: '#333', hair: '#555', ph: .3 }, { jacket: '#7a5c3e', female: true }); iscene.add(ownerMesh); return; }
   const wallM = S_('#eee8de'), ceilM = S_('#f7f5f0');
   for (const r of I.rooms) {
@@ -1303,7 +1541,7 @@ FP.frameInt = dt => {
   for (const { m, room } of lampMats) m.emissiveIntensity = room.light ? 1.5 : .1;
   if (FP.iSun) FP.iSun.intensity = day ? 1.1 : 0;
   if (I.custom) renderer.toneMappingExposure = day ? .78 : .9;
-  FP.iHemi.intensity = day ? .45 : .12; iscene.background.set(day ? '#bcd8f0' : eve ? '#3a3150' : '#0d1424');
+  FP.iHemi.intensity = I.custom === 'ateni-reference' ? (day ? 1.4 : .5) : day ? .45 : .12; iscene.background.set(day ? '#bcd8f0' : eve ? '#3a3150' : '#0d1424');
   // clutter
   for (const c of I.clutter) if (!clutterMeshes.has(c)) { const m = clutterModel(c); iscene.add(m); clutterMeshes.set(c, m); }
   for (const [c, m] of clutterMeshes) if (!I.clutter.includes(c)) { iscene.remove(m); clutterMeshes.delete(c); }

@@ -27,6 +27,7 @@ function P(lat, lon) { const m = W_.meta; return [(lon - m.origin[1]) * m.kx, -(
 
 /* ---------- places ---------- */
 const PLACES = {};
+let ATENI_BOUNDS = null;
 function initPlaces() {
   const [cx0, cy0] = P(41.7085906, 44.7775842); PLACES.chiti = { x: cx0, y: cy0, name: 'Кафе Chiti', sub: 'ул. Такаишвили, Вера · 10:00–21:00', col: '#2e9e5b' };
   const [sx, sy] = P(41.70552, 44.78655); PLACES.stamba = { x: sx, y: sy, name: 'Офис Homes in Georgia', sub: 'Stamba, ул. Костава 14', col: '#032D6A' };
@@ -85,6 +86,7 @@ async function boot() {
     for (const m of METRO) { const e = entrance(m.x, m.y); m.ex = e[0]; m.ey = e[1]; }
     initPlaces();
     await loadDemoConfig();
+    try { ATENI_BOUNDS = await (await fetch('data/ateni-bounds.json')).json(); } catch (e) { console.warn('План Атени не загрузился, используется базовая планировка'); }
     $('load').style.display = 'none';
     resize(); startScreen();
     requestAnimationFrame(loop);
@@ -96,7 +98,7 @@ function startScreen() {
   let saved = null; try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { }
   modal++;
   overlay(`<div class="wm" style="text-align:left;padding:0">HOMES<span>IN <svg viewBox="0 0 10 10"><path fill="#E3172D" d="M4 0h2v4h4v2H6v4H4V6H0V4h4z"/></svg> GEORGIA</span></div>
-  <h1>Агент Тбилиси · демо</h1>
+  <h1>Симулятор Агента Homes in Georgia · демо</h1>
   ${installHTML()}
   <p>Один рабочий день: снять квартиру, встретить клиента и подписать первую сделку. Потом — корпоратив в Joys, <b>15 декабря к 18:00</b>.</p>
   <p><input class="t" id="nm" maxlength="24" placeholder="Имя агента" value="${esc(saved ? saved.name : (TG && TG.initDataUnsafe && TG.initDataUnsafe.user ? TG.initDataUnsafe.user.first_name || '' : ''))}"></p>
@@ -132,7 +134,7 @@ function spawnWorld(pos, car) {
   const c = PLACES.chiti; const nr = nearestRoad(c.ex, c.ey, 60);
   let cx0 = c.ex, cy0 = c.ey, ca = 0;
   if (nr) { const L = hyp(nr.dx, nr.dy) || 1; ca = Math.atan2(nr.dy, nr.dx); cx0 = nr.qx + (-nr.dy / L) * (nr.r.w / 2 - 1.2); cy0 = nr.qy + (nr.dx / L) * (nr.r.w / 2 - 1.2); }
-  MYCAR = mkCar(car ? car[0] : cx0, car ? car[1] : cy0, car ? car[2] : ca, 'prius', '#f4f4f2'); MYCAR.keep = true; MYCAR.mine = true; MYCAR.hp = car ? car[3] : 100; MYCAR.driver = false; MYCAR.l = 4.55;
+  MYCAR = mkCar(car ? car[0] : cx0, car ? car[1] : cy0, car ? car[2] : ca, 'prius', '#f4f4f2'); MYCAR.keep = true; MYCAR.mine = true; MYCAR.hp = car ? car[3] : 100; MYCAR.driver = false; MYCAR.l = 4.35; MYCAR.w = 1.94;
   ent.cars.push(MYCAR);
   PL = { x: pos ? pos[0] : c.ex, y: pos ? pos[1] : c.ey, a: 0, ph: 0, car: null, shirt: '#032D6A', skin: '#e9bf98', hair: '#2a1d14', pants: '#1c2233', st: 'walk' };
   cam.x = PL.x; cam.y = PL.y;
@@ -195,6 +197,7 @@ if (TOUCH) document.body.classList.add('tc');
   const tap = (el, f) => el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); f(); });
   tap($('tP'), () => phoneOn ? closePhone() : openPhone());
   tap($('tM'), () => pauseMenu());
+  tap($('tCab'), () => { if (window.FP && PL && PL.car && PL.car.mine) FP.cabin = !FP.cabin; });
   $('mission').addEventListener('click', () => { if (PL && !INT && !modal && !phoneOn && !dlgState.on) { routeToTask(); beep(700, .05, 'sine', .04); } });
   // iPhone Safari ignores user-scalable=no: block pinch-zoom, double-tap zoom and rubber-band scrolling of the page itself
   for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
@@ -642,7 +645,21 @@ function closeDeal(lead) {
 /* ---------- photo shoot: interior ---------- */
 /* Real flats rebuilt from their listing photos and walk-through video (one-to-one plans, metres).
    o15181 · 18g Ateni Street, Vake · 80 m², 4/12: open kitchen-living, two bedrooms, bathroom, hall, storeroom, balcony. */
+function genAteniReference(lead) {
+  const R = (n, k, x, y, w, h, sw) => ({ n, k, x, y, w, h, light: true, sw });
+  const rooms = [R('Кухня','kitchen',0,0,4.3,4.28,{x:.3,y:.65}), R('Гостиная','living',0,4.28,4.3,4.47,{x:.2,y:6.6}),
+    R('Спальня 1','bed',-3.55,0,3.43,4.16,{x:-.3,y:1.25}), R('Спальня 2','bed',-3.55,4.28,3.43,4.47,{x:-.3,y:7.5}),
+    R('Санузел','bath',-1.18,8.87,3,1.7,{x:1.7,y:9.7}), R('Балкон','balcony',-4.55,.1,.88,8.55),R('Прихожая','hall',1.94,8.75,2.36,4.53)];
+  const walls = ATENI_BOUNDS.slice(0,24).map(([l,r,b,t]) => r-l < .15 ? [(l+r)/2,b,(l+r)/2,t] : [l,(b+t)/2,r,(b+t)/2]);
+  return { lead, custom:'ateni-reference', rooms, walls, furn:[], clutter:[], blocks:ATENI_BOUNDS, W0:8.9, HH:13.4,
+    shots:lead.shots.slice(), px:2.82,py:12.35,pa:-Math.PI/2,yaw0:-Math.PI/2,owner:{x:2.65,y:11.2},ex:{x:2.82,y:12.65} };
+}
+function ateniReferenceAllowed(x,y,r=.16) {
+  const inside=(x> -3.48&&x<4.225&&y>.107&&y<8.76)||(x>2.038&&x<4.21&&y>8.68&&y<13.032)||(x>-.997&&x<2.11&&y>8.983&&y<10.458)||(x>-4.55&&x< -3.4&&y>.12&&y<8.65);
+  return inside && !INT.blocks.some(([l,h,b,t])=>x>l-r&&x<h+r&&y>b-r&&y<t+r);
+}
 function aptAteni(lead) {
+  if (ATENI_BOUNDS) return genAteniReference(lead);
   const R = (n, k, x, y, w, h, o = {}) => ({ n, k, x, y, w, h, ...o });
   const rooms = [
     R('Кухня-столовая', 'kitchen', 0, 0, 4.4, 3.8, { top: 1, sw: { x: 4.3, y: .25 } }),
@@ -734,6 +751,12 @@ function enterInterior(lead) {
   toast('Съёмка: 9 фото', 'Пройдите все комнаты · фото подъезда уже есть');
 }
 function intCollide(x, y, r) {
+  if (INT.custom === 'ateni-reference') {
+    if (ateniReferenceAllowed(x,y)) return [x,y];
+    if (ateniReferenceAllowed(x,INT.py)) return [x,INT.py];
+    if (ateniReferenceAllowed(INT.px,y)) return [INT.px,y];
+    return [INT.px,INT.py];
+  }
   for (const [x0, y0, x1, y1] of INT.walls) {
     const dx = x1 - x0, dy = y1 - y0, L = dx * dx + dy * dy || 1, t = clamp(((x - x0) * dx + (y - y0) * dy) / L, 0, 1), qx = x0 + dx * t, qy = y0 + dy * t, d = hyp(x - qx, y - qy);
     if (d < r) { const k = (r - d) / (d || 1e-3); x += (x - qx) * k; y += (y - qy) * k; }
@@ -1066,7 +1089,7 @@ function renderPhone(view) {
     h = top + head('Профиль') + `<div class="pbody"><div class="card"><h4>${esc(S.name)}</h4><p>${esc(levelName())}</p><p>Деньги: <b>${money(S.money)}</b> · Репутация ${Math.round(S.rep)}/100</p><p>Сделок: ${S.deals} · эксклюзивов: ${S.excl}</p><p>Следующая сделка: ${Math.round(sh * 100)}% (${esc(why)})</p></div>
     <div class="card"><h4>Лестница</h4><p>Сделки 1–5: 25% · 6–10: 50% (правило 5+5)</p><p>Дальше 50%. 10 подтверждённых эксклюзивов — 70%, 100 — 90%. Уровень ≠ ставка каждой сделки: 70/90 только на эксклюзив.</p></div>
     <div class="card"><h4>Всего</h4><p>Звонков ${S.stats.calls} · фото ${S.stats.photos} · постов ${S.stats.posts} · показов ${S.stats.shows}</p></div>
-    <div class="card"><h4>Моя машина</h4><p>Toyota Prius · состояние ${Math.round(MYCAR.hp)}%</p><button class="btn" data-a="tow">Подогнать к себе ($15)</button>${MYCAR.hp < 100 ? `<button class="btn s" data-a="fixcar">Ремонт ($${Math.ceil((100 - MYCAR.hp) * .8)})</button>` : ''}</div></div>`;
+    <div class="card"><h4>Моя машина</h4><p>HOMES 369 · внедорожник · состояние ${Math.round(MYCAR.hp)}%</p><button class="btn" data-a="tow">Подогнать к себе ($15)</button>${MYCAR.hp < 100 ? `<button class="btn s" data-a="fixcar">Ремонт ($${Math.ceil((100 - MYCAR.hp) * .8)})</button>` : ''}</div></div>`;
   } else if (view === 'set') {
     h = top + head('Меню') + `<div class="pbody"><div class="card"><h4>Игра</h4><button class="btn" data-a="save">Сохранить</button><button class="btn s" data-a="mute">${muted ? 'Включить звук' : 'Выключить звук'}</button><button class="btn s" data-a="help">Управление</button></div>
     <div class="card"><h4>Об игре</h4><p>Карта: © участники OpenStreetMap (ODbL). Объекты, цены и фото: публичные объявления hge.ge. Собственники, клиенты и телефоны вымышлены.</p></div>
@@ -1130,7 +1153,7 @@ function nearestInteract() {
   if (!p.car) {
     for (const c of ent.cars) {
       if (c.rival || c.chase) continue; const d = hyp(c.x - p.x, c.y - p.y); if (d > c.l * .5 + 2.4) continue;
-      const lab = c === MYCAR ? 'Сесть в свой Prius' : c.kind === 'scooter' ? `Самокат · ${usd(RENT.scooter.start)} + ${usd(RENT.scooter.min)}/мин · заряд ${c.bat}%` : c.share ? `Каршеринг · ${usd(RENT.share.start)} + ${usd(RENT.share.min)}/мин` : c.ai ? 'Попросить водителя и сесть за руль' : 'Сесть в машину';
+      const lab = c === MYCAR ? 'Сесть в HOMES 369' : c.kind === 'scooter' ? `Самокат · ${usd(RENT.scooter.start)} + ${usd(RENT.scooter.min)}/мин · заряд ${c.bat}%` : c.share ? `Каршеринг · ${usd(RENT.share.start)} + ${usd(RENT.share.min)}/мин` : c.ai ? 'Попросить водителя и сесть за руль' : 'Сесть в машину';
       out.push([d, lab, () => enterCar(c)]);
     }
     const ch = PLACES.chiti; if (hyp(ch.ex - p.x, ch.ey - p.y) < 4) out.push([0, 'Кафе Chiti', () => cafe()]);
@@ -1311,7 +1334,7 @@ function updRoute(dt) {
   if (key !== routeFor || routeT <= 0) { routeFor = key; routeT = 2.5; routePath = astar(nearestNode(p.x, p.y, !!driving()), nearestNode(S.target.x, S.target.y, false), !!driving()) || astar(nearestNode(p.x, p.y, false), nearestNode(S.target.x, S.target.y, false), false); }
 }
 function drawRoute() {
-  if (!routePath) return; const p = PL.car || PL;
+  if (!routePath || !S.target) return; const p = PL.car || PL;
   cx.strokeStyle = 'rgba(227,23,45,.7)'; cx.lineWidth = Math.max(3, cam.z * 1.1); cx.lineJoin = cx.lineCap = 'round'; cx.setLineDash([cam.z * 2, cam.z * 2]);
   cx.beginPath(); let [a, b] = w2s(p.x, p.y); cx.moveTo(a, b);
   for (let i = routePath.length - 2; i >= 0; i -= 2) { [a, b] = w2s(routePath[i], routePath[i + 1]); cx.lineTo(a, b); }
@@ -1386,6 +1409,8 @@ function loop(t) {
   const dt = Math.min(.05, (t - lastT) / 1000 || .016); lastT = t;
   if (!PL) { requestAnimationFrame(loop); return; }
   touchMode();
+  // The pool mini-game has its own canvas and animation loop; keep the paused city frame.
+  if (modal && $('pool')) { requestAnimationFrame(loop); return; }
   cx.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (!modal) {
     // time & needs
