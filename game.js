@@ -101,12 +101,18 @@ function startScreen() {
   <p><input class="t" id="nm" maxlength="24" placeholder="Имя агента" value="${esc(saved ? saved.name : (TG && TG.initDataUnsafe && TG.initDataUnsafe.user ? TG.initDataUnsafe.user.first_name || '' : ''))}"></p>
   ${ctrlHelp()}
   <p class="mut">Собственники, клиенты и телефоны в игре вымышлены. Адреса, цены, площади и фото — публичные объявления hge.ge. Правила — стандарты Homes in Georgia из MOLECULA.</p>
-  <button class="big" id="go">${saved ? 'Новая игра' : 'Начать день'}</button> ${saved ? `<button class="big" id="cont" style="background:#032D6A">Продолжить: день ${saved.day}, ${money(saved.money)}</button>` : ''}`);
-  const go = () => { audioInit(); const n = $('nm').value.trim() || 'Агент'; newState(n); spawnWorld(); closeOverlay(); modal--; tutorial(); };
+  <div class="mpick"><button class="big" id="demo"><b>▶ Миссия 1 · Первая сделка</b><small>съёмка → клиент → показ → договор</small></button>
+  <button class="big" id="corp" style="background:#7a3fb0"${window.corpStart ? '' : ' disabled'}><b>🎉 Миссия 2 · Корпоратив</b><small>${window.corpStart ? 'вечеринка команды' : 'скоро'}</small></button></div>
+  <button class="big" id="go" style="background:#4A5A75">Свободная игра</button> ${saved ? `<button class="big" id="cont" style="background:#032D6A">Продолжить: день ${saved.day}, ${money(saved.money)}</button>` : ''}`);
+  const nm = () => $('nm').value.trim() || 'Агент';
+  const go = () => { audioInit(); newState(nm()); S.demo = null; spawnWorld(); closeOverlay(); modal--; tutorial(); };
+  $('demo').onclick = () => { audioInit(); const n = nm(); closeOverlay(); modal--; demoStart(n); };
+  if (window.corpStart) $('corp').onclick = () => { audioInit(); const n = nm(); closeOverlay(); modal--; corpStart(n); };
   $('go').onclick = go; if ($('inst')) $('inst').onclick = () => { installEv && installEv.prompt(); installEv = null; $('inst').remove(); };
   if (saved) $('cont').onclick = () => { audioInit(); loadState(saved); closeOverlay(); modal--; toast(`День ${S.day}`, fmtT(S.t)); };
 }
 function saveGame(silent) {
+  if (S.demo) return;
   try {
     const p = PL.car || PL;
     const data = JSON.parse(JSON.stringify(S)); data.pos = [p.x, p.y];
@@ -316,6 +322,7 @@ function missionText() {
   const live = L.find(l => l.st === 'showing') || L.find(l => l.st === 'agreed') || L.find(l => l.st === 'shot') || L.find(l => l.st === 'registered') || L.find(l => l.st === 'published' && l.client) || L.find(l => l.st === 'new');
   if (INT) return `Съёмка: ${INT.shots.length} фото. Нужны все комнаты, экстерьер и минимум 9 кадров. Выход — у входной двери (E).`;
   if (S.ring) return 'Входящий звонок — откройте телефон (Tab).';
+  if (S.demo) return demoMission();
   if (!live) return 'Ждём новых собственников. Загляните в CRM или выпейте кофе в Chiti.';
   const l = LB(live.id);
   switch (live.st) {
@@ -347,7 +354,7 @@ function sys(text) { say('', text, 'sys'); }
 function choose(opts) {
   return new Promise(res => {
     const box = $('dopts'); box.innerHTML = '';
-    opts.forEach((o, i) => { const b = document.createElement('button'); b.innerHTML = `<kbd>${i + 1}</kbd>`; if (o.img) { const im = document.createElement('img'); im.src = o.img; im.style.cssText = 'width:72px;height:48px;object-fit:cover;border-radius:3px;vertical-align:middle;margin-right:8px'; b.appendChild(im); } b.appendChild(document.createTextNode(o.t)); b.onclick = () => { box.innerHTML = ''; beep(660, .05, 'sine', .05); res(o); }; box.appendChild(b); });
+    opts.forEach((o, i) => { const b = document.createElement('button'); b.innerHTML = `<kbd>${i + 1}</kbd>`; if (o.img) { const im = document.createElement('img'); im.src = o.img; im.style.cssText = 'width:72px;height:48px;object-fit:cover;border-radius:3px;vertical-align:middle;margin-right:8px'; b.appendChild(im); } b.appendChild(document.createTextNode(o.t)); b.onclick = () => { box.innerHTML = ''; beep(660, .05, 'sine', .05); if (S.demo && o.g === 0) S.demo.err.push(o.why || `Неудачный ответ: «${o.t}»`); res(o); }; box.appendChild(b); });
     box.scrollTop = 0; requestAnimationFrame(() => { $('dtext').scrollTop = 1e6; });
     setTimeout(() => { $('dtext').scrollTop = 1e6; if (document.body.classList.contains('tc')) return; const f = box.querySelector('button'); f && f.focus({ preventScroll: true }); }, 30);
   });
@@ -498,16 +505,17 @@ function ensureNPC(key, x, y, look, name) {
 }
 function updAppointments() {
   const T = now();
+  if (S.demo) demoTick(T);
   const need = new Set();
   for (const lead of S.leads) {
     const L = LB(lead.id);
     if (lead.st === 'agreed') {
       if (lead.hot && T > lead.deadline + 30) { lead.st = 'lost'; lead.lostWhy = 'Не приехали вовремя'; log(`${lead.owner.name}: «Я договорился(ась) с другим агентом»`); continue; }
-      if (!lead.hot && T > lead.appt + 90 && !INT) { lead.st = 'new'; lead.callAgain = T + 60; lead.trust -= 20; S.rep = clamp(S.rep - 3, 0, 100); log(`${lead.owner.name} не дождался(ась) вас. Перезвоните и извинитесь.`); continue; }
+      if (!lead.hot && !S.demo && T > lead.appt + 90 && !INT) { lead.st = 'new'; lead.callAgain = T + 60; lead.trust -= 20; S.rep = clamp(S.rep - 3, 0, 100); log(`${lead.owner.name} не дождался(ась) вас. Перезвоните и извинитесь.`); continue; }
       if (T >= lead.appt - 60) need.add('o' + lead.id);
     }
     if (lead.st === 'showing') {
-      if (T > lead.show + 80) { lead.st = 'published'; lead.client = null; lead.clientT = T + 60; S.rep = clamp(S.rep - 4, 0, 100); log('Вы пропустили показ. Клиент ушёл, собственник недоволен.'); continue; }
+      if (T > lead.show + 80 && !S.demo) { lead.st = 'published'; lead.client = null; lead.clientT = T + 60; S.rep = clamp(S.rep - 4, 0, 100); log('Вы пропустили показ. Клиент ушёл, собственник недоволен.'); continue; }
       if (T >= lead.show - 30) { need.add('o' + lead.id); need.add('c' + lead.id); }
     }
     if (lead.st === 'published' && !lead.client && lead.clientT && T >= lead.clientT && !S.ring) {
@@ -566,6 +574,7 @@ async function answerClient() {
   c = await choose(shuffle(C.sale ? [{ t: 'По объекту нашего канала комиссию платит продавец — мы расскажем все условия до подписания.', g: 1, r: 'Хорошо.' }, { t: '5% от цены, наличными.', g: 0, r: 'Дорого…' }, { t: 'Потом разберёмся.', g: 0, r: 'Не люблю сюрпризы.' }] : [{ t: 'Для клиентов из нашего канала — 0%. Комиссию платит собственник.', g: 1, r: 'Отлично!' }, { t: '50% от месяца.', g: 0, r: 'В канале было написано 0%…' }, { t: '100% месяца, это стандарт.', g: 0, r: 'Тогда нет.' }]));
   say(S.name, c.t, 'me'); fb(c.g, c.r);
   if (trust < 20) { say(C.name, 'Я, пожалуй, поищу другие варианты.'); lead.client = null; lead.clientT = now() + 50; await choose([{ t: 'Хорошо, удачи' }]); dlgClose(); return; }
+  if (S.demo) return demoTime(lead, trust);
   const sh = Math.ceil((now() + 40 + Math.random() * 40) / 10) * 10;
   say(C.name, `Можно посмотреть сегодня в ${fmtT(sh % 1440)}?`);
   await choose([{ t: `Да, ${fmtT(sh % 1440)} у подъезда, ${L.street}. Собственник тоже будет.` }]);
@@ -589,7 +598,7 @@ async function doShowing(lead) {
   else { sys('Ответственность не заканчивается комиссией: нельзя обещать за собственника или поставщика.'); p -= .12; }
   if (lead.promised) { say(lead.owner.name, 'Какая кошка? Я же говорил(а) — без животных.'); sys('Обещание за собственника всплыло. Клиент разочарован.'); p -= .3; S.rep = clamp(S.rep - 3, 0, 100); }
   if (L.svc === 'sale' && !lead.regOK) { say(C.name, 'Банк проверил реестр — там вдвое меньше площади, чем в объявлении. Нет, спасибо.'); p = 0; S.rep = clamp(S.rep - 5, 0, 100); }
-  const ok = Math.random() < clamp(p, .05, .95);
+  const ok = S.demo ? true : Math.random() < clamp(p, .05, .95);
   await wait(300);
   if (!ok) {
     say(C.name, pick(lead.price > L.price * 1.15 ? ['Для этого района дорого. Видел(а) похожие дешевле.'] : ['Спасибо, мы ещё подумаем.', 'Хорошая квартира, но нам не совсем подходит.', 'Посмотрим ещё пару вариантов.']));
@@ -599,10 +608,11 @@ async function doShowing(lead) {
     await choose([{ t: 'Понятно, работаем дальше' }]); dlgClose(); S.t += 20; return;
   }
   say(C.name, L.svc === 'sale' ? 'Мы готовы покупать!' : 'Берём! Когда подписываем?');
-  c = await choose(shuffle([{ t: 'Подписываем договор Homes in Georgia электронно, фиксируем депозит и акт с фото.', g: 1 }, { t: 'Давайте без договора, наличными — так проще.', g: 0 }]));
+  c = await choose(shuffle([{ t: S.demo ? 'Подписываем договор Homes in Georgia здесь, при вас обоих, и фиксируем депозит.' : 'Подписываем договор Homes in Georgia электронно, фиксируем депозит и акт с фото.', g: 1 }, { t: 'Давайте без договора, наличными — так проще.', g: 0 }]));
   say(S.name, c.t, 'me');
   if (!c.g) { sys('Без договора нет защиты ни сторонам, ни вам. Вы всё-таки оформляете договор, но репутация пострадала.'); S.rep = clamp(S.rep - 4, 0, 100); }
   await wait(200); dlgClose(); S.t += 30;
+  if (S.demo) return demoSign(lead);
   closeDeal(lead);
 }
 function closeDeal(lead) {
@@ -620,7 +630,7 @@ function closeDeal(lead) {
   ${lead.excl ? '<p>Эксклюзив засчитан в лестницу 50 → 70 → 90.</p>' : '<p class="mut">Без эксклюзива — в лестницу 70/90 сделка не идёт.</p>'}
   <p class="mut">Транзакция проведена — собственник закреплён за вами навсегда.</p>
   <button class="big" id="go">Дальше</button>`);
-  $('go').onclick = () => { closeOverlay(); modal--; saveGame(true); };
+  $('go').onclick = () => { closeOverlay(); modal--; if (S.demo) demoFinish(); else saveGame(true); };
 }
 
 /* ---------- photo shoot: interior ---------- */
@@ -949,6 +959,7 @@ function addrVariants(L) {
   return shuffle([{ t: `${num} ${en}`, g: 1 }, { t: `${ru} ${num}`, g: 0 }, { t: `${en.replace(/ Street| Avenue/, ' St')} ${num}`, g: 0 }]);
 }
 function postNow(lead) {
+  if (S.demo) return demoAfterShoot(lead);
   modal++;
   overlay(`<h2>Съёмка готова ✓</h2><p>${lead.shots.length} фото${lead.video ? ' и видео-обход' : ''}. Осталось внести объект в CRM и выложить пост в канал.</p><button class="big" id="go">Внести в CRM и выложить</button> <button class="big" id="later" style="background:#4A5A75">Позже</button>`);
   $('go').onclick = () => { closeOverlay(); modal--; ownerInfo(lead); };
