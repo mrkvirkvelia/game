@@ -1519,4 +1519,4 @@ function loop(t) {
 }
 function endDayForced() { log('Уже ночь — вы засыпаете. Новый день.'); S.dayStats.forced = 1; endDay(); }
 
-boot();
+// Boot starts from index.html after the campaign modules load.
