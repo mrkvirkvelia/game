@@ -156,15 +156,28 @@ function tutorial() {
 }
 
 /* ---------- input ---------- */
+function gameKey(e) {
+  const k = e.key.toLowerCase();
+  if (/^Key[A-Z]$/.test(e.code || '')) return e.code.slice(3).toLowerCase();
+  return ({'у':'e','ц':'w','ф':'a','ы':'s','в':'d','а':'f','з':'p','п':'g','м':'v','ь':'m','с':'c','р':'h'})[k] || k;
+}
+function activateAction() {
+  if (!PL || modal || phoneOn || dlgState.on) return;
+  if (INT) { pressed.e = true; return; }
+  const it = nearestInteract();
+  if (!it) { log('Подойдите ближе к машине или двери'); return; }
+  it[2]();
+}
 addEventListener('keydown', e => {
-  const k = e.key.toLowerCase(); if (e.target.tagName === 'INPUT') { if (k === 'enter') $('go') && $('go').click(); return; }
+  const k = gameKey(e); if (e.target.tagName === 'INPUT') { if (k === 'enter') $('go') && $('go').click(); return; }
   if (['tab', ' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
+  if (k === 'e') { e.preventDefault(); audioInit(); if (!e.repeat && !keys.e) activateAction(); keys.e = true; return; }
   if (!keys[k]) pressed[k] = true; keys[k] = true; audioInit();
   if (dlgState.on && /^[1-4]$/.test(k)) { const b = $('dopts').querySelectorAll('button')[+k - 1]; if (b) b.click(); }
   if (k === 'escape') { if (phoneOn && !dlgState.on) closePhone(); else if (INT && !dlgState.on && !modal) aptMenu(); else if (PL && !INT && !phoneOn && !dlgState.on && !modal) pauseMenu(); }
   if (k === 'm') { muted = !muted; log(muted ? 'Звук выключен' : 'Звук включён'); }
 });
-addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+addEventListener('keyup', e => { keys[gameKey(e)] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 addEventListener('resize', resize);
 function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; }
@@ -193,8 +206,9 @@ if (TOUCH) document.body.classList.add('tc');
     const upf = () => { el.classList.remove('dn'); if (k) keys[k] = false; if (flag) touch[flag] = 0; };
     el.addEventListener('pointerdown', dn); el.addEventListener('pointerup', upf); el.addEventListener('pointercancel', upf); el.addEventListener('lostpointercapture', upf);
   };
-  hold($('tE'), 'e'); hold($('tF'), 'f'); hold($('tUp'), 'w'); hold($('tDn'), 's'); hold($('tHb'), ' '); hold($('tGas'), null, 'gas'); hold($('tBrk'), null, 'brk');
+  hold($('tF'), 'f'); hold($('tUp'), 'w'); hold($('tDn'), 's'); hold($('tHb'), ' '); hold($('tGas'), null, 'gas'); hold($('tBrk'), null, 'brk');
   const tap = (el, f) => el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); f(); });
+  tap($('tE'), () => { haptic('light'); activateAction(); });
   tap($('tP'), () => phoneOn ? closePhone() : openPhone());
   tap($('tM'), () => pauseMenu());
   tap($('tCab'), () => { if (window.FP && PL && PL.car && PL.car.mine) FP.cabin = !FP.cabin; });
@@ -1154,7 +1168,7 @@ function nearestInteract() {
     for (const c of ent.cars) {
       if (c.rival || c.chase) continue; const d = hyp(c.x - p.x, c.y - p.y); if (d > c.l * .5 + 2.4) continue;
       const lab = c === MYCAR ? 'Сесть в HOMES 369' : c.kind === 'scooter' ? `Самокат · ${usd(RENT.scooter.start)} + ${usd(RENT.scooter.min)}/мин · заряд ${c.bat}%` : c.share ? `Каршеринг · ${usd(RENT.share.start)} + ${usd(RENT.share.min)}/мин` : c.ai ? 'Попросить водителя и сесть за руль' : 'Сесть в машину';
-      out.push([d, lab, () => enterCar(c)]);
+      out.push([c === MYCAR && d < c.l * .5 + 1.6 ? -.1 : Math.max(.05, d - c.l * .5), lab, () => enterCar(c)]);
     }
     const ch = PLACES.chiti; if (hyp(ch.ex - p.x, ch.ey - p.y) < 4) out.push([0, 'Кафе Chiti', () => cafe()]);
     const sb = PLACES.stamba; if (hyp(sb.ex - p.x, sb.ey - p.y) < 4) out.push([0, 'Офис Homes in Georgia (Stamba)', () => office()]);
@@ -1175,7 +1189,7 @@ function enterCar(c) {
     if (c.kind === 'scooter' && c.bat < 5) return log('Самокат разряжен — найдите другой');
     if (S.money < plan.start + 1) return log('Не хватает денег на аренду');
     S.money -= plan.start; c.rent = { t: S.t, plan }; c.keep = true;
-    PL.car = c; c.driver = true; c.v = 0; beep(880, .08, 'sine', .05); setTimeout(() => beep(1320, .08, 'sine', .05), 90);
+    PL.car = c; PL.x = c.x; PL.y = c.y; PL.a = c.a; c.driver = true; c.v = 0; c.vx = c.vy = 0; beep(880, .08, 'sine', .05); setTimeout(() => beep(1320, .08, 'sine', .05), 90);
     log(c.kind === 'scooter' ? `Самокат разблокирован · ${usd(plan.start)} старт` : `Каршеринг открыт · ${usd(plan.start)} старт`);
     return;
   }
@@ -1183,7 +1197,7 @@ function enterCar(c) {
     if (c.ai) { const d = mkPed(c.x + Math.cos(c.a + 1.57) * 1.6, c.y + Math.sin(c.a + 1.57) * 1.6); d.st = 'flee'; d.t = 4; ent.peds.push(d); }
     c.ai = null; c.keep = true; c.stolen = true;
   }
-  PL.car = c; c.driver = true; c.v = 0; beep(140, .15, 'sawtooth', .05);
+  PL.car = c; PL.x = c.x; PL.y = c.y; PL.a = c.a; c.driver = true; c.v = 0; c.vx = c.vy = 0; beep(140, .15, 'sawtooth', .05);
 }
 function endRent(c) {
   if (!c.rent) return; const mins = Math.max(1, Math.round(S.t - c.rent.t)); const cost = Math.round((mins * c.rent.plan.min) * 100) / 100;
