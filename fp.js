@@ -1603,7 +1603,7 @@ FP.loadParty = () => {
         if(kind===1){const light=new THREE.PointLight('#ffdb99',2.2,5,2);light.position.set(x,y-.1,z);partyScene.add(light);}
       }
       const fill=new THREE.PointLight('#5368ff',7,15,2);fill.position.set(0,2,0);partyScene.add(fill);
-      partyCamera=new THREE.PerspectiveCamera(72,1,.06,65);
+      partyCamera=new THREE.PerspectiveCamera(72,1,.06,65);partyScene.add(partyCamera);buildPartyLounge();
       resolve();
     },undefined,e=>{partyLoad=null;reject(e);});
   });return partyLoad;
@@ -1615,5 +1615,49 @@ FP.frameParty = dt => {
   partyCamera.position.set(r.x,1.48,r.z);
   const cp=Math.cos(FP.pitch);
   partyCamera.lookAt(r.x+Math.cos(FP.yaw)*cp,1.48+Math.sin(FP.pitch),r.z+Math.sin(FP.yaw)*cp);
+  if(partyCup){partySipTime=Math.max(0,partySipTime-dt);const lift=Math.sin((2-partySipTime)/2*Math.PI)*(partySipTime>0?1:0);partyCup.position.set(.25-.08*lift,-.24+.19*lift,-.48+.10*lift);partyCup.rotation.x=lift*.35;}
   draw(partyScene,partyCamera);adapt(dt);
 };
+
+let partyCup,partySipTime=0;
+function buildPartyLounge(){
+  const dark=mat('#111522'),white=mat('#edf0fa'),metal=mat('#525d70');
+  const add=(geo,m,sx,sy,sz,x,y,z,parent=partyScene)=>part(geo,m,sx,sy,sz,x,y,z,parent);
+  // Large screen, low cabinet and a recognisable white console with two controllers.
+  add(box,mat('#25233a'),2.35,.42,.54,4.25,.25,5.02);
+  const screen=new THREE.Group();screen.position.set(4.25,1.55,5.21);partyScene.add(screen);
+  add(box,dark,2.38,1.37,.09,0,0,0,screen);
+  const c=document.createElement('canvas');c.width=768;c.height=432;const g=c.getContext('2d');
+  g.fillStyle='#101932';g.fillRect(0,0,768,432);g.fillStyle='#648dff';g.font='bold 28px sans-serif';g.fillText('PLAYSTATION  /  JOYS',36,48);
+  g.strokeStyle='#65749e';g.setLineDash([10,12]);g.beginPath();g.moveTo(25,225);g.lineTo(743,225);g.stroke();g.setLineDash([]);
+  g.fillStyle='#fff';g.fillRect(330,340,115,13);g.fillStyle='#638cff';g.fillRect(440,100,115,13);g.fillStyle='#fff';g.beginPath();g.arc(380,245,10,0,Math.PI*2);g.fill();
+  g.font='18px sans-serif';g.fillText('КОНСОЛЬНЫЙ МАТЧ · ПОДХОДИ И ИГРАЙ',150,405);
+  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+  const panel=new THREE.Mesh(new THREE.PlaneGeometry(2.24,1.25),new THREE.MeshBasicMaterial({map:tex}));panel.rotation.y=Math.PI;panel.position.z=-.051;screen.add(panel);
+  add(box,metal,.12,.3,.1,4.25,.63,5.10);add(box,metal,.65,.045,.28,4.25,.49,5.02);
+  const ps=new THREE.Group();ps.position.set(5.08,.72,5.01);partyScene.add(ps);
+  add(box,dark,.15,.55,.32,0,0,0,ps);const l=add(box,white,.035,.62,.36,-.10,0,0,ps);l.rotation.z=-.09;const r=add(box,white,.035,.62,.36,.10,0,0,ps);r.rotation.z=.09;
+  add(box,new THREE.MeshBasicMaterial({color:'#4293ff'}),.012,.45,.015,-.08,0,-.17,ps);
+  for(const x of [3.65,4.25]){
+    const pad=new THREE.Group();pad.position.set(x,.51,4.95);partyScene.add(pad);
+    add(sph,white,.23,.07,.15,0,0,0,pad);add(sph,white,.09,.08,.18,-.09,-.015,-.025,pad);add(sph,white,.09,.08,.18,.09,-.015,-.025,pad);
+    add(cyl,dark,.035,.018,.035,-.04,.04,0,pad);add(cyl,dark,.035,.018,.035,.04,.04,0,pad);
+    for(const [dx,dz] of [[.075,0],[.095,.02],[.115,0],[.095,-.02]])add(sph,mat('#6495ff'),.013,.013,.013,dx,.043,dz,pad);
+  }
+  const tvLight=new THREE.PointLight('#718cff',2.5,5,2);tvLight.position.set(4.25,1.5,4.6);partyScene.add(tvLight);
+  // Standing table: bottles, glasses, coffee and small snacks.
+  add(cyl,mat('#a47b58'),1.05,.075,1.05,1.5,1.02,3.8);add(cyl,metal,.09,.98,.09,1.5,.49,3.8);add(cyl,dark,.55,.045,.55,1.5,.03,3.8);
+  for(const [x,z,col] of [[1.3,3.6,'#e9a23b'],[1.7,3.6,'#96c4ed'],[1.45,3.98,'#6d3d21']]){
+    add(cyl,white,.12,.16,.12,x,1.14,z);add(cyl,mat(col),.104,.008,.104,x,1.224,z);
+  }
+  add(cyl,mat('#176859'),.09,.29,.09,1.75,1.20,3.92);add(cyl,mat('#176859'),.045,.09,.045,1.75,1.38,3.92);
+  add(cyl,white,.24,.016,.24,1.22,1.07,3.86);add(box,mat('#dba46d'),.12,.035,.08,1.22,1.1,3.86);
+  FP.partySolid.push([1.5,3.8,.48,.48],[4.25,5.02,1.18,.28]);
+  // Glass held in the right hand, animated only when the player chooses a sip.
+  partyCup=new THREE.Group();partyCup.visible=false;partyCamera.add(partyCup);partyCup.position.set(.25,-.24,-.48);
+  add(cyl,white,.095,.14,.095,0,0,0,partyCup);FP.partyLiquid=add(cyl,mat('#edac42'),.082,.007,.082,0,.072,0,partyCup);
+  add(sph,mat('#c99677'),.10,.075,.07,.045,-.025,.02,partyCup);
+  FP.partyProps=true;
+}
+FP.partyDrink=name=>{if(!partyCup)return;partyCup.visible=!!name;if(!name)return;FP.partyLiquid.material=mat(name==='Вода'?'#9ecbe3':name==='Кофе'?'#56301c':'#edac42');partySipTime=2;};
+FP.partySip=()=>{if(partyCup&&partyCup.visible)partySipTime=2;};

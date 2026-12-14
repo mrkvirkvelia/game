@@ -1426,7 +1426,7 @@ function loop(t) {
   if (!PL) { requestAnimationFrame(loop); return; }
   touchMode();
   // The pool mini-game has its own canvas and animation loop; keep the paused city frame.
-  if (modal && $('pool')) { requestAnimationFrame(loop); return; }
+  if (modal && ($('pool') || $('partyArcade'))) { requestAnimationFrame(loop); return; }
   cx.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (!modal) {
     // time & needs

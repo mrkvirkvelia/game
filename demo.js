@@ -257,37 +257,37 @@ async function corpEnter() {
 }
 function poolGame() {
   modal++;
-  overlay(`<h2 style="margin:0;font-size:22px">Joys · бильярд с коллегой</h2><p id="poolInfo" style="margin:5px 0;font-size:13px">Твой ход: укажи направление на столе. У каждого 3 удара.</p><canvas id="pool" width="900" height="430" aria-label="Бильярдный стол: коснитесь стола, чтобы прицелиться" style="display:block;width:100%;max-height:51dvh;object-fit:contain;border-radius:14px;touch-action:none"></canvas><div style="display:flex;align-items:center;gap:14px;margin-top:8px"><label style="font-size:12px;flex:1">Сила <input id="poolPower" type="range" min="15" max="100" value="58" style="width:65%;vertical-align:middle;touch-action:auto"></label><button class="big" id="poolShot" style="margin:0">Удар</button></div>`);
+  overlay(`<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:22px">Joys · бильярд</h2><button id="poolClose">В зал ✕</button></div><p id="poolInfo" style="margin:5px 0;font-size:13px">Прицельтесь пальцем → выберите силу → нажмите «Удар». 3 попытки, без автоматических ударов.</p><canvas id="pool" width="900" height="430" aria-label="Бильярдный стол: коснитесь стола, чтобы прицелиться" style="display:block;width:100%;max-height:51dvh;object-fit:contain;border-radius:14px;touch-action:none"></canvas><div style="display:flex;align-items:center;gap:14px;margin-top:8px"><label style="font-size:12px;flex:1">Сила <input id="poolPower" type="range" min="15" max="100" value="58" style="width:65%;vertical-align:middle;touch-action:auto"></label><button class="big" id="poolShot" style="margin:0">Удар</button></div>`);
   const cv = $('pool'), g = cv.getContext('2d'), B = { x: 50, y: 58, w: 800, h: 324 }, R = 10;
   const pockets = [[50,58],[450,58],[850,58],[50,382],[450,382],[850,382]];
   let balls = [{x:240,y:225,vx:0,vy:0,c:'#fff9e9',cue:true},{x:610,y:180,vx:0,vy:0,c:'#e64748'},{x:640,y:230,vx:0,vy:0,c:'#e9b742'},{x:600,y:290,vx:0,vy:0,c:'#509ee9'}];
-  let a = -.12, moving = false, turn = 0, side = 0, scores = [0,0], last = performance.now(), alive = true;
+  let a = -.12, moving = false, turn = 0, scores = [0,0], last = performance.now(), alive = true, aimed = false;
+  const close = () => { alive=false; closeOverlay(); modal--; touchMode(); };
+  $('poolClose').onpointerdown=e=>{e.preventDefault();close();};
   const info = $('poolInfo'), shot = $('poolShot');
   const point = e => { const r=cv.getBoundingClientRect(), scale=Math.min(r.width/900,r.height/430), ox=(r.width-900*scale)/2, oy=(r.height-430*scale)/2; return {x:(e.clientX-r.left-ox)/scale,y:(e.clientY-r.top-oy)/scale}; };
-  const aim = e => { if (moving || side) return; const p=point(e), c=balls.find(b=>b.cue); a=Math.atan2(p.y-c.y,p.x-c.x); };
+  const aim = e => { if (moving) return; const p=point(e), c=balls.find(b=>b.cue); a=Math.atan2(p.y-c.y,p.x-c.x); aimed=true; shot.disabled=false; info.textContent=`Прицел готов · попытка ${turn+1}/3. Выберите силу и нажмите «Удар».`; };
   cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);aim(e);};cv.onpointermove=e=>{if(e.buttons)aim(e);};
-  function launch(angle,power) { const c=balls.find(b=>b.cue); c.vx=Math.cos(angle)*power; c.vy=Math.sin(angle)*power;moving=true;shot.disabled=true; }
-  shot.onclick=()=>{if(!moving&&!side) launch(a,Number($('poolPower').value)*5);};
+  function launch(angle,power) { const c=balls.find(b=>b.cue); c.vx=Math.cos(angle)*power; c.vy=Math.sin(angle)*power;moving=true;aimed=false;shot.disabled=true; cv.dataset.shots=String(turn+1); info.textContent='Шары катятся… Следующий удар — только по вашей кнопке.'; }
+  shot.disabled=true; cv.dataset.shots='0';
+  shot.onpointerdown=e=>{e.preventDefault();if(alive&&!moving&&aimed) launch(a,Number($('poolPower').value)*6);};
   function settle() {
     moving=false; turn++;
-    if(turn>=6 || balls.filter(b=>!b.cue).every(b=>b.sunk)) { finish(); return; }
-    side=1-side;
-    if(side) {
-      info.textContent=`Коллега целится… · вы ${scores[0]} : ${scores[1]} коллега`;
-      setTimeout(()=>{if(!alive)return;const c=balls.find(b=>b.cue),t=balls.find(b=>!b.cue&&!b.sunk);launch(Math.atan2(t.y-c.y,t.x-c.x)+.06,330);},650);
-    } else { shot.disabled=false; info.textContent=`Твой ход ${Math.floor(turn/2)+1}/3 · вы ${scores[0]} : ${scores[1]} коллега`; }
+    const cue=balls.find(b=>b.cue); if(cue.sunk){cue.sunk=false;cue.x=240;cue.y=220;}
+    if(turn>=3 || balls.filter(b=>!b.cue).every(b=>b.sunk)) { finish(); return; }
+    shot.disabled=true; info.textContent=`Попытка ${turn+1}/3 · забито ${scores[0]}. Снова выберите направление пальцем.`;
   }
   function finish() {
-    alive=false; S.party.pool={you:scores[0],colleague:scores[1]}; closeOverlay(); modal--;
-    dlgOpen('Партия сыграна', `Joys · ${scores[0]} : ${scores[1]}`, '#753e9d','🎱',null);
-    say('Коллега', scores[0]>scores[1] ? 'Хорошая партия! Реванш в следующий раз.' : scores[0]<scores[1] ? 'Сегодня мой стол. Зато первая сделка за тобой!' : 'Ничья. Отличная командная игра.');
-    choose([{t:'Присоединиться к команде'}]).then(()=>{dlgClose();corpTeam();});
+    alive=false; S.party.pool={you:scores[0],colleague:0};
+    overlay(`<h2>🎱 Серия завершена</h2><p>Забито шаров: ${scores[0]}. Сделано ударов: ${turn}.</p><p>Можно сыграть ещё, попробовать консоль или отдохнуть у столика.</p><button class="big" id="poolAgain">Ещё партия</button><button id="poolBack">Вернуться в зал</button>`);
+    $('poolAgain').onpointerdown=()=>{closeOverlay();modal--;poolGame();};
+    $('poolBack').onpointerdown=()=>{closeOverlay();modal--;};
   }
   function draw(t) {
     if(!alive)return; const dt=Math.min(.05,(t-last)/1000);last=t;
     // warm club room, timber frame, green baize and six real pockets
     const bg=g.createLinearGradient(0,0,900,430);bg.addColorStop(0,'#24172f');bg.addColorStop(1,'#111726');g.fillStyle=bg;g.fillRect(0,0,900,430);
-    g.fillStyle='#e8b563';g.font='900 18px Montserrat';g.fillText('JOYS  /  HOMES IN GEORGIA',50,30);g.font='700 16px Montserrat';g.fillText(`${scores[0]} : ${scores[1]}`,786,30);
+    g.fillStyle='#e8b563';g.font='900 18px Montserrat';g.fillText('JOYS  /  HOMES IN GEORGIA',50,30);g.font='700 16px Montserrat';g.fillText(`ЗАБИТО: ${scores[0]}`,750,30);
     g.shadowColor='rgba(0,0,0,.65)';g.shadowBlur=20;g.fillStyle='#70452e';g.fillRect(27,37,846,366);g.shadowBlur=0;g.fillStyle='#134e42';g.fillRect(41,49,818,342);
     const felt=g.createLinearGradient(0,58,0,382);felt.addColorStop(0,'#287969');felt.addColorStop(1,'#165d50');g.fillStyle=felt;g.fillRect(B.x,B.y,B.w,B.h);
     g.strokeStyle='rgba(255,255,255,.09)';g.lineWidth=1;g.beginPath();g.arc(250,220,70,0,Math.PI*2);g.stroke();
@@ -295,8 +295,8 @@ function poolGame() {
     let speed=0;
     if(moving) for(let step=0;step<3;step++) {
       for(const b of balls.filter(b=>!b.sunk)) {
-        b.x+=b.vx*dt/3;b.y+=b.vy*dt/3;b.vx*=Math.exp(-1.1*dt/3);b.vy*=Math.exp(-1.1*dt/3);
-        if(pockets.some(([x,y])=>Math.hypot(b.x-x,b.y-y)<18)) { if(b.cue){b.x=240;b.y=220;b.vx=b.vy=0;}else{b.sunk=true;scores[side]++;}continue; }
+        b.x+=b.vx*dt/3;b.y+=b.vy*dt/3;const v=Math.hypot(b.vx,b.vy),fr=v?Math.max(0,1-75*dt/3/v):0;b.vx*=fr;b.vy*=fr;
+        if(pockets.some(([x,y])=>Math.hypot(b.x-x,b.y-y)<18)) { if(b.cue){b.sunk=true;b.vx=b.vy=0;}else{b.sunk=true;scores[0]++;}continue; }
         if(b.x<B.x+R||b.x>B.x+B.w-R){b.x=clamp(b.x,B.x+R,B.x+B.w-R);b.vx*=-.87;}
         if(b.y<B.y+R||b.y>B.y+B.h-R){b.y=clamp(b.y,B.y+R,B.y+B.h-R);b.vy*=-.87;}
       }
@@ -308,7 +308,7 @@ function poolGame() {
       speed+=Math.hypot(b.vx,b.vy);g.shadowColor='#0008';g.shadowBlur=5;g.shadowOffsetY=3;
       const grad=g.createRadialGradient(b.x-3,b.y-4,1,b.x,b.y,R);grad.addColorStop(0,'#fff');grad.addColorStop(.25,b.c);grad.addColorStop(1,b.cue?'#a5a49b':'#242631');g.fillStyle=grad;g.beginPath();g.arc(b.x,b.y,R,0,Math.PI*2);g.fill();g.shadowBlur=0;g.shadowOffsetY=0;
     }
-    if(!moving&&!side){const c=balls.find(b=>b.cue);g.setLineDash([5,6]);g.strokeStyle='#fffd';g.beginPath();g.moveTo(c.x,c.y);g.lineTo(c.x+Math.cos(a)*150,c.y+Math.sin(a)*150);g.stroke();g.setLineDash([]);g.strokeStyle='#cba575';g.lineWidth=5;g.beginPath();g.moveTo(c.x-Math.cos(a)*24,c.y-Math.sin(a)*24);g.lineTo(c.x-Math.cos(a)*130,c.y-Math.sin(a)*130);g.stroke();}
+    if(!moving){const c=balls.find(b=>b.cue);g.setLineDash([5,6]);g.strokeStyle='#fffd';g.beginPath();g.moveTo(c.x,c.y);g.lineTo(c.x+Math.cos(a)*150,c.y+Math.sin(a)*150);g.stroke();g.setLineDash([]);g.strokeStyle='#cba575';g.lineWidth=5;g.beginPath();g.moveTo(c.x-Math.cos(a)*24,c.y-Math.sin(a)*24);g.lineTo(c.x-Math.cos(a)*130,c.y-Math.sin(a)*130);g.stroke();}
     if(moving&&speed<7){for(const b of balls)b.vx=b.vy=0;settle();}
     if(alive)requestAnimationFrame(draw);
   }
@@ -321,7 +321,7 @@ async function corpTeam() {
   S.party.quiz=c.g?1:0;say('Ведущий',c.g?'За команду, которой можно доверять!':'Результат важен. Но доверие и ответственность делают его устойчивым.');
   await choose([{t:'Завершить вечер с командой'}]);dlgClose();
   PARTY_ROOM=null; S.party.phase='done'; const p=S.party;
-  modal++;overlay(`<h2>🎉 Корпоратив в Joys</h2><p><b>15 декабря · команда собралась</b></p><p>${p.late?'Приехали с опозданием — в следующий раз выезжаем раньше.':'Приехали вовремя к 18:00 ✓'}</p><p>Бильярд: вы ${p.pool.you} : ${p.pool.colleague} коллега</p><p>Спасибо за работу. До встречи в новом году!</p><button class="big" id="go">В меню миссий</button>`);
+  modal++;overlay(`<h2>🎉 Корпоратив в Joys</h2><p><b>15 декабря · команда собралась</b></p><p>${p.late?'Приехали с опозданием — в следующий раз выезжаем раньше.':'Приехали вовремя к 18:00 ✓'}</p><p>Бильярд: ${p.pool ? 'забито '+p.pool.you : 'сегодня отдыхали без партии'}<br>PlayStation: ${p.console ? 'сыграли матч' : 'в другой раз'}<br>У столика: ${esc(p.drink || 'общались с командой')}</p><p>Спасибо за работу. До встречи в новом году!</p><button class="big" id="go">В меню миссий</button>`);
   $('go').onclick=()=>{closeOverlay();modal--;startScreen();};
 }
 
@@ -338,7 +338,8 @@ async function enterPartyRoom() {
     FP.yaw = -Math.PI / 2 - .12; FP.pitch = -.10;
     S.party.phase = 'inside';
     closeOverlay(); modal--;
-    toast('Добро пожаловать в Joys', 'Подойдите к столу. Выход на улицу всегда доступен сверху.', 5000);
+    FP.partyDrink(S.party.drink);$('partySip').style.display=S.party.drink?'':'none';
+    toast('Добро пожаловать в Joys', 'Бильярд, PlayStation и напитки — кнопка «Занятия».', 3200);
   } catch (e) {
     modal--; S.party.phase = 'drive'; corpRoute();
     overlay('<h2>Зал не загрузился</h2><p>Проверьте соединение и попробуйте ещё раз.</p><button id="hallRetry" class="big">Вернуться на улицу</button>');
@@ -360,11 +361,71 @@ function partyAllowed(x,z) {
 function partyNearTable() {
   return [[-2,1],[-2,-3.05],[3.45,-2.55]].some(([x,z])=>Math.hypot(PARTY_ROOM.x-x,PARTY_ROOM.z-z)<2.35);
 }
+function partyZone() {
+  if (!PARTY_ROOM) return null;
+  const {x,z}=PARTY_ROOM;
+  if(Math.hypot(x+.52,z-5.06)<.85) return 'exit';
+  if(Math.hypot(x-4.65,z-3.8)<1.65) return 'console';
+  if(Math.hypot(x-1.5,z-3.8)<1.45) return 'drink';
+  if(partyNearTable()) return 'pool';
+  return null;
+}
 function partyAction() {
-  if (!PARTY_ROOM) return;
-  if (Math.hypot(PARTY_ROOM.x+.52,PARTY_ROOM.z-5.06)<.85) return leavePartyRoom();
-  if (partyNearTable()) return poolGame();
-  log('Подойдите к одному из трёх столов');
+  const zone=partyZone();
+  if(zone==='exit')return leavePartyRoom();
+  if(zone==='console')return consoleGame();
+  if(zone==='drink')return partyDrinks();
+  if(zone==='pool')return poolGame();
+  partyActivities();
+}
+function partyActivities() {
+  if(!PARTY_ROOM||modal||dlgState.on)return;
+  modal++;
+  overlay(`<h2>Joys · чем займёмся?</h2><p>Выберите место в зале. Можно свободно менять занятия.</p><div class="mgrid"><button class="mbtn" data-party="pool"><b>🎱</b>Бильярд<br><small>3 удара · только вручную</small></button><button class="mbtn" data-party="console"><b>🎮</b>PlayStation<br><small>Матч у большого экрана</small></button><button class="mbtn" data-party="drink"><b>🥤</b>Отдохнуть у столика</button><button class="mbtn" data-party="team"><b>🥂</b>Присоединиться к команде</button></div><button id="partyBack">Просто погулять по залу</button>`);
+  $('partyBack').onpointerdown=()=>{closeOverlay();modal--;};
+  document.querySelectorAll('[data-party]').forEach(b=>b.onpointerdown=()=>{
+    closeOverlay();modal--;const action=b.dataset.party;
+    if(action==='team')return corpTeam();
+    if(action==='pool'){PARTY_ROOM.x=-.2;PARTY_ROOM.z=1;FP.yaw=Math.PI;FP.pitch=-.2;return poolGame();}
+    if(action==='console'){PARTY_ROOM.x=3.25;PARTY_ROOM.z=3.4;FP.yaw=1.06;FP.pitch=-.08;return consoleGame();}
+    PARTY_ROOM.x=1.5;PARTY_ROOM.z=2.6;FP.yaw=Math.PI/2;FP.pitch=-.2;partyDrinks();
+  });
+}
+function partyDrinks() {
+  if(modal)return;modal++;
+  overlay('<h2>У столика с командой</h2><p>Можно выдохнуть, взять напиток и поговорить о прошедшем годе.</p><div class="mgrid"><button class="mbtn" data-drink="Сок">🥤 Сок</button><button class="mbtn" data-drink="Вода">💧 Вода</button><button class="mbtn" data-drink="Кофе">☕ Кофе</button></div><button id="drinkBack">Вернуться в зал</button>');
+  $('drinkBack').onpointerdown=()=>{closeOverlay();modal--;};
+  document.querySelectorAll('[data-drink]').forEach(b=>b.onpointerdown=()=>{
+    S.party.drink=b.dataset.drink;closeOverlay();modal--;FP.partyDrink(S.party.drink);$('partySip').style.display='';
+    toast(S.party.drink+' · за команду!', 'Вы у столика. Можно осмотреться или выбрать другое занятие.',3200);
+  });
+}
+function consoleGame() {
+  if(modal)return;modal++;
+  overlay(`<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">PlayStation · матч</h2><button id="consoleClose">В зал ✕</button></div><p id="consoleInfo">Двигайте ракетку пальцем по экрану или кнопками ◀ ▶. Матч до трёх очков.</p><canvas id="partyArcade" width="800" height="380" style="display:block;width:100%;max-height:47dvh;object-fit:contain;background:#111934;border-radius:12px;touch-action:none"></canvas><div style="display:flex;justify-content:space-between;margin-top:8px"><button id="psLeft" style="min-width:100px;min-height:48px">◀</button><button id="psStart" class="big" style="margin:0">Начать матч</button><button id="psRight" style="min-width:100px;min-height:48px">▶</button></div>`);
+  const c=$('partyArcade'),g=c.getContext('2d');let alive=true,started=false,waiting=false,x=400,ai=400,bx=400,by=190,vx=130,vy=180,you=0,them=0,left=false,right=false,last=performance.now();
+  const close=()=>{alive=false;closeOverlay();modal--;};$('consoleClose').onpointerdown=e=>{e.preventDefault();close();};
+  const serve=()=>{started=true;waiting=false;bx=400;by=190;vx=130*(Math.random()<.5?-1:1);vy=180;$('psStart').disabled=true;};
+  $('psStart').onpointerdown=e=>{e.preventDefault();if(!started||waiting)serve();};
+  for(const [id,set] of [['psLeft',v=>left=v],['psRight',v=>right=v]]){const el=$(id);el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);set(true);};el.onpointerup=el.onpointercancel=el.onlostpointercapture=()=>set(false);}
+  const move=e=>{const r=c.getBoundingClientRect();x=clamp((e.clientX-r.left)/r.width*800,58,742);};c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);move(e);};c.onpointermove=e=>{if(e.buttons)move(e);};
+  function point(player){if(player)you++;else them++;S.party.console={you,colleague:them};waiting=true;started=false;
+    if(you===3||them===3){alive=false;overlay(`<h2>🎮 ${you===3?'Победа!':'Хороший матч!'}</h2><p>Вы ${you} : ${them} коллега</p><button id="psDone" class="big">Вернуться в зал</button>`);$('psDone').onpointerdown=()=>{closeOverlay();modal--;};return;}
+    $('consoleInfo').textContent=`Вы ${you} : ${them} коллега · следующая подача по кнопке.`;$('psStart').textContent='Подать мяч';$('psStart').disabled=false;
+  }
+  function frame(t){if(!alive)return;const dt=Math.min(.04,(t-last)/1000);last=t;
+    x=clamp(x+((right||keys.arrowright?1:0)-(left||keys.arrowleft?1:0))*450*dt,58,742);
+    ai+=clamp(bx-ai,-190*dt,190*dt);
+    if(started&&!waiting){bx+=vx*dt;by+=vy*dt;if(bx<10||bx>790){bx=clamp(bx,10,790);vx=-vx;}
+      if(vy>0&&by>=330&&by<=347&&Math.abs(bx-x)<65){by=330;vy=-Math.abs(vy)*1.04;vx=(bx-x)*4;}
+      if(vy<0&&by<=50&&by>=33&&Math.abs(bx-ai)<65){by=50;vy=Math.abs(vy)*1.04;}
+      if(by>390)point(false);else if(by< -10)point(true);
+    }
+    g.fillStyle='#111934';g.fillRect(0,0,800,380);g.strokeStyle='#42527d';g.setLineDash([8,8]);g.beginPath();g.moveTo(0,190);g.lineTo(800,190);g.stroke();g.setLineDash([]);
+    g.font='700 32px Montserrat';g.fillStyle='#ffffff75';g.fillText(`${you} : ${them}`,360,205);
+    g.fillStyle='#658dff';g.fillRect(ai-55,35,110,12);g.fillStyle='#f3f5ff';g.fillRect(x-55,333,110,12);g.beginPath();g.arc(bx,by,9,0,Math.PI*2);g.fill();
+    if(alive)requestAnimationFrame(frame);
+  }requestAnimationFrame(frame);
 }
 function updPartyRoom(dt) {
   const r=PARTY_ROOM;
@@ -374,14 +435,15 @@ function updPartyRoom(dt) {
   const [dx,dz]=FP.foot(mx,my), speed=1.85;
   if(partyAllowed(r.x+dx*dt*speed,r.z))r.x+=dx*dt*speed;
   if(partyAllowed(r.x,r.z+dz*dt*speed))r.z+=dz*dt*speed;
-  hint(Math.hypot(r.x+.52,r.z-5.06)<.85?'<kbd>E</kbd> Выйти на улицу':partyNearTable()?'<kbd>E</kbd> Сыграть с коллегой':'Подойдите к бильярдному столу');
+  const zone=partyZone();hint('<kbd>E</kbd> '+({exit:'Выйти на улицу',pool:'Играть в бильярд',console:'Играть в PlayStation',drink:'Напиток у столика'}[zone]||'Выбрать занятие'));
   if(pressed.e)partyAction();
 }
 const partyHud=document.createElement('div');partyHud.id='partyHud';
-partyHud.innerHTML='<div><b>JOYS · КОРПОРАТИВ</b><small>Левый палец — идти · правый — осмотреться</small></div><button id="partyExit">На улицу ↗</button>';
-document.body.appendChild(partyHud);$('partyExit').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();leavePartyRoom();});
+partyHud.innerHTML='<div><b>JOYS · КОРПОРАТИВ</b><small>Левый палец — идти · правый — осмотреться</small></div><div style="display:flex;gap:8px"><button id="partySip" style="display:none">🥤 Глоток</button><button id="partyChoose">🎮 Занятия</button><button id="partyExit">На улицу ↗</button></div>';
+document.body.appendChild(partyHud);$('partySip').onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(!modal&&!dlgState.on)FP.partySip();};$('partyChoose').onpointerdown=e=>{e.preventDefault();e.stopPropagation();partyActivities();};$('partyExit').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();leavePartyRoom();});
 const partyCss=document.createElement('style');partyCss.textContent=`
 #partyHud{display:none;position:fixed;top:max(12px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));z-index:12;align-items:center;justify-content:space-between;pointer-events:none;color:white;text-shadow:0 2px 5px #000;font:600 13px Montserrat,sans-serif}
-#partyHud small{display:block;font-size:10px;margin-top:5px}#partyExit{pointer-events:auto;padding:13px 18px;border:1px solid #ffffff50;border-radius:12px;color:white;background:#171a32e6;font:600 13px Montserrat,sans-serif}
+#partyHud small{display:block;font-size:10px;margin-top:5px}#partySip,#partyChoose,#partyExit{pointer-events:auto;padding:13px 18px;border:1px solid #ffffff50;border-radius:12px;color:white;background:#171a32e6;font:600 13px Montserrat,sans-serif}
 .inparty #partyHud{display:flex}.inparty #stats,.inparty #mission,.inparty #mini,.inparty #street,.inparty #tF,.inparty #tP,.inparty #tCab,.inparty #tG,.inparty #tV{display:none!important}.inparty.busy #partyHud{display:none}
+@media(max-width:640px){#partyHud small{display:none}#partyHud{font-size:10px;gap:6px}#partySip,#partyChoose,#partyExit{font-size:10px;padding:11px 8px}}
 `;document.head.appendChild(partyCss);
