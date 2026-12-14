@@ -16,19 +16,43 @@ const DEMO_DEAL = {
   pets: 'нельзя', occupants: 2,
   utilities: 'арендатор оплачивает коммунальные по счётчикам; собственник показывает, как и где платить',
 };
+const DEMO_CONFIG = { referenceStatus: 'draft', corporate: { venue: 'Joys', location: 'joys', lon: 44.783016, lat: 41.708503, description: 'Корпоратив 15 декабря в 18:00' } };
+async function loadDemoConfig() {
+  try {
+    const r = await fetch('demo/scenario.json'); if (!r.ok) throw new Error('scenario');
+    const c = await r.json(), d = c.deal || {}, next = { ...DEMO_DEAL };
+    for (const k of Object.keys(DEMO_DEAL)) {
+      if (typeof d[k] === typeof DEMO_DEAL[k] && (typeof d[k] !== 'number' || Number.isFinite(d[k]) && d[k] >= 0)) next[k] = d[k];
+    }
+    if (next.rent <= 0 || next.months < 1 || next.months > 120 || next.payDay < 1 || next.payDay > 31 || next.ownerComm > 1) throw new Error('terms');
+    Object.assign(DEMO_DEAL, next);
+    DEMO_CONFIG.referenceStatus = c.referenceStatus || 'draft';
+    if (c.corporate && ['chiti','stamba','joys'].includes(c.corporate.location)) DEMO_CONFIG.corporate = c.corporate;
+  } catch (e) { console.warn('Демо использует встроенные условия сценария'); }
+}
+function demoReset() {
+  delete S.demo; delete S.party; modal = 0; dlgState.on = false; $('dlg').classList.remove('on'); closeOverlay();
+  closePhone(); S.ring = null; INT = null; rival = null; npcs.length = 0;
+  for (const k in keys) keys[k] = false;
+  Object.assign(touch, { x: 0, y: 0, gas: 0, brk: 0, run: false, on: false });
+  routePath = null; routeFor = ''; renderCheck.k = null;
+}
+
 
 function demoStart(name) {
-  newState(name);
+  newState(name); demoReset();
   S.leads = []; S.nextLead = 1e12;
   S.demo = { step: 1, err: [], good: 0, t0: Date.now() };
-  const L = LB(DEMO_ID), lead = addLead(L, 'novice');
+  const L = LB(DEMO_ID); if (!L) { toast('Объект демо не загружен', 'Обновите страницу'); return; }
+  const lead = addLead(L, 'novice');
+  lead.price = DEMO_DEAL.rent;
   Object.assign(lead.owner, { name: DEMO_DEAL.owner, fem: true });
   Object.assign(lead, { fixed: true, trust: 70, st: 'agreed', appt: now() + 45, src: 'SS.ge' });
-  spawnWorld();
+  spawnWorld(); routeToTask();
   modal++;
   overlay(`<h2>Миссия: первая сделка</h2>
   <p>Собственник <b>${esc(DEMO_DEAL.owner)}</b> согласилась работать с нами. Объект уже в CRM за вами:<br>
-  <b>Ваке, ${esc(L.addr)}</b> · ${beds(L)} · ${L.area} м² · ${money(L.price)}/мес.</p>
+  <b>Ваке, ${esc(L.addr)}</b> · ${beds(L)} · ${L.area} м² · ${money(lead.price)}/мес.</p>
   <div class="dsteps"><div><b>1</b> Доехать к ${fmtT(lead.appt)} и снять квартиру: все комнаты, минимум 9 фото</div>
   <div><b>2</b> Оператор пришлёт клиента — созвониться и договориться о показе</div>
   <div><b>3</b> Приехать вовремя и показать квартиру вместе с собственником</div>
@@ -48,10 +72,11 @@ function demoMission() {
 }
 /* after the shoot: the operator checks the photos and posts the flat */
 function demoAfterShoot(lead) {
+  if (S.demo.step !== 1 || lead.shots.length < 9) return;
   const L = LB(lead.id), q = lead.shots.length ? Math.round(lead.shots.reduce((a, s) => a + (s.q || 0), 0) / lead.shots.length) : 0;
-  lead.q = q; lead.st = 'published'; lead.clientT = null; S.demo.step = 2; S.demo.shotQ = q; S.demo.opT = now() + 8;
+  lead.q = q; lead.st = 'published'; lead.clientT = null; S.demo.step = 2; S.demo.shotQ = q; S.demo.opT = now() + 2;
   if (lead.shots.length < 9) S.demo.err.push(`Съёмка: ${lead.shots.length} фото вместо минимум 9`);
-  S.posts.unshift({ id: lead.id, h: headline(L, lead.price), t: now() }); S.stats.posts++;
+  S.posts.unshift({ id: lead.id, h: headline(L, lead.price), t: now() }); S.stats.posts++; S.dayStats.posts++;
   modal++;
   overlay(`<h2>Шаг 1 выполнен ✓</h2><p>${lead.shots.length} фото, среднее качество <b>${q}/100</b>. Оператор проверил съёмку и опубликовал объект в канал @rent_tbilisi_ge.</p>
   <p class="mut">Ждите: оператор пришлёт клиента.</p><button class="big" id="go">Дальше</button>`);
@@ -63,7 +88,7 @@ function demoTick(T) {
   if (lead.st === 'showing' && !lead.lateNoted && T > lead.show + 15) { lead.lateNoted = 1; S.demo.err.push('Опоздание на показ: клиент и собственник ждали у подъезда'); log(`${DEMO_DEAL.client} и ${DEMO_DEAL.owner} ждут у подъезда — вы опаздываете`); }
 }
 async function demoOperator(lead) {
-  const L = LB(lead.id), D = DEMO_DEAL; haptic('warning');
+  const L = LB(lead.id), D = DEMO_DEAL; closePhone(); haptic('warning');
   dlgOpen('Оператор Мари', 'Homes in Georgia · рабочий чат', '#032D6A', 'М', null);
   await wait(250);
   say('Мари', `Новая заявка по ${L.addr} (${lead.id}). Клиент — ${D.client} ${D.clientFrom}, ${D.people} человека, на ${D.months} месяцев, заселение с ${D.from}. Нашла объект в нашем канале.`);
@@ -101,7 +126,8 @@ async function demoTime(lead, trust) {
 /* the deal: company signing standard (2.4.7) */
 async function demoSign(lead) {
   const L = LB(lead.id), D = DEMO_DEAL, C = lead.client, O = D.owner, comm = D.rent * D.ownerComm, today = D.rent + D.deposit;
-  S.demo.step = 4;
+  if (lead.st === 'won' || S.demo.signing) return;
+  S.demo.signing = true; S.demo.step = 4;
   dlgOpen('Подписание договора аренды', `${L.addr} · ${C.name} и ${O}`, '#2e9e5b', '✍', null);
   sys('Все на месте: клиент, собственник и вы. Договор распечатан.');
   say(O, 'Давайте быстрее, я спешу. Может, просто подпишем?');
@@ -146,7 +172,7 @@ async function demoSign(lead) {
     { t: 'Внесу в CRM в конце месяца', g: 0, why: 'Сделку вносят в CRM сразу — запись должна быть корректной и видимой' }]));
   say(S.name, c.t, 'me'); await wait(250); dlgClose();
   await demoDealForm(lead);
-  closeDeal(lead);
+  S.demo.signed = true; S.demo.signing = false; closeDeal(lead);
 }
 function demoSignature(client, owner) {
   return new Promise(res => {
@@ -161,7 +187,7 @@ function demoSignature(client, owner) {
     cv.onpointermove = e => { if (!on) return; const [x, y] = at(e); g.lineTo(x, y); g.stroke(); ink += Math.hypot(x - lx, y - ly); lx = x; ly = y; };
     cv.onpointerup = cv.onpointercancel = () => { on = false; };
     $('clr').onclick = () => { g.clearRect(0, 0, cv.width, cv.height); ink = 0; };
-    $('go').onclick = () => { if (ink < 60) { toast('Подпись', 'Сначала распишитесь'); return; } haptic('success'); closeOverlay(); modal--; res(); };
+    $('go').onclick = () => { if (ink < 60) { toast('Подпись', 'Сначала распишитесь'); return; } $('go').disabled = true; haptic('success'); closeOverlay(); modal--; res(); };
   });
 }
 function demoDealForm(lead) {
@@ -174,7 +200,7 @@ function demoDealForm(lead) {
     <h4>Процесс</h4>${row('Аренда с', D.from)}${row('Срок', D.months + ' месяцев')}${row('Повторная сдача', 'нет')}
     <h4>Деньги по сделке</h4>${row('Аренда', money(D.rent) + '/мес')}${row('Депозит', money(D.deposit))}${row('Клиент платит при подписании', money(D.rent + D.deposit))}${row('Комиссия собственника', `${money(comm)} (50% месяца)`)}${row('Комиссия клиента', '0% — клиент из канала')}</div>
     <div class="gfoot"><button class="big" id="go">Отправить оператору на подтверждение</button></div>`);
-    $('go').onclick = () => { closeOverlay(); modal--; toast('CRM', 'Сделка отправлена оператору на подтверждение'); res(); };
+    $('go').onclick = () => { $('go').disabled = true; closeOverlay(); modal--; toast('CRM', 'Сделка отправлена оператору на подтверждение'); res(); };
   });
 }
 function demoFinish() {
@@ -185,6 +211,115 @@ function demoFinish() {
   <p style="font:900 44px Montserrat;color:${score >= 70 ? '#2e9e5b' : '#E3172D'};margin:2px 0" class="num">${score}/100</p>
   <p><b>${grade}</b> · ${esc(S.name)} · ${min} мин · съёмка ${d.shotQ || 0}/100</p>
   ${n ? `<p><b>Что исправить:</b></p><div class="derr">${d.err.map(e => `<div>• ${esc(e)}</div>`).join('')}</div>` : '<p>Ни одной ошибки — всё по стандартам компании.</p>'}
-  <div class="gfoot"><button class="big" id="go">Сыграть ещё раз</button></div>`);
-  $('go').onclick = () => location.reload();
+  <div class="gfoot"><button class="big" id="party">🎉 На корпоратив</button><button class="big" id="go" style="background:#4A5A75">Сыграть ещё раз</button></div>`);
+  const name = S.name;
+  $('party').onclick = () => { closeOverlay(); modal--; corpStart(name); };
+  $('go').onclick = () => { closeOverlay(); modal--; demoStart(name); };
+}
+
+/* Mission 2: Joys, 15 December 18:00; a playable team evening. */
+window.corpStart = function corpStart(name) {
+  newState(name); demoReset(); S.leads = []; S.nextLead = 1e12;
+  const meta = W_.meta, lon = Number(DEMO_CONFIG.corporate.lon) || 44.783016, lat = Number(DEMO_CONFIG.corporate.lat) || 41.708503;
+  const x = (lon - meta.origin[1]) * meta.kx, y = -(lat - meta.origin[0]) * meta.ky;
+  const e = entrance(x, y);
+  S.party = { phase: 'drive', date: '15 декабря', due: 18 * 60, ex: e[0], ey: e[1], venue: 'Joys', late: false, quiz: 0 };
+  S.day = 2; S.t = 17 * 60 + 30; spawnWorld(); corpRoute();
+  modal++;
+  overlay(`<h2>Миссия 2 · Корпоратив</h2><p><b>15 декабря · 18:00 · Joys</b><br>8/3 Giorgi Kuchishvili Street, Тбилиси.</p><p>Рабочий день окончен. Доберитесь до Joys к шести вечера, встретьтесь с командой и сыграйте в бильярд.</p><p class="mut">Игровой интерьер и задания придуманы для демоверсии.</p><button class="big" id="go">Построить маршрут</button>`);
+  $('go').onclick = () => { closeOverlay(); modal--; corpRoute(); };
+};
+function corpRoute() {
+  const p = S.party; S.target = { x: p.ex, y: p.ey, label: 'Joys · 15 декабря, 18:00' }; routeFor = '';
+}
+function corpTick() {
+  if (!S.party || S.party.phase !== 'drive') return;
+  const p = S.party; p.late = S.t > p.due + 5;
+  if (hyp(PL.x - p.ex, PL.y - p.ey) < 90) {
+    ensureNPC('party-host', p.ex + 1.2, p.ey + .4, { shirt: '#7c398e', hair: '#34251a' }, 'Команда Homes in Georgia');
+  }
+}
+async function corpEnter() {
+  const p = S.party; if (!p || p.phase !== 'drive' || modal) return;
+  if (PL.car) return log('Припаркуйтесь и выйдите из машины');
+  if (p.arrivedAt == null) p.arrivedAt = S.t;
+  if (S.t < p.due) {
+    dlgOpen('Joys · корпоратив', '15 декабря · встреча в 18:00', '#753e9d', 'J', null);
+    say('Администратор', 'Вы приехали заранее. Команда собирается к шести.');
+    const c = await choose([{ t: 'Подождать до 18:00', wait: true }, { t: 'Вернуться на улицу' }]); dlgClose();
+    if (!c.wait) return; S.t = p.due;
+  }
+  p.late = p.arrivedAt > p.due + 5; p.phase = 'inside'; S.target = null;
+  dlgOpen('Joys · команда собралась', '15 декабря · 18:00', '#753e9d', 'J', null);
+  say('Коллега', p.late ? 'Наконец-то! Мы уже разложили шары. Присоединяйся.' : 'Вовремя! Сегодня отдыхаем. Стол уже готов.');
+  await choose([{ t: 'Сыграть в бильярд' }]); dlgClose(); poolGame();
+}
+function poolGame() {
+  modal++;
+  overlay(`<h2 style="margin:0;font-size:22px">Joys · бильярд с коллегой</h2><p id="poolInfo" style="margin:5px 0;font-size:13px">Твой ход: укажи направление на столе. У каждого 3 удара.</p><canvas id="pool" width="900" height="430" aria-label="Бильярдный стол: коснитесь стола, чтобы прицелиться" style="display:block;width:100%;max-height:51dvh;object-fit:contain;border-radius:14px;touch-action:none"></canvas><div style="display:flex;align-items:center;gap:14px;margin-top:8px"><label style="font-size:12px;flex:1">Сила <input id="poolPower" type="range" min="15" max="100" value="58" style="width:65%;vertical-align:middle;touch-action:auto"></label><button class="big" id="poolShot" style="margin:0">Удар</button></div>`);
+  const cv = $('pool'), g = cv.getContext('2d'), B = { x: 50, y: 58, w: 800, h: 324 }, R = 10;
+  const pockets = [[50,58],[450,58],[850,58],[50,382],[450,382],[850,382]];
+  let balls = [{x:240,y:225,vx:0,vy:0,c:'#fff9e9',cue:true},{x:610,y:180,vx:0,vy:0,c:'#e64748'},{x:640,y:230,vx:0,vy:0,c:'#e9b742'},{x:600,y:290,vx:0,vy:0,c:'#509ee9'}];
+  let a = -.12, moving = false, turn = 0, side = 0, scores = [0,0], last = performance.now(), alive = true;
+  const info = $('poolInfo'), shot = $('poolShot');
+  const point = e => { const r=cv.getBoundingClientRect(), scale=Math.min(r.width/900,r.height/430), ox=(r.width-900*scale)/2, oy=(r.height-430*scale)/2; return {x:(e.clientX-r.left-ox)/scale,y:(e.clientY-r.top-oy)/scale}; };
+  const aim = e => { if (moving || side) return; const p=point(e), c=balls.find(b=>b.cue); a=Math.atan2(p.y-c.y,p.x-c.x); };
+  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);aim(e);};cv.onpointermove=e=>{if(e.buttons)aim(e);};
+  function launch(angle,power) { const c=balls.find(b=>b.cue); c.vx=Math.cos(angle)*power; c.vy=Math.sin(angle)*power;moving=true;shot.disabled=true; }
+  shot.onclick=()=>{if(!moving&&!side) launch(a,Number($('poolPower').value)*5);};
+  function settle() {
+    moving=false; turn++;
+    if(turn>=6 || balls.filter(b=>!b.cue).every(b=>b.sunk)) { finish(); return; }
+    side=1-side;
+    if(side) {
+      info.textContent=`Коллега целится… · вы ${scores[0]} : ${scores[1]} коллега`;
+      setTimeout(()=>{if(!alive)return;const c=balls.find(b=>b.cue),t=balls.find(b=>!b.cue&&!b.sunk);launch(Math.atan2(t.y-c.y,t.x-c.x)+.06,330);},650);
+    } else { shot.disabled=false; info.textContent=`Твой ход ${Math.floor(turn/2)+1}/3 · вы ${scores[0]} : ${scores[1]} коллега`; }
+  }
+  function finish() {
+    alive=false; S.party.pool={you:scores[0],colleague:scores[1]}; closeOverlay(); modal--;
+    dlgOpen('Партия сыграна', `Joys · ${scores[0]} : ${scores[1]}`, '#753e9d','🎱',null);
+    say('Коллега', scores[0]>scores[1] ? 'Хорошая партия! Реванш в следующий раз.' : scores[0]<scores[1] ? 'Сегодня мой стол. Зато первая сделка за тобой!' : 'Ничья. Отличная командная игра.');
+    choose([{t:'Присоединиться к команде'}]).then(()=>{dlgClose();corpTeam();});
+  }
+  function draw(t) {
+    if(!alive)return; const dt=Math.min(.025,(t-last)/1000);last=t;
+    // warm club room, timber frame, green baize and six real pockets
+    const bg=g.createLinearGradient(0,0,900,430);bg.addColorStop(0,'#24172f');bg.addColorStop(1,'#111726');g.fillStyle=bg;g.fillRect(0,0,900,430);
+    g.fillStyle='#e8b563';g.font='900 18px Montserrat';g.fillText('JOYS  /  HOMES IN GEORGIA',50,30);g.font='700 16px Montserrat';g.fillText(`${scores[0]} : ${scores[1]}`,786,30);
+    g.shadowColor='rgba(0,0,0,.65)';g.shadowBlur=20;g.fillStyle='#70452e';g.fillRect(27,37,846,366);g.shadowBlur=0;g.fillStyle='#134e42';g.fillRect(41,49,818,342);
+    const felt=g.createLinearGradient(0,58,0,382);felt.addColorStop(0,'#287969');felt.addColorStop(1,'#165d50');g.fillStyle=felt;g.fillRect(B.x,B.y,B.w,B.h);
+    g.strokeStyle='rgba(255,255,255,.09)';g.lineWidth=1;g.beginPath();g.arc(250,220,70,0,Math.PI*2);g.stroke();
+    for(const [x,y]of pockets){g.fillStyle='#090c10';g.beginPath();g.arc(x,y,19,0,Math.PI*2);g.fill();}
+    let speed=0;
+    if(moving) for(let step=0;step<3;step++) {
+      for(const b of balls.filter(b=>!b.sunk)) {
+        b.x+=b.vx*dt/3;b.y+=b.vy*dt/3;b.vx*=Math.exp(-1.1*dt/3);b.vy*=Math.exp(-1.1*dt/3);
+        if(pockets.some(([x,y])=>Math.hypot(b.x-x,b.y-y)<18)) { if(b.cue){b.x=240;b.y=220;b.vx=b.vy=0;}else{b.sunk=true;scores[side]++;}continue; }
+        if(b.x<B.x+R||b.x>B.x+B.w-R){b.x=clamp(b.x,B.x+R,B.x+B.w-R);b.vx*=-.87;}
+        if(b.y<B.y+R||b.y>B.y+B.h-R){b.y=clamp(b.y,B.y+R,B.y+B.h-R);b.vy*=-.87;}
+      }
+      const active=balls.filter(b=>!b.sunk);for(let i=0;i<active.length;i++)for(let j=i+1;j<active.length;j++){
+        const b=active[i],c=active[j],dx=c.x-b.x,dy=c.y-b.y,d=Math.hypot(dx,dy);if(d>0&&d<2*R){const nx=dx/d,ny=dy/d,v=(b.vx-c.vx)*nx+(b.vy-c.vy)*ny;if(v>0){b.vx-=v*nx;b.vy-=v*ny;c.vx+=v*nx;c.vy+=v*ny;}const m=(2*R-d)/2;b.x-=nx*m;b.y-=ny*m;c.x+=nx*m;c.y+=ny*m;}
+      }
+    }
+    for(const b of balls.filter(b=>!b.sunk)) {
+      speed+=Math.hypot(b.vx,b.vy);g.shadowColor='#0008';g.shadowBlur=5;g.shadowOffsetY=3;
+      const grad=g.createRadialGradient(b.x-3,b.y-4,1,b.x,b.y,R);grad.addColorStop(0,'#fff');grad.addColorStop(.25,b.c);grad.addColorStop(1,b.cue?'#a5a49b':'#242631');g.fillStyle=grad;g.beginPath();g.arc(b.x,b.y,R,0,Math.PI*2);g.fill();g.shadowBlur=0;g.shadowOffsetY=0;
+    }
+    if(!moving&&!side){const c=balls.find(b=>b.cue);g.setLineDash([5,6]);g.strokeStyle='#fffd';g.beginPath();g.moveTo(c.x,c.y);g.lineTo(c.x+Math.cos(a)*150,c.y+Math.sin(a)*150);g.stroke();g.setLineDash([]);g.strokeStyle='#cba575';g.lineWidth=5;g.beginPath();g.moveTo(c.x-Math.cos(a)*24,c.y-Math.sin(a)*24);g.lineTo(c.x-Math.cos(a)*130,c.y-Math.sin(a)*130);g.stroke();}
+    if(moving&&speed<7){for(const b of balls)b.vx=b.vy=0;settle();}
+    if(alive)requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+}
+async function corpTeam() {
+  dlgOpen('Команда Homes in Georgia', 'Joys · корпоратив', '#753e9d','H',null);
+  say('Ведущий','Последний вопрос вечера: что делает агента сильнее?');
+  const c=await choose([{t:'Доверие команды, точные договорённости и ответственность после сделки.',g:1},{t:'Только количество закрытых сделок.',g:0},{t:'Обещать клиенту всё, что он хочет услышать.',g:0}]);
+  S.party.quiz=c.g?1:0;say('Ведущий',c.g?'За команду, которой можно доверять!':'Результат важен. Но доверие и ответственность делают его устойчивым.');
+  await choose([{t:'Завершить вечер с командой'}]);dlgClose();
+  S.party.phase='done'; const p=S.party;
+  modal++;overlay(`<h2>🎉 Корпоратив в Joys</h2><p><b>15 декабря · команда собралась</b></p><p>${p.late?'Приехали с опозданием — в следующий раз выезжаем раньше.':'Приехали вовремя к 18:00 ✓'}</p><p>Бильярд: вы ${p.pool.you} : ${p.pool.colleague} коллега</p><p>Спасибо за работу. До встречи в новом году!</p><button class="big" id="go">В меню миссий</button>`);
+  $('go').onclick=()=>{closeOverlay();modal--;startScreen();};
 }

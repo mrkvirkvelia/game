@@ -84,6 +84,7 @@ async function boot() {
     for (const l of LST) { const e = entrance(l.x, l.y); l.ex = e[0]; l.ey = e[1]; const r = nearestRoad(l.ex, l.ey, 80); l.street = r ? (r.r.ru || r.r.en) : ''; l.streetEn = r ? (r.r.en || '') : ''; }
     for (const m of METRO) { const e = entrance(m.x, m.y); m.ex = e[0]; m.ey = e[1]; }
     initPlaces();
+    await loadDemoConfig();
     $('load').style.display = 'none';
     resize(); startScreen();
     requestAnimationFrame(loop);
@@ -95,15 +96,15 @@ function startScreen() {
   let saved = null; try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { }
   modal++;
   overlay(`<div class="wm" style="text-align:left;padding:0">HOMES<span>IN <svg viewBox="0 0 10 10"><path fill="#E3172D" d="M4 0h2v4h4v2H6v4H4V6H0V4h4z"/></svg> GEORGIA</span></div>
-  <h1>Агент Тбилиси</h1>
+  <h1>Агент Тбилиси · демо</h1>
   ${installHTML()}
-  <p>Ты — новый агент Homes in Georgia. Город настоящий: улицы, дома и мосты Тбилиси из OpenStreetMap, квартиры — реальные объекты с hge.ge. Обзванивай собственников, снимай квартиры по нашим стандартам, публикуй в канал и закрывай сделки. Утро начинается в кафе Chiti на Такаишвили.</p>
+  <p>Один рабочий день: снять квартиру, встретить клиента и подписать первую сделку. Потом — корпоратив в Joys, <b>15 декабря к 18:00</b>.</p>
   <p><input class="t" id="nm" maxlength="24" placeholder="Имя агента" value="${esc(saved ? saved.name : (TG && TG.initDataUnsafe && TG.initDataUnsafe.user ? TG.initDataUnsafe.user.first_name || '' : ''))}"></p>
-  ${ctrlHelp()}
+  <details><summary style="cursor:pointer;min-height:36px;font-weight:700">Как играть</summary>${ctrlHelp()}</details>
   <p class="mut">Собственники, клиенты и телефоны в игре вымышлены. Адреса, цены, площади и фото — публичные объявления hge.ge. Правила — стандарты Homes in Georgia из MOLECULA.</p>
-  <div class="mpick"><button class="big" id="demo"><b>▶ Миссия 1 · Первая сделка</b><small>съёмка → клиент → показ → договор</small></button>
-  <button class="big" id="corp" style="background:#7a3fb0"${window.corpStart ? '' : ' disabled'}><b>🎉 Миссия 2 · Корпоратив</b><small>${window.corpStart ? 'вечеринка команды' : 'скоро'}</small></button></div>
-  <button class="big" id="go" style="background:#4A5A75">Свободная игра</button> ${saved ? `<button class="big" id="cont" style="background:#032D6A">Продолжить: день ${saved.day}, ${money(saved.money)}</button>` : ''}`);
+  <div class="mpick"><button class="big" id="demo"><b>▶ Миссия 1 · Первая сделка</b><small>доехать → 9 фото → оператор → показ → подпись</small></button>
+  <button class="big" id="corp" style="background:#7a3fb0"${window.corpStart ? '' : ' disabled'}><b>🎉 Миссия 2 · Корпоратив</b><small>${window.corpStart ? 'Joys · к 18:00 · встреча и бильярд' : 'скоро'}</small></button></div>
+  <details><summary style="cursor:pointer;min-height:36px">Другие режимы</summary><button class="big" id="go" style="background:#4A5A75">Свободная игра</button> ${saved ? `<button class="big" id="cont" style="background:#032D6A">Продолжить: день ${saved.day}, ${money(saved.money)}</button>` : ''}</details>`);
   const nm = () => $('nm').value.trim() || 'Агент';
   const go = () => { audioInit(); newState(nm()); S.demo = null; spawnWorld(); closeOverlay(); modal--; tutorial(); };
   $('demo').onclick = () => { audioInit(); const n = nm(); closeOverlay(); modal--; demoStart(n); };
@@ -112,7 +113,7 @@ function startScreen() {
   if (saved) $('cont').onclick = () => { audioInit(); loadState(saved); closeOverlay(); modal--; toast(`День ${S.day}`, fmtT(S.t)); };
 }
 function saveGame(silent) {
-  if (S.demo) return;
+  if (S.demo || S.party) return;
   try {
     const p = PL.car || PL;
     const data = JSON.parse(JSON.stringify(S)); data.pos = [p.x, p.y];
@@ -210,7 +211,7 @@ const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform 
 /* ---------- Telegram Mini App: the game opens inside Telegram from a bot, full screen, no browser tabs ---------- */
 const TG = window.Telegram && Telegram.WebApp && Telegram.WebApp.initData ? Telegram.WebApp : null;
 const APP = !!TG || navigator.standalone || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
-function haptic(kind) { try { if (TG && TG.HapticFeedback) TG.HapticFeedback.impactOccurred(kind || 'light'); else if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(8); } catch (er) { } }
+function haptic(kind) { try { if (TG && TG.HapticFeedback) { if (['success', 'warning', 'error'].includes(kind)) TG.HapticFeedback.notificationOccurred(kind); else TG.HapticFeedback.impactOccurred(kind || 'light'); } else if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(8); } catch (er) { } }
 if (TG) {
   document.body.classList.add('tg');
   try {
@@ -262,7 +263,7 @@ async function pauseMenu() {
   ${canFS ? '<button class="mbtn" data-m="fs"><b>⛶</b>Полный экран</button>' : ''}
   ${!APP && (IOS || installEv) ? '<button class="mbtn" data-m="inst"><b>📲</b>Установить как приложение</button>' : ''}
   <button class="mbtn" data-m="help"><b>❔</b>Управление</button>
-  <button class="mbtn" data-m="save"><b>💾</b>Сохранить игру</button></div>`);
+  ${!S.demo && !S.party ? '<button class="mbtn" data-m="save"><b>💾</b>Сохранить игру</button>' : '<button class="mbtn" data-m="restart"><b>↺</b>В меню миссий</button>'}</div>`);
   const m = await new Promise(res => $('ovbox').querySelectorAll('.mbtn').forEach(b => b.onclick = () => res(b.dataset.m)));
   closeOverlay(); modal--;
   if (m === 'route') routeToTask();
@@ -273,6 +274,7 @@ async function pauseMenu() {
   else if (m === 'inst') { if (installEv) { installEv.prompt(); installEv = null; } else { modal++; overlay(installHTML() + '<button class="big" id="ok">Понятно</button>'); $('ok').onclick = () => { closeOverlay(); modal--; }; } }
   else if (m === 'help') { modal++; overlay(`<h2>Управление</h2>${ctrlHelp()}<button class="big" id="ok">Понятно</button>`); $('ok').onclick = () => { closeOverlay(); modal--; }; }
   else if (m === 'save') { saveGame(); }
+  else if (m === 'restart') location.reload();
 }
 if (IOS && !APP) $('rot').firstElementChild.insertAdjacentHTML('beforeend', `<p style="font:600 14px/1.5 Montserrat;opacity:.9;max-width:320px;margin:18px auto 0">Лучше как приложение, без вкладок Safari:<br>«Поделиться» ${shareIcon.replace('stroke="#0a84ff"', 'stroke="#fff" style="width:18px;height:18px;vertical-align:-3px"')} → «На экран Домой» → запуск с иконки</p>`);
 function touchMode() {
@@ -312,6 +314,7 @@ function updHUD() {
   const mt = missionText(); $('mtext').textContent = document.body.classList.contains('tc') ? mt.replace(/\(Tab\)/g, '(кнопка ☎ CRM)').replace(/\(G\)/g, '(тап по задаче)').replace(/\(E\)/g, '(красная кнопка)').replace(/ \(Пробел\)/g, '') : mt;
 }
 function routeToTask() {
+  if (S.party && S.party.phase === 'drive') { corpRoute(); return; }
   const p = PL.car || PL; const pick = S.leads.filter(l => l.st === 'agreed' || l.st === 'showing').sort((a, b) => (a.st === 'agreed' ? a.appt : a.show) - (b.st === 'agreed' ? b.appt : b.show))[0];
   if (pick) { const L = LB(pick.id); S.target = { x: L.ex, y: L.ey, label: L.street, id: pick.id }; toast('Маршрут', (pick.st === 'agreed' ? 'Съёмка · ' : 'Показ · ') + L.street); }
   else { const c = PLACES.chiti; S.target = { x: c.ex, y: c.ey, label: 'Кафе Chiti' }; toast('Маршрут', 'Кафе Chiti — обзванивать собственников'); }
@@ -322,6 +325,7 @@ function missionText() {
   const live = L.find(l => l.st === 'showing') || L.find(l => l.st === 'agreed') || L.find(l => l.st === 'shot') || L.find(l => l.st === 'registered') || L.find(l => l.st === 'published' && l.client) || L.find(l => l.st === 'new');
   if (INT) return `Съёмка: ${INT.shots.length} фото. Нужны все комнаты, экстерьер и минимум 9 кадров. Выход — у входной двери (E).`;
   if (S.ring) return 'Входящий звонок — откройте телефон (Tab).';
+  if (S.party) return S.party.phase === 'drive' ? `15 декабря · доехать в Joys к 18:00. Сейчас ${fmtT(S.t)} · тап по задаче — маршрут.` : 'Корпоратив · Joys · встреча команды и бильярд';
   if (S.demo) return demoMission();
   if (!live) return 'Ждём новых собственников. Загляните в CRM или выпейте кофе в Chiti.';
   const l = LB(live.id);
@@ -505,6 +509,7 @@ function ensureNPC(key, x, y, look, name) {
 }
 function updAppointments() {
   const T = now();
+  if (S.party) { corpTick(); return; }
   if (S.demo) demoTick(T);
   const need = new Set();
   for (const lead of S.leads) {
@@ -573,7 +578,7 @@ async function answerClient() {
   say(C.name, C.sale ? 'А комиссия для покупателя есть?' : 'Какая комиссия для меня?');
   c = await choose(shuffle(C.sale ? [{ t: 'По объекту нашего канала комиссию платит продавец — мы расскажем все условия до подписания.', g: 1, r: 'Хорошо.' }, { t: '5% от цены, наличными.', g: 0, r: 'Дорого…' }, { t: 'Потом разберёмся.', g: 0, r: 'Не люблю сюрпризы.' }] : [{ t: 'Для клиентов из нашего канала — 0%. Комиссию платит собственник.', g: 1, r: 'Отлично!' }, { t: '50% от месяца.', g: 0, r: 'В канале было написано 0%…' }, { t: '100% месяца, это стандарт.', g: 0, r: 'Тогда нет.' }]));
   say(S.name, c.t, 'me'); fb(c.g, c.r);
-  if (trust < 20) { say(C.name, 'Я, пожалуй, поищу другие варианты.'); lead.client = null; lead.clientT = now() + 50; await choose([{ t: 'Хорошо, удачи' }]); dlgClose(); return; }
+  if (trust < 20 && !S.demo) { say(C.name, 'Я, пожалуй, поищу другие варианты.'); lead.client = null; lead.clientT = now() + 50; await choose([{ t: 'Хорошо, удачи' }]); dlgClose(); return; }
   if (S.demo) return demoTime(lead, trust);
   const sh = Math.ceil((now() + 40 + Math.random() * 40) / 10) * 10;
   say(C.name, `Можно посмотреть сегодня в ${fmtT(sh % 1440)}?`);
@@ -585,7 +590,7 @@ async function answerClient() {
 /* ---------- showing & deal ---------- */
 async function doShowing(lead) {
   const L = LB(lead.id), C = lead.client;
-  if (now() < lead.show - 10) { log(`Показ в ${fmtT(lead.show % 1440)} — подождите клиента`); return; }
+  if (now() < lead.show - (S.demo ? 0 : 10)) { log(`Показ в ${fmtT(lead.show % 1440)} — подождите клиента`); return; }
   S.stats.shows++; S.dayStats.shows++;
   dlgOpen(`Показ · ${C.name}`, `${L.dist}, ${L.street} · собственник ${lead.owner.name}`, '#032D6A', 'П', lead.ctrust);
   sys('Вы проходите по квартире: гостиная, кухня, спальни, санузел, балкон.'); await wait(500);
@@ -616,8 +621,9 @@ async function doShowing(lead) {
   closeDeal(lead);
 }
 function closeDeal(lead) {
+  if (lead.st === 'won') return;
   const L = LB(lead.id), sale = L.svc === 'sale';
-  const comm = sale ? lead.price * .03 : lead.price * .5;
+  const comm = sale ? lead.price * .03 : lead.price * (S.demo ? DEMO_DEAL.ownerComm : .5);
   const [sh, why] = agentShare(lead.excl);
   const mine = comm * sh;
   S.money += mine; S.deals++; S.dayStats.deals++; S.dayStats.earned += mine; if (lead.excl) S.excl++; S.rep = clamp(S.rep + 6, 0, 100);
@@ -894,17 +900,18 @@ async function leaveInterior() {
   const lead = INT.lead, L = LB(lead.id), shots = INT.shots;
   if (INT.rec) stopRec();
   if ((shots.some(s => s.img) || INT.video) && !(await gallery(shots, INT.video))) return;
-  const need = ['living', 'bath', 'ext'].concat(L.beds ? ['bed'] : []).concat(L.beds ? ['kitchen'] : []);
+  const needed = shootNeeds(INT);
+  const need = needed.list.map(x => x.k);
   const have = new Set(shots.map(s => s.k === 'kitchenette' ? 'kitchen' : s.k));
   const miss = need.filter(k => !have.has(k));
   const names = { video: 'видео-обход всех комнат (кнопка ВИДЕО / R)', living: 'гостиная', bath: 'санузел', ext: 'экстерьер и подъезд (снимите на улице)', bed: 'спальня', kitchen: 'кухня' };
   if (shots.length < 9 || miss.length) {
     dlgOpen('Проверка съёмки', `${shots.length} фото`, '#E3172D', '!', null);
     sys(`Стандарт: минимум 9 фото интерьера и экстерьера по всему маршруту осмотра. ${shots.length < 9 ? `Сейчас ${shots.length}. ` : ''}${miss.length ? 'Не хватает: ' + miss.map(k => names[k]).join(', ') + '.' : ''}`);
-    const c = await choose([{ t: 'Вернуться и доснять', b: 1 }, { t: 'Уйти всё равно' }]); dlgClose(); if (c.b) return;
+    const c = await choose([{ t: 'Вернуться и доснять', b: 1 }, ...(S.demo ? [{ t: 'Вернуться к входу квартиры', b: 1 }] : [{ t: 'Уйти всё равно' }])]); dlgClose(); if (c.b) return;
   }
   lead.shots = shots; if (INT.video) lead.video = { q: INT.video.q, dur: INT.video.dur }; INT = null; hint('');
-  if (shots.length >= 1 && !miss.filter(k => k !== 'ext').length) { lead.st = 'shot'; S.target = null; setTimeout(() => postNow(lead), 300); if (0) setTimeout(() => openPhone('crm'), 300); }
+  if (shots.length >= 9 && !miss.length) { lead.st = 'shot'; S.target = null; setTimeout(() => postNow(lead), 300); }
   else { log('Съёмка не закончена — вернитесь, пока собственник на месте.'); }
   const p = PL; const e = [L.ex, L.ey]; p.x = e[0]; p.y = e[1];
 }
@@ -1119,6 +1126,7 @@ const STANDARDS = [
 let interactT = 0;
 function nearestInteract() {
   const p = PL; const out = [];
+  if (!p.car && S.party && S.party.phase === 'drive' && hyp(p.x - S.party.ex, p.y - S.party.ey) < 6) return [0, 'Joys · войти на корпоратив', () => corpEnter()];
   if (!p.car) {
     for (const c of ent.cars) {
       if (c.rival || c.chase) continue; const d = hyp(c.x - p.x, c.y - p.y); if (d > c.l * .5 + 2.4) continue;
@@ -1132,7 +1140,7 @@ function nearestInteract() {
       const L = LB(lead.id); const d = hyp(L.ex - p.x, L.ey - p.y); if (d > 4) continue;
       if (lead.st === 'agreed' && (now() >= lead.appt - 15 || lead.hot)) out.push([0, 'Войти в квартиру · ' + lead.owner.name, () => enterInterior(lead)]);
       else if (lead.st === 'agreed') out.push([0, `Подождать собственника до ${fmtT(lead.appt % 1440)}`, () => { S.t = Math.max(S.t, lead.appt - 15 - (S.day - 1) * 1440); log('Вы подождали у подъезда'); }]);
-      if (lead.st === 'showing') out.push([0, now() >= lead.show - 10 ? `Начать показ · ${lead.client.name}` : `Подождать клиента до ${fmtT(lead.show % 1440)}`, () => { if (now() < lead.show - 10) { S.t = Math.max(S.t, lead.show - 10 - (S.day - 1) * 1440); log('Вы подождали клиента'); } else doShowing(lead); }]);
+      if (lead.st === 'showing') out.push([0, now() >= lead.show - (S.demo ? 0 : 10) ? `Начать показ · ${lead.client.name}` : `Подождать клиента до ${fmtT(lead.show % 1440)}`, () => { if (now() < lead.show - (S.demo ? 0 : 10)) { S.t = Math.max(S.t, lead.show - (S.demo ? 0 : 10) - (S.day - 1) * 1440); log('Вы подождали клиента'); } else doShowing(lead); }]);
     }
   } else out.push([0, PL.car.kind === 'scooter' ? 'Слезть с самоката и завершить аренду' : PL.car.share ? 'Завершить аренду машины' : 'Выйти из машины', () => exitCar()]);
   out.sort((a, b) => a[0] - b[0]); return out[0];
@@ -1313,6 +1321,7 @@ function drawRoute() {
 /* ---------- markers ---------- */
 function markerList() {
   const m = [];
+  if (S.party && S.party.phase === 'drive') m.push({ x: S.party.ex, y: S.party.ey, col: '#b267e6', lab: 'Joys · 15 декабря · 18:00', icon: 'J', big: 1 });
   for (const k of ['chiti', 'stamba']) { const p = PLACES[k]; m.push({ x: p.ex, y: p.ey, col: p.col, lab: p.name, icon: k === 'chiti' ? 'C' : 'H' }); }
   for (const q of METRO) m.push({ x: q.ex, y: q.ey, col: '#E3172D', lab: 'м. ' + q.n, icon: 'M', small: 1 });
   for (const lead of S.leads) {
@@ -1381,7 +1390,7 @@ function loop(t) {
   if (!modal) {
     // time & needs
     S.t += dt * .5;
-    S.energy = clamp(S.energy - dt * .5 / 7, 0, 100);
+    S.energy = clamp(S.energy - (S.demo || S.party ? 0 : dt * .5 / 7), 0, 100);
     if (S.t > 26 * 60) endDayForced();
     if (INT) updInterior(dt);
     else {

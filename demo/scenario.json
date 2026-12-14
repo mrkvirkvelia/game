@@ -1,0 +1,30 @@
+{
+  "revision": "corporate-demo-1",
+  "referenceStatus": "draft",
+  "deal": {
+    "owner": "Нино Беридзе",
+    "client": "Анна",
+    "clientFrom": "из Москвы",
+    "people": 2,
+    "rent": 950,
+    "deposit": 950,
+    "months": 12,
+    "from": "1 января",
+    "payDay": 5,
+    "ownerComm": 0.5,
+    "clientComm": 0,
+    "pets": "нельзя",
+    "occupants": 2,
+    "utilities": "арендатор оплачивает коммунальные по счётчикам; собственник показывает, как и где платить"
+  },
+  "corporate": {
+    "venue": "Joys",
+    "address": "8/3 Giorgi Kuchishvili Street",
+    "lat": 41.708503,
+    "lon": 44.783016,
+    "date": "2026-12-15",
+    "time": "18:00",
+    "location": "joys",
+    "description": "Игровой интерьер Joys и мини-игра в бильярд"
+  }
+}
