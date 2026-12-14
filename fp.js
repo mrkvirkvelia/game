@@ -1580,3 +1580,40 @@ FP.show = (on, inside) => {
   document.getElementById('mission').style.display = inside ? 'none' : '';
   if (!on && locked) document.exitPointerLock();
 };
+
+
+/* Separate hall scene: original tour geometry and collision metadata. */
+let partyScene, partyCamera, partyLoad;
+FP.loadParty = () => {
+  if (partyLoad) return partyLoad;
+  partyLoad = new Promise((resolve,reject)=>{
+    new GLTFLoader().load('models/billiards.glb', gl=>{
+      partyScene=new THREE.Scene();partyScene.background=new THREE.Color('#101225');
+      const grainCanvas=document.createElement('canvas');grainCanvas.width=grainCanvas.height=128;
+      const grainCtx=grainCanvas.getContext('2d'),grain=grainCtx.createImageData(128,128);
+      for(let i=0;i<grain.data.length;i+=4){const v=185+Math.random()*70;grain.data[i]=grain.data[i+1]=grain.data[i+2]=v;grain.data[i+3]=255;}grainCtx.putImageData(grain,0,0);
+      const grainMap=new THREE.CanvasTexture(grainCanvas);grainMap.wrapS=grainMap.wrapT=THREE.RepeatWrapping;grainMap.repeat.set(6,6);grainMap.colorSpace=THREE.SRGBColorSpace;
+      gl.scene.traverse(o=>{if(o.isMesh){for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(/^(Carpet|Ceiling|Plaster)/.test(m.name)){m.map=grainMap;m.needsUpdate=true;}}});
+      for(const [x,z,shirt] of [[4.6,1.2,'#753e9d'],[4,1.5,'#19395e'],[-4.7,-.6,'#bc7556']]){
+        const colleague=pedModel({shirt,hair:'#34251a'});colleague.position.set(x,0,z);colleague.rotation.y=1.1;partyScene.add(colleague);
+      }
+      partyScene.add(gl.scene);FP.partySolid=gl.scene.userData.solid || [];
+      partyScene.add(new THREE.HemisphereLight('#becbff','#66663f',1.3));
+      for(const [x,y,z,kind] of gl.scene.userData.glow || []){
+        if(kind===1){const light=new THREE.PointLight('#ffdb99',2.2,5,2);light.position.set(x,y-.1,z);partyScene.add(light);}
+      }
+      const fill=new THREE.PointLight('#5368ff',7,15,2);fill.position.set(0,2,0);partyScene.add(fill);
+      partyCamera=new THREE.PerspectiveCamera(72,1,.06,65);
+      resolve();
+    },undefined,e=>{partyLoad=null;reject(e);});
+  });return partyLoad;
+};
+FP.frameParty = dt => {
+  const r=PARTY_ROOM;if(!partyScene||!r)return;
+  vf.style.display='none';renderer.toneMappingExposure=1.05;
+  partyCamera.aspect=innerWidth/innerHeight;partyCamera.updateProjectionMatrix();
+  partyCamera.position.set(r.x,1.48,r.z);
+  const cp=Math.cos(FP.pitch);
+  partyCamera.lookAt(r.x+Math.cos(FP.yaw)*cp,1.48+Math.sin(FP.pitch),r.z+Math.sin(FP.yaw)*cp);
+  draw(partyScene,partyCamera);adapt(dt);
+};

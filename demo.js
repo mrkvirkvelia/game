@@ -31,6 +31,7 @@ async function loadDemoConfig() {
   } catch (e) { console.warn('Демо использует встроенные условия сценария'); }
 }
 function demoReset() {
+  PARTY_ROOM = null;
   delete S.demo; delete S.party; modal = 0; dlgState.on = false; $('dlg').classList.remove('on'); closeOverlay();
   closePhone(); S.ring = null; INT = null; rival = null; npcs.length = 0;
   for (const k in keys) keys[k] = false;
@@ -252,7 +253,7 @@ async function corpEnter() {
   p.late = p.arrivedAt > p.due + 5; p.phase = 'inside'; S.target = null; routePath = null;
   dlgOpen('Joys · команда собралась', '15 декабря · 18:00', '#753e9d', 'J', null);
   say('Коллега', p.late ? 'Наконец-то! Мы уже разложили шары. Присоединяйся.' : 'Вовремя! Сегодня отдыхаем. Стол уже готов.');
-  await choose([{ t: 'Сыграть в бильярд' }]); dlgClose(); poolGame();
+  await choose([{ t: 'Войти в зал' }]); dlgClose(); enterPartyRoom();
 }
 function poolGame() {
   modal++;
@@ -319,7 +320,68 @@ async function corpTeam() {
   const c=await choose([{t:'Доверие команды, точные договорённости и ответственность после сделки.',g:1},{t:'Только количество закрытых сделок.',g:0},{t:'Обещать клиенту всё, что он хочет услышать.',g:0}]);
   S.party.quiz=c.g?1:0;say('Ведущий',c.g?'За команду, которой можно доверять!':'Результат важен. Но доверие и ответственность делают его устойчивым.');
   await choose([{t:'Завершить вечер с командой'}]);dlgClose();
-  S.party.phase='done'; const p=S.party;
+  PARTY_ROOM=null; S.party.phase='done'; const p=S.party;
   modal++;overlay(`<h2>🎉 Корпоратив в Joys</h2><p><b>15 декабря · команда собралась</b></p><p>${p.late?'Приехали с опозданием — в следующий раз выезжаем раньше.':'Приехали вовремя к 18:00 ✓'}</p><p>Бильярд: вы ${p.pool.you} : ${p.pool.colleague} коллега</p><p>Спасибо за работу. До встречи в новом году!</p><button class="big" id="go">В меню миссий</button>`);
   $('go').onclick=()=>{closeOverlay();modal--;startScreen();};
 }
+
+
+/* Joys: the referenced billiards hall, entered from the street. */
+let PARTY_ROOM = null;
+async function enterPartyRoom() {
+  if (!window.FP) { S.party.phase = 'drive'; corpRoute(); return log('3D ещё загружается. Попробуйте войти снова.'); }
+  modal++;
+  overlay('<h2>Joys · бильярдный зал</h2><p>Открываем двери…</p>');
+  try {
+    await FP.loadParty();
+    PARTY_ROOM = { x: -.52, z: 5.06, yaw: FP.yaw, pitch: FP.pitch };
+    FP.yaw = -Math.PI / 2 - .12; FP.pitch = -.10;
+    S.party.phase = 'inside';
+    closeOverlay(); modal--;
+    toast('Добро пожаловать в Joys', 'Подойдите к столу. Выход на улицу всегда доступен сверху.', 5000);
+  } catch (e) {
+    modal--; S.party.phase = 'drive'; corpRoute();
+    overlay('<h2>Зал не загрузился</h2><p>Проверьте соединение и попробуйте ещё раз.</p><button id="hallRetry" class="big">Вернуться на улицу</button>');
+    modal++; $('hallRetry').onclick = () => {closeOverlay(); modal--;};
+    console.warn('Joys', e);
+  }
+}
+function leavePartyRoom() {
+  if (!PARTY_ROOM || modal || dlgState.on) return;
+  FP.yaw = PARTY_ROOM.yaw; FP.pitch = PARTY_ROOM.pitch;
+  PARTY_ROOM = null; S.party.phase = 'drive'; corpRoute();
+  for (const k in keys) keys[k] = false;
+  touch.x = touch.y = 0;
+  toast('Вы вышли из Joys', 'Можно снова войти через дверь');
+}
+function partyAllowed(x,z) {
+  return Math.abs(x)<5.92 && Math.abs(z)<5.43 && !FP.partySolid.some(([cx,cz,hw,hd])=>Math.hypot(Math.max(0,Math.abs(x-cx)-hw),Math.max(0,Math.abs(z-cz)-hd))<.24);
+}
+function partyNearTable() {
+  return [[-2,1],[-2,-3.05],[3.45,-2.55]].some(([x,z])=>Math.hypot(PARTY_ROOM.x-x,PARTY_ROOM.z-z)<2.35);
+}
+function partyAction() {
+  if (!PARTY_ROOM) return;
+  if (Math.hypot(PARTY_ROOM.x+.52,PARTY_ROOM.z-5.06)<.85) return leavePartyRoom();
+  if (partyNearTable()) return poolGame();
+  log('Подойдите к одному из трёх столов');
+}
+function updPartyRoom(dt) {
+  const r=PARTY_ROOM;
+  let mx=(keys.d?1:0)-(keys.a?1:0)+touch.x, my=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+touch.y;
+  const l=Math.hypot(mx,my); if(l>1){mx/=l;my/=l;}
+  if(keys.arrowleft) FP.yaw-=dt*1.7; if(keys.arrowright) FP.yaw+=dt*1.7;
+  const [dx,dz]=FP.foot(mx,my), speed=1.85;
+  if(partyAllowed(r.x+dx*dt*speed,r.z))r.x+=dx*dt*speed;
+  if(partyAllowed(r.x,r.z+dz*dt*speed))r.z+=dz*dt*speed;
+  hint(Math.hypot(r.x+.52,r.z-5.06)<.85?'<kbd>E</kbd> Выйти на улицу':partyNearTable()?'<kbd>E</kbd> Сыграть с коллегой':'Подойдите к бильярдному столу');
+  if(pressed.e)partyAction();
+}
+const partyHud=document.createElement('div');partyHud.id='partyHud';
+partyHud.innerHTML='<div><b>JOYS · КОРПОРАТИВ</b><small>Левый палец — идти · правый — осмотреться</small></div><button id="partyExit">На улицу ↗</button>';
+document.body.appendChild(partyHud);$('partyExit').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();leavePartyRoom();});
+const partyCss=document.createElement('style');partyCss.textContent=`
+#partyHud{display:none;position:fixed;top:max(12px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));z-index:12;align-items:center;justify-content:space-between;pointer-events:none;color:white;text-shadow:0 2px 5px #000;font:600 13px Montserrat,sans-serif}
+#partyHud small{display:block;font-size:10px;margin-top:5px}#partyExit{pointer-events:auto;padding:13px 18px;border:1px solid #ffffff50;border-radius:12px;color:white;background:#171a32e6;font:600 13px Montserrat,sans-serif}
+.inparty #partyHud{display:flex}.inparty #stats,.inparty #mission,.inparty #mini,.inparty #street,.inparty #tF,.inparty #tP,.inparty #tCab,.inparty #tG,.inparty #tV{display:none!important}.inparty.busy #partyHud{display:none}
+`;document.head.appendChild(partyCss);

@@ -163,6 +163,7 @@ function gameKey(e) {
 }
 function activateAction() {
   if (!PL || modal || phoneOn || dlgState.on) return;
+  if (typeof PARTY_ROOM !== 'undefined' && PARTY_ROOM) { partyAction(); return; }
   if (INT) { pressed.e = true; return; }
   const it = nearestInteract();
   if (!it) { log('Подойдите ближе к машине или двери'); return; }
@@ -295,6 +296,7 @@ async function pauseMenu() {
 }
 if (IOS && !APP) $('rot').firstElementChild.insertAdjacentHTML('beforeend', `<p style="font:600 14px/1.5 Montserrat;opacity:.9;max-width:320px;margin:18px auto 0">Лучше как приложение, без вкладок Safari:<br>«Поделиться» ${shareIcon.replace('stroke="#0a84ff"', 'stroke="#fff" style="width:18px;height:18px;vertical-align:-3px"')} → «На экран Домой» → запуск с иконки</p>`);
 function touchMode() {
+  document.body.classList.toggle('inparty', !!(typeof PARTY_ROOM !== 'undefined' && PARTY_ROOM));
   document.body.classList.toggle('inapt', !!INT); document.body.classList.toggle('rec', !!(INT && INT.rec)); if (INT && INT.rec) { const t = INT.rec.time | 0; $('irec').lastElementChild.textContent = (t / 60 | 0) + ':' + String(t % 60).padStart(2, '0'); }
   if (!document.body.classList.contains('tc')) return;
   const md = modal || phoneOn || dlgState.on ? 'busy' : INT ? 'm-int' : PL && PL.car ? 'm-car' : 'm-walk';
@@ -1431,7 +1433,8 @@ function loop(t) {
     S.t += dt * .5;
     S.energy = clamp(S.energy - (S.demo || S.party ? 0 : dt * .5 / 7), 0, 100);
     if (S.t > 26 * 60) endDayForced();
-    if (INT) updInterior(dt);
+    if (PARTY_ROOM) updPartyRoom(dt);
+    else if (INT) updInterior(dt);
     else {
       updPlayer(dt);
       spawnTraffic(PL.x, PL.y); despawn(PL.x, PL.y); spawnRentals(PL.x, PL.y);
@@ -1453,9 +1456,11 @@ function loop(t) {
   if (pressed.g && !modal && !INT) routeToTask();
   for (const k in pressed) delete pressed[k];
   // render
-  const int3 = !!(INT && window.FP && FP.intOn), fpOn = !!(window.FP && FP.on && !INT), show3 = int3 || fpOn, vk = show3 + '|' + int3;
-  if (window.FP && loop.fp !== vk) { loop.fp = vk; if (!int3 && loop.wasInt) FP.leaveInt(); loop.wasInt = int3; FP.show(show3, int3); }
-  if (INT) { if (int3) FP.frameInt(dt); else drawInterior(); }
+  const party3 = !!PARTY_ROOM;
+  const int3 = !!(INT && window.FP && FP.intOn), fpOn = !!(window.FP && FP.on && !INT), show3 = party3 || int3 || fpOn, vk = show3 + '|' + int3 + '|' + party3;
+  if (window.FP && loop.fp !== vk) { loop.fp = vk; if (!int3 && loop.wasInt) FP.leaveInt(); loop.wasInt = int3; FP.show(show3, int3 || party3); }
+  if (party3) FP.frameParty(dt);
+  else if (INT) { if (int3) FP.frameInt(dt); else drawInterior(); }
   else if (fpOn) { FP.frame(dt); updStreet(dt, PL.car || PL); drawMini(); }
   else {
     const p = PL.car || PL; const sp = PL.car ? Math.abs(PL.car.v) : 0;
@@ -1486,7 +1491,7 @@ function loop(t) {
     drawMini();
   }
   if (toastT > 0) { toastT -= dt * 1000; if (toastT <= 0) $('toast').style.opacity = 0; }
-  const inInt = !!INT; if (loop.ii !== inInt) { loop.ii = inInt; $('mini').style.display = $('street').style.display = inInt ? 'none' : ''; }
+  const inInt = !!INT || !!PARTY_ROOM; if (loop.ii !== inInt) { loop.ii = inInt; $('mini').style.display = $('street').style.display = inInt ? 'none' : ''; }
   updHUD();
   requestAnimationFrame(loop);
 }
