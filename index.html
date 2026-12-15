@@ -382,9 +382,10 @@ body:not(.tc) #log{bottom:257px}
 <script src="https://telegram.org/js/telegram-web-app.js?59"></script>
 <script src="engine.js?v=zazhgi-20261215-3"></script>
 <script src="game.js?v=zazhgi-20261215-3"></script>
-<script src="demo.js?v=zazhgi-20261215-3"></script>
+<script src="joys-prizes.js?v=1"></script>
+<script src="demo.js?v=joyprize1"></script>
 <script src="campaign.js?v=zazhgi-20261215-3"></script>
-<script src="party-games.js?v=zazhgi-20261215-3"></script>
+<script src="party-games.js?v=joyprize1"></script>
 <script src="corporate-story.js?v=zazhgi-20261215-3"></script>
 <script>
 (()=>{
@@ -716,12 +717,14 @@ const previousStart=startScreen
 startScreen=function(){
  previousStart()
  const home=$('ovbox').querySelector('.mpick')
+ if(home){if(!$('nm').value)$('nm').value=JoysPrizes.last();const entry=button('startPrizes','🏆 Соревнования и награды · Joys',()=>JoysPrizes.open('list',$('nm').value.trim()||'Агент'));$('corp').after(entry)}
  if(home)home.prepend(button('startMap','Карта Тбилиси · Вид сверху',()=>atlas('all',true)))
 }
 const nativeRender=renderPhone
 renderPhone=function(view){
  nativeRender(view)
  const b=$('scr').querySelector('.pbody')
+ if(view==='me'&&b)JoysPrizes.profile(b)
  if(view==='map'&&b)b.prepend(button('phoneCity','Весь Тбилиси · Открыть карту',()=>atlas()))
  if(view==='set'&&b)b.prepend(button('phoneMenu','Все функции игры',()=>{closePhone();INT?aptMenu():pauseMenu()}))
 }
@@ -740,6 +743,8 @@ overlay=function(html){
  const b=button('',text,()=>{back.click();queueMicrotask(()=>{reset();fn()})});b.className='menuOption'+(priority?' priority':'');b.dataset.section=section;actions.push(b)
  }
  item('Открыть карту',()=>atlas(),true)
+ item('Мои награды',()=>JoysPrizes.open('wallet'),false,'Игра')
+ item('Соревнования',()=>JoysPrizes.open(),false,'Игра')
  item('Весь Тбилиси',()=>atlas(),true,'Карта')
  if(S.campaign&&!party)item('Давид · помощь',campaignHelp,true)
  if(!apt&&!party){

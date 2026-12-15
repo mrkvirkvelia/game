@@ -326,11 +326,11 @@ function partyAction() {
 function partyActivities() {
   if(!PARTY_ROOM||modal||dlgState.on)return;
   modal++;
-  overlay(`<h2>Joys · чем займёмся?</h2><p>Выберите место в зале. Можно свободно менять занятия.</p><div class="mgrid"><button class="mbtn" data-party="pool"><b>🎱</b>Бильярд<br><small>Восьмёрка · полная партия</small></button><button class="mbtn" data-party="console"><b>🎮</b>PlayStation<br><small>6 ретро-игр</small></button><button class="mbtn" data-party="drink"><b>🥤</b>Отдохнуть у столика</button><button class="mbtn" data-party="story"><b>📷</b>Вечер команды · 15 кадров</button><button class="mbtn" data-party="realcamera"><b>📱</b>Настоящая камера · корпоратив</button><button class="mbtn" data-party="music"><b>♫</b>Музыка и громкость</button><button class="mbtn" data-party="team"><b>🥂</b>Присоединиться к команде</button></div><button id="partyBack">Просто погулять по залу</button>`);
+  overlay(`<h2>Joys · чем займёмся?</h2><p>За победу в бильярде или на приставке — Шаурмаучер на одну шаурму.</p><div class="mgrid"><button class="mbtn" data-party="pool"><b>🎱</b>Бильярд<br><small>Восьмёрка · полная партия</small></button><button class="mbtn" data-party="console"><b>🎮</b>PlayStation<br><small>6 ретро-игр</small></button><button class="mbtn" data-party="prizes"><b>🏆</b>Соревнования и награды</button><button class="mbtn" data-party="drink"><b>🥤</b>Отдохнуть у столика</button><button class="mbtn" data-party="story"><b>📷</b>Вечер команды · 15 кадров</button><button class="mbtn" data-party="realcamera"><b>📱</b>Настоящая камера · корпоратив</button><button class="mbtn" data-party="music"><b>♫</b>Музыка и громкость</button><button class="mbtn" data-party="team"><b>🥂</b>Присоединиться к команде</button></div><button id="partyBack">Просто погулять по залу</button>`);
   $('partyBack').onpointerdown=()=>{closeOverlay();modal--;};
   document.querySelectorAll('[data-party]').forEach(b=>b.onpointerdown=()=>{
     closeOverlay();modal--;const action=b.dataset.party;
-    if(action==='story')return partyStory();
+    if(action==='prizes')return JoysPrizes.open();if(action==='story')return partyStory();
     if(action==='realcamera')return realCorporateCamera();
     if(action==='music')return JoysMusic.menu();
     if(action==='team')return corpTeam();
@@ -359,7 +359,7 @@ function pongGame() {
   for(const [id,set] of [['psLeft',v=>left=v],['psRight',v=>right=v]]){const el=$(id);el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);set(true);};el.onpointerup=el.onpointercancel=el.onlostpointercapture=()=>set(false);}
   const move=e=>{const r=c.getBoundingClientRect();x=clamp((e.clientX-r.left)/r.width*800,58,742);};c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);move(e);};c.onpointermove=e=>{if(e.buttons)move(e);};
   function point(player){if(player)you++;else them++;S.party.console={you,colleague:them};waiting=true;started=false;
-    if(you===3||them===3){alive=false;overlay(`<h2>🎮 ${you===3?'Победа!':'Хороший матч!'}</h2><p>Вы ${you} : ${them} коллега</p><button id="psDone" class="big">Вернуться в зал</button>`);$('psDone').onpointerdown=()=>{closeOverlay();modal--;};return;}
+    if(you===3||them===3){alive=false;JoysPrizes.record("pong",you===3?"win":"loss",you+" : "+them);overlay(`<h2>🎮 ${you===3?'Победа!':'Хороший матч!'}</h2><p>Вы ${you} : ${them} коллега</p><button id="psDone" class="big">Вернуться в зал</button>`);$('psDone').onpointerdown=()=>{closeOverlay();modal--;};return;}
     $('consoleInfo').textContent=`Вы ${you} : ${them} коллега · следующая подача по кнопке.`;$('psStart').textContent='Подать мяч';$('psStart').disabled=false;
   }
   function frame(t){if(!alive)return;const dt=Math.min(.04,(t-last)/1000);last=t;
