@@ -47,3 +47,26 @@ function realCorporateCamera(){
 }
 const partyPhotoControls=document.createElement('div');partyPhotoControls.id='partyPhotoControls';partyPhotoControls.style.cssText='position:fixed;right:12px;bottom:155px;z-index:14;display:none;gap:8px;align-items:center';partyPhotoControls.innerHTML='<button id="partyPhotoStop" style="min-height:44px">Закрыть камеру</button><button id="partyPhotoShutter" style="min-height:54px;padding:12px 20px;border-radius:16px;border:2px solid white;background:#e3172d;color:white;font-weight:700">◉ Снять кадр</button>';document.body.appendChild(partyPhotoControls);$('partyPhotoStop').onpointerdown=e=>{e.preventDefault();partyPhotoActive=false;};$('partyPhotoShutter').onpointerdown=e=>{e.preventDefault();e.stopPropagation();partyPhotoCapture();};
 function partyStoryTick(){if(!S.party)partyPhotoActive=false;partyPhotoControls.style.display=partyPhotoActive&&!modal&&!dlgState.on?'flex':'none';}
+
+// Access the real phone camera without leaving the hall.
+(()=>{
+ const btn=document.createElement('button')
+ btn.id='joysLens'
+ btn.type='button'
+ btn.innerHTML='📷 <span>Камера телефона</span>'
+ btn.setAttribute('aria-label','Камера телефона')
+ $('partyChoose').before(btn)
+ btn.addEventListener('touchend',e=>e.stopPropagation(),{passive:true})
+ btn.onclick=e=>{
+   e.stopPropagation()
+   if(PARTY_ROOM&&!modal&&!phoneOn&&!dlgState.on)realCorporateCamera()
+ }
+ const css=document.createElement('style')
+ css.textContent=`
+ #joysLens{pointer-events:auto;touch-action:manipulation;border:1px solid #ffebae;border-radius:12px;color:#17253b;background:#ffda8f;padding:10px 14px;font:700 13px Montserrat,sans-serif;min-height:44px}
+ #partyHud>div:last-child{flex-wrap:wrap;justify-content:flex-end}
+ @media(max-width:900px){#partyHud>div:first-child{display:none}#partyHud>div:last-child{width:100%;justify-content:flex-start}#partyHud #partyExit{margin-left:auto}}
+ @media(max-width:740px){#partyHud button{padding:8px;font-size:11px;min-height:44px}#partyHud>div:last-child{gap:4px!important}}
+ `
+ document.head.append(css)
+})()
