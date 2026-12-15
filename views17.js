@@ -151,7 +151,7 @@ function cityGround() {
   const gm = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({map: T.ground, color: 0xe4ded4, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2})); gm.receiveShadow = true; CITY.root.add(gm);
   const far = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), new THREE.MeshLambertMaterial({color: 0x8a8c78})); far.rotation.x = -Math.PI / 2; far.position.y = -6; CITY.root.add(far);
   const wm = new THREE.MeshPhongMaterial({color: 0x4f7f8c, shininess: 80, specular: 0x9fbfcf, transparent: true, opacity: .92}), wallB = {pos: []};
-  for (const w of CITY.W) { const big = Math.abs(polyArea(w.p)) > 2000, s = new THREE.Shape(toV(w.p)), g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2); g.translate(0, big ? -3 : .04, 0); const m = new THREE.Mesh(g, wm); m.receiveShadow = true; CITY.root.add(m); CITY.waterM = wm;
+  for (const w of CITY.W) { const big = Math.abs(polyArea(w.p)) > 2000, s = new THREE.Shape(toV(w.p)), g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2); g.translate(0, big ? .018 : .04, 0); const m = new THREE.Mesh(g, wm); m.receiveShadow = true; CITY.root.add(m); CITY.waterM = wm;
     if (big) for (let i = 0, n = w.p.length / 2; i < n; i++) { const j = (i + 1) % n, ax = w.p[i * 2], az = w.p[i * 2 + 1], bx = w.p[j * 2], bz = w.p[j * 2 + 1]; tri(wallB, [ax, -3.6, az], [bx, -3.6, bz], [bx, .05, bz]); tri(wallB, [ax, -3.6, az], [bx, .05, bz], [ax, .05, az]); tri(wallB, [bx, -3.6, bz], [ax, -3.6, az], [bx, .05, bz]); tri(wallB, [bx, .05, bz], [ax, -3.6, az], [ax, .05, az]);
       const mx = (ax + bx) / 2, mz = (az + bz) / 2; if (!cityBridge(mx, mz)) { const P2 = cBucket(mx, mz, 'parapet'); for (const [y0, y1] of [[.05, .95]]) { tri(P2, [ax, y0, az], [bx, y0, bz], [bx, y1, bz]); tri(P2, [ax, y0, az], [bx, y1, bz], [ax, y1, az]); tri(P2, [bx, y0, bz], [ax, y0, az], [bx, y1, bz]); tri(P2, [bx, y1, bz], [ax, y0, az], [ax, y1, az]); } } } }
   flushB(wallB, new THREE.MeshLambertMaterial({color: 0x9c9384}), CITY.root);
@@ -1032,17 +1032,35 @@ function software(canvas){
  let verts=new Float32Array(pos.count*3)
  for(let i=0;i<p.length;i+=3){
  const x=p[i],y=p[i+1],z=p[i+2],d=E[3]*x+E[7]*y+E[11]*z+E[15]
- if(d<1.5||d>1600)continue
+ if(Math.abs(d)<1e-7)continue
  verts[i]=(1+(E[0]*x+E[4]*y+E[8]*z+E[12])/d)*W*.5
  verts[i+1]=(1-(E[1]*x+E[5]*y+E[9]*z+E[13])/d)*H*.5;verts[i+2]=1/d
  }
+
  for(let i=0;i<count;i+=3){
  let a=3*(idx?idx[i]:i),b=idx?idx[i+1]*3:a+3,d=idx?idx[i+2]*3:a+6
  const A=verts[a+2],B=verts[b+2],C=verts[d+2];if(!A||!B||!C)continue
+ if(A<0||B<0||C<0||A>2/3||B>2/3||C>2/3){
+   if([A,B,C].every(q=>q<0||q>2/3))continue
+   const poly=[]
+   for(const [r,s] of [[a,b],[b,d],[d,a]]){
+    const z0=1/verts[r+2],z1=1/verts[s+2]
+    if(z0>=1.5)poly.push([verts[r],verts[r+1],1/z0])
+    if((z0>=1.5)!==(z1>=1.5)){
+     const u=(1.5-z0)/(z1-z0),v=(1-u)*z0/1.5,w=u*z1/1.5
+     poly.push([verts[r]*v+verts[s]*w,verts[r+1]*v+verts[s+1]*w,2/3])
+    }
+   }
+   for(let k=2;k<poly.length;k++)raster(a,...poly[0],...poly[k-1],...poly[k])
+   continue
+ }
  const x=verts[a],y=verts[a+1],u=verts[b],v=verts[b+1],j=verts[d],l=verts[d+1]
+ raster(a,x,y,A,u,v,B,j,l,C)
+ }
+ function raster(a,x,y,A,u,v,B,j,l,C){
  let x0=Math.max(0,Math.ceil(Math.min(x,u,j))),x1=Math.min(W-1,Math.floor(Math.max(x,u,j))),y0=Math.max(0,Math.ceil(Math.min(y,v,l))),y1=Math.min(H-1,Math.floor(Math.max(y,v,l)))
- if(x1<x0||y1<y0)continue
- let det=(v-l)*(x-j)+(j-u)*(y-l);if(Math.abs(det)<.01)continue
+ if(x1<x0||y1<y0)return
+ let det=(v-l)*(x-j)+(j-u)*(y-l);if(Math.abs(det)<.01)return
  let k=(v-l)/det,r=(j-u)/det,s=(l-y)/det,t=(x-j)/det
  let light=ns&&ns.length? .69+.27*Math.max(0,ns[a]*.4+ns[a+1]*.8+ns[a+2]*.4):.84
  if(mat.map)light*=.88
@@ -1053,7 +1071,7 @@ function software(canvas){
  for(let X=x0;X<=x1;X++,f+=k,g+=s){
  if(f<0||g<0||f+g>1)continue
  let z=f*A+g*B+(1-f-g)*C+layer,n=Y*W+X
- if(z>depth[n]){depth[n]=z;pixels[n]=rgb}
+ if(z>1/1600&&z>depth[n]){depth[n]=z;pixels[n]=rgb}
  }
  }
  }
