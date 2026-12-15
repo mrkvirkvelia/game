@@ -386,7 +386,8 @@ body:not(.tc) #log{bottom:257px}
 <script src="demo.js?v=joyprize1"></script>
 <script src="campaign.js?v=zazhgi-20261215-3"></script>
 <script src="party-games.js?v=joyprize1"></script>
-<script src="corporate-story.js?v=zazhgi-20261215-3"></script>
+<script src="joys-camera.js?v=1512a"></script>
+<script src="corporate-story.js?v=zazhgi-20261215-4"></script>
 <script>
 (()=>{
 const spots=[
@@ -717,7 +718,7 @@ const previousStart=startScreen
 startScreen=function(){
  previousStart()
  const home=$('ovbox').querySelector('.mpick')
- if(home){if(!$('nm').value)$('nm').value=JoysPrizes.last();const entry=button('startPrizes','🏆 Соревнования и награды · Joys',()=>JoysPrizes.open('list',$('nm').value.trim()||'Агент'));$('corp').after(entry)}
+ if(home){if(!$('nm').value)$('nm').value=JoysPrizes.last();const entry=button('startPrizes','🏆 Соревнования и награды · Joys',()=>JoysPrizes.open('list',$('nm').value.trim()||'Агент'));$('corp').after(button('quickReal','📷 Камера телефона · Joys',realCorporateCamera),entry)}
  if(home)home.prepend(button('startMap','Карта Тбилиси · Вид сверху',()=>atlas('all',true)))
 }
 const nativeRender=renderPhone
@@ -744,6 +745,7 @@ overlay=function(html){
  }
  item('Открыть карту',()=>atlas(),true)
  item('Мои награды',()=>JoysPrizes.open('wallet'),false,'Игра')
+ item('Камера телефона · Joys',realCorporateCamera,true,'Камера')
  item('Соревнования',()=>JoysPrizes.open(),false,'Игра')
  item('Весь Тбилиси',()=>atlas(),true,'Карта')
  if(S.campaign&&!party)item('Давид · помощь',campaignHelp,true)
