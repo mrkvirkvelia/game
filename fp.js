@@ -506,10 +506,11 @@ function companySUV(c){
   const car=new THREE.Group(), body=new THREE.Group();
   car.name='Homes in Georgia 4x4'; car.add(body);
   const coat=(color,metalness=.05,roughness=.46)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
-  const pearl=coat(c.hp>0?'#fafbff':'#414453',.10,.27), edge=coat('#dde6ed',.22,.29);
-  const dark=coat('#10171e',.1,.52), black=coat('#080e16',.07,.66),metal=coat('#c8d1da',.63,.24),rim=coat('#718292',.54,.28);
+  const pearl=coat(c.hp>0?'#c2c9d0':'#414453',.06,.61), edge=coat('#aab6c3',.15,.56);
+  const dark=coat('#10171e',.1,.52), black=coat('#080e16',.07,.66),metal=coat('#acb8c6',.46,.45),rim=coat('#718292',.54,.28);
   const glass=coat('#162c40',.43,.12), sideGlass=coat('#1e394d',.37,.18),rubber=coat('#1a1a1f',.01,.85);
-  const drl=new THREE.MeshBasicMaterial({color:'#fff8e1'}), tail=new THREE.MeshStandardMaterial({color:'#a40015',emissive:'#ff1328',emissiveIntensity:.55,roughness:.23});
+  for(const finish of [pearl,edge,metal,glass,sideGlass])finish.envMapIntensity=.28;
+  const drl=coat('#b9bfc4',.08,.52), tail=new THREE.MeshStandardMaterial({color:'#a40015',emissive:'#ff1328',emissiveIntensity:.08,roughness:.48});
   const mats=new Map();
   function add(group,geo,mat,x,y,z,rx=0,ry=0,rz=0){
     geo.rotateX(rx);geo.rotateY(ry);geo.rotateZ(rz);geo.translate(x,y,z);
@@ -682,7 +683,7 @@ function animateSUV(m,c,dt){
   const weight=1-Math.exp(-dt*7);
   u.body.rotation.z=lerp(u.body.rotation.z,ax*.002,weight);
   u.body.rotation.x=lerp(u.body.rotation.x,(c.st||0)*clamp(speed,-9,9)*.004,weight);
-  u.tail.emissiveIntensity=c.brake?2.8:.55;u.prevSpeed=speed;
+  u.tail.emissiveIntensity=c.brake?.62:.08;u.prevSpeed=speed;
 }
 
 function carModel(c) {
@@ -1097,11 +1098,11 @@ FP.frame = dt => {
   U.cloudCol.value.set('#ffffff').lerp(new THREE.Color('#f3b48a'), duskK * .6).lerp(new THREE.Color('#1a2038'), nightK);
   hillMat.color.copy(new THREE.Color('#5f7656').lerp(fogC, .38).multiplyScalar(1 - nightK * .8));
   if (FP.towerLamp) FP.towerLamp.color.setScalar(0).setRGB(1, .15, .1).multiplyScalar(nightK > .2 && (t % 1.6) < .8 ? 4 : .6);
-  scene.environmentIntensity = .15 + .55 * (1 - nightK); M.wall.emissiveIntensity = nightK * .8; heroL.intensity = nightK * 7; heroL.position.set(tx + 1.5, 4, tz + 1); CM.head.emissiveIntensity = .4 + nightK * 4; CM.tail.emissiveIntensity = .3 + nightK * 2.5;
+  scene.environmentIntensity = .15 + .55 * (1 - nightK); M.wall.emissiveIntensity = nightK * .8; heroL.intensity = nightK * (car?.mine?1.3:7); heroL.position.set(tx + 1.5, 4, tz + 1); CM.head.emissiveIntensity = .4 + nightK * 4; CM.tail.emissiveIntensity = .3 + nightK * 2.5;
   if (nightK > .2) M.lamp.color.setRGB(3.2, 2.4, 1.2); else M.lamp.color.set('#9a9a8a');
-  bloom.strength = .22 + nightK * .5; bloom.threshold = .9 - nightK * .2; grade.uniforms.warm.value = .015 + duskK * .04 - nightK * .03;
+  bloom.strength = car?.mine ? 0 : .22 + nightK * .5; bloom.threshold = .9 - nightK * .2; grade.uniforms.warm.value = .015 + duskK * .04 - nightK * .03;
   updEnv(Math.abs(hr - (FP.envHr ?? -9)) > 1.5 && (FP.envHr = hr, true));
-  headL.intensity = car && car.kind !== 'scooter' && nightK > .2 ? 60 * nightK : 0;
+  headL.intensity = car && car.kind !== 'scooter' && nightK > .2 ? (car.mine?28:60) * nightK : 0;
   if (headL.intensity) { const fx = Math.cos(car.a), fz = Math.sin(car.a); headL.position.set(car.x + fx * 2, 1, car.y + fz * 2); headL.target.position.set(car.x + fx * 30, 0, car.y + fz * 30); }
   sky.position.copy(camera.position); hills.position.set(ex, 0, ez); ground.position.set(Math.round(ex / 96) * 96, 0, Math.round(ez / 96) * 96);
   updChunks(ex, ez); FP.warm = false;
