@@ -347,6 +347,13 @@ body:not(.tc) #log{bottom:257px}
 .higHelp{margin-top:10px;padding:5px 12px;background:white;border-radius:12px}
 @media(max-width:920px){.higTabs button{padding:6px 8px;font-size:13px}#ovbox .higHeader~.mgrid button{min-height:46px;font-size:13px}}
 @media(max-width:670px){.higTabs button{font-size:12px;padding:5px 6px}.higHeader .menuTitle{padding:4px 0}#ovbox .higHeader~.mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#atlas .n17[hidden],#atlas .wait17[hidden],#atlas .views17[hidden]{display:none!important}
+#atlas .views17,#atlas .wait17{position:absolute;top:9px;left:10px;background:#0b2c55f5;color:white;border:1px solid #ffffff54;box-shadow:0 2px 7px #11284338;font:600 13px system-ui;padding:6px 9px;border-radius:10px;max-width:calc(100% - 76px);height:36px;touch-action:manipulation}
+#atlas .wait17{top:50%;left:50%;transform:translate(-50%,-50%);height:auto;text-align:center;pointer-events:none}
+#atlas .credit{top:auto;bottom:1px;right:65px;font-size:9px}
+#atlas .mode17 .info,#atlas.mode17 .info{display:none}
+#atlas .views17{width:115px}
+#atlas.mode17 .views17{width:190px}
 </style></head>
 <body>
 <div id="load"><div class="wm">HOMES<span>IN <svg viewBox="0 0 10 10"><path fill="#E3172D" d="M4 0h2v4h4v2H6v4H4V6H0V4h4z"/></svg> GEORGIA</span></div><div>Зажги город</div><div class="pb"><i id="lpb"></i></div><div id="lmsg">Загружаю город…</div></div>
@@ -482,7 +489,7 @@ if(active==='all'){
 }
 if(z>.17&&!active.startsWith('s'))spots.forEach(([n,x,y],i)=>{[x,y]=project(x,y);if(x>0&&x<w&&y>0&&y<h){dot(x,y,'#a0442a',5);pin(x,y,n,'s'+i,active==='s'+i?'#d64c22':'#743923')}})
 if(player&&!active.startsWith("s")){let [x,y]=project(player.x,player.y);dot(x,y,'#1463f0',7);if(active==='me')pin(x,y,'Вы здесь','me','#1261cc')}
-$('nav button').textContent=angle>.3?'2D':'3D'
+$('nav button').textContent=current17||angle>.3?'2D':'3D'
 }
 function filtered(){return items.filter(p=>p.dist===district&&(!filter||filter===p.svc))}
 const price=p=>'$'+Number(p.price).toLocaleString('ru-RU')+(p.svc==='rent'?' / мес.':'')
@@ -506,7 +513,65 @@ function panel(reset=true){
 }
 function distance(p){let [,x,y]=spots[+active[1]];return (p.x-x)**2+(p.y-y)**2}
 function card(p){return btn('p'+p.id,esc(p.addr||p.id)+'<small>'+price(p)+' · '+p.area+' м² · '+(p.svc==='rent'?'Аренда':'Продажа')+'</small>',p===sel?'sel':'')}
+const scene17=document.createElement('canvas')
+scene17.hidden=true;scene17.className='n17';cv.after(scene17)
+const chooser=document.createElement('select')
+chooser.className='views17';chooser.ariaLabel='Обзор города'
+$('section').append(chooser)
+let tour,loading17,current17='',failed17=false
+function options17(list){
+ chooser.replaceChildren(new Option('Обзор 3D',''))
+ for(const n of list)chooser.add(new Option(n,n))
+ chooser.value=current17
+}
+options17(['Весь Старый город','Весь город','Мейдан','Котэ Апхази','Рике','Метехи','Нарикала','Нарикала со стороны реки','Канатная дорога','Мать Картли','Горгасали','Мост Мира','Площадь Свободы','Руставели','Площадь Европы','мост Метехи','Авлабари','Метро Руставели','Сухой мост','Метехский мост'])
+function hide17(){
+ current17='';scene17.hidden=true;chooser.value='';root.classList.remove('mode17');$('.wait17').hidden=true
+}
+const notice=document.createElement('div');notice.className='wait17';notice.hidden=true;$('section').append(notice)
+function fallback17(e){
+ console.error(e);failed17=true;hide17();chooser.hidden=true;notice.hidden=false;notice.textContent='Обзор недоступен · Упрощённая карта';invalidate()
+}
+function open17(n){
+ if(failed17||closed)return
+ current17=n;chooser.value=n;notice.textContent='Загружаю 3D-обзор…';notice.hidden=false
+ root.classList.add('mode17');$('nav button').textContent='2D'
+ if(tour){tour.go(n);near17(n);return}
+ if(!loading17)loading17=import('./views17.js').then(({overview})=>{
+ if(closed||!current17){loading17=null;return}
+ tour=overview(scene17,(name,soft)=>{
+ if(!current17)return
+ notice.hidden=true;scene17.setAttribute('aria-label','3D · '+name+(soft?' · без WebGL':''))
+ },fallback17)
+ options17(tour.names);tour.go(current17);near17(current17)
+ }).catch(fallback17)
+}
+chooser.onchange=()=>{
+ const n=chooser.value
+ if(!n){act('all');return}
+ const i=spots.findIndex(s=>s[0]===n)
+ if(i>=0){act('s'+i);return}
+ act('all');open17(n)
+}
+function near17(n){
+ if(active!=='all'||n==='Весь город'||!items.length)return
+ const t=tour.focus(n);if(!t)return
+ const dist=p=>Math.hypot(p.x-(2325+t[0]),p.y-(2397+t[2]))
+ const near=items.slice().sort((a,b)=>dist(a)-dist(b)),d=near[0].dist
+ head.innerHTML='<small>Обзор 3D · Тбилиси</small><b>'+esc(n)+'</b>'
+ rows.innerHTML=btn('d'+districts.findIndex(t=>t.d===d),'Объекты · '+esc(name(d))+' →')+near.slice(0,8).map(card).join('')
+ rows.scrollTop=0
+}
+
 function act(k){
+ if(current17&&['turn','plus','minus'].includes(k)){
+ tour?.delta(k==='turn'?Math.PI/2:0,0,k==='plus'?.72:k==='minus'?1.39:1);return
+ }
+ if(k==='tilt'&&current17){hide17();if(anim){cx=anim.x;cy=anim.y;z=anim.scale}anim=null;angle=0;invalidate();return}
+ if(k==='tilt'&&angle<.3&&!failed17&&(active==='all'||active.startsWith('s'))){open17(active==='all'?'Весь город':spots[+active[1]][0]);return}
+ if(k==='exit')tour?.dispose()
+ if(!k.startsWith('s'))hide17()
+
  if(k==='turn'){if(anim){cx=anim.x;cy=anim.y;angle=anim.a;z=anim.scale;anim=null}bearing=(bearing+1)%4;invalidate();return}
  if(k==='exit'){closed=true;observer.disconnect();cancelAnimationFrame(raf);root.remove();close();return}
  if(k==='route'&&sel){route(sel);act('exit');return}
@@ -515,7 +580,7 @@ function act(k){
  sel=null;if(k[0]!=='p')filter='';district='';active=k
  bearing=0; if(k==='all')fly(0,0,full(),0)
  else if(k==='me'){district=items.reduce((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)<Math.hypot(b.x-player.x,b.y-player.y)?a:b).dist;fly(player.x,player.y,1,.45)}
- else if(k[0]==='s'){let [,x,y]=spots[+k[1]];fly(x,y,Math.min(w/[355,148,310][+k[1]],h/[235,94,172][+k[1]]),.98)}
+ else if(k[0]==='s'){let [,x,y]=spots[+k[1]];fly(x,y,Math.min(w/[355,148,310][+k[1]],h/[235,94,172][+k[1]]),.98);open17(spots[+k[1]][0])}
  else if(k[0]==='d'){
  let {d,x,y,a}=districts[+k.slice(1)];district=d
  let dx=Math.max(250,...a.map(p=>Math.abs(p.x-x))),dy=Math.max(200,...a.map(p=>Math.abs(p.y-y)))
