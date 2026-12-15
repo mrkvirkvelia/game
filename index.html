@@ -331,6 +331,22 @@ body{--L:max(14px,env(safe-area-inset-left));--R:max(14px,env(safe-area-inset-ri
 body:not(.tc).showCity #desktopMenu{display:block;position:fixed;left:120px;bottom:212px;z-index:10;background:#092c58;color:white;border:1px solid #fff;border-radius:12px;width:84px;min-height:34px;font:700 14px system-ui}
 body:not(.tc) #log{bottom:257px}
 @media(max-height:410px){#atlas header b{display:none}#atlas .head{padding:6px 10px}#atlas .head b{font-size:16px}#atlas .head button{margin-bottom:1px}#atlas .rows button{padding:9px 10px}}
+#ovbox:has(.higHeader){display:block;width:min(840px,100%);height:min(430px,100%);padding:0 14px 14px;background:#f4f7fc}
+.higHeader{position:sticky;top:0;background:#f4f7fc;z-index:5;padding-bottom:11px}
+.higHeader .menuTitle{position:static;background:none}
+.higHeader h2{font-size:21px}
+.higTabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid #d1dcec;padding-bottom:7px}
+.higTabs button{border:none;padding:7px 11px;min-height:35px;background:transparent;color:#456187;font:650 14px system-ui;border-radius:9px;touch-action:manipulation}
+.higTabs button[aria-selected=true]{background:#082e60;color:#fff}
+#ovbox .higHeader~.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#ovbox .higHeader~.mgrid button{display:flex;align-items:center;gap:6px;border:1px solid #d9e2ed;border-radius:12px;background:white;min-width:0;min-height:52px;font:650 14px/1.22 system-ui;text-align:left;color:#12335a;padding:9px 13px;margin:0;touch-action:pan-y}
+#ovbox .higHeader~.mgrid .priority{background:#135cd1;color:white}
+#ovbox .higHeader~.mgrid .g{background:#137657;color:white}
+#ovbox .higHeader~.mgrid button[hidden],.higHelp[hidden]{display:none!important}
+#ovbox .higHeader~.mgrid b{width:auto;font-size:15px}
+.higHelp{margin-top:10px;padding:5px 12px;background:white;border-radius:12px}
+@media(max-width:920px){.higTabs button{padding:6px 8px;font-size:13px}#ovbox .higHeader~.mgrid button{min-height:46px;font-size:13px}}
+@media(max-width:670px){.higTabs button{font-size:12px;padding:5px 6px}.higHeader .menuTitle{padding:4px 0}#ovbox .higHeader~.mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head>
 <body>
 <div id="load"><div class="wm">HOMES<span>IN <svg viewBox="0 0 10 10"><path fill="#E3172D" d="M4 0h2v4h4v2H6v4H4V6H0V4h4z"/></svg> GEORGIA</span></div><div>Зажги город</div><div class="pb"><i id="lpb"></i></div><div id="lmsg">Загружаю город…</div></div>
@@ -366,9 +382,9 @@ body:not(.tc) #log{bottom:257px}
 <script>
 (()=>{
 const spots=[
- ['Рике',2400,1940,'Парк Рике','На левом берегу Куры. Отсюда мост Мира ведёт в Старый город.', 'Авлабари'],
- ['Метехи',2500,2310,'Храм Метехи','Церковь на скале у Метехского моста. На противоположном берегу — квартал Абанотубани.','Авлабари'],
- ['Нарикала',2290,2540,'Крепость Нарикала','Крепостные стены на склоне над Старым Тбилиси. К северу — река и парк Рике.','Старый Тбилиси']]
+ ['Рике',2392,1992,'Парк Рике','На левом берегу Куры. Отсюда мост Мира ведёт в Старый город.', 'Авлабари'],
+ ['Метехи',2470,2306,'Храм Метехи','Церковь на скале у Метехского моста. На противоположном берегу — квартал Абанотубани.','Авлабари'],
+ ['Нарикала',2215,2565,'Крепость Нарикала','Крепостные стены на склоне над Старым Тбилиси. К северу — река и парк Рике.','Старый Тбилиси']]
 let data
 async function load(){
  if(!data)data=Promise.all(['map','buildings'].map(async k=>{const r=await fetch('./data/'+k+'.json');if(!r.ok)throw Error(k);return r.json()})).then(([m,b])=>{
@@ -391,12 +407,12 @@ let $=q=>root.querySelector(q),cv=$('canvas'),g=cv.getContext('2d'),head=$('.hea
 const labels={Rustaveli:'Руставели',Vorontsov:'Воронцово'},name=d=>labels[d]||d
 const districts=[...new Set(items.map(p=>p.dist))].map(d=>{let a=items.filter(p=>p.dist===d),avg=k=>a.reduce((s,p)=>s+p[k],0)/a.length;return {d,a,x:avg('x'),y:avg('y')}}).sort((a,b)=>b.a.length-a.a.length)
 const full=()=>Math.min(w/8200,h/7450),clamp=(v,a,b)=>Math.max(a,Math.min(v,b))
-let bearing=0
+let bearing=0,renderTown
 const turn=(x,y,b=bearing)=>[[x,y],[-y,x],[-x,-y],[y,-x]][b]
 const project=(x,y)=>{let [a,b]=turn(x-cx,y-cy);return [w/2+a*z,h/2+b*z*Math.cos(angle)]}
 const X=x=>(x-cx)*z+w/2,Y=y=>(y-cy)*z*Math.cos(angle)+h/2
 function invalidate(){if(!raf&&!closed)raf=requestAnimationFrame(paint)}
-function fly(x,y,scale,a=angle){anim={x,y,scale:clamp(scale,full(),5),a,from:[cx,cy,z,angle],t:performance.now()};invalidate()}
+function fly(x,y,scale,a=angle){anim={x,y,scale:clamp(scale,full(),12),a,from:[cx,cy,z,angle],t:performance.now()};invalidate()}
 function size(){let old=z&&full();w=cv.clientWidth;h=cv.clientHeight;dpr=Math.min(2,devicePixelRatio||1);cv.width=w*dpr;cv.height=h*dpr;z=old?Math.max(full(),z*full()/old):full();invalidate()}
 let observer=new ResizeObserver(size);observer.observe(cv);size()
 function pin(x,y,text,key,color,center=false){
@@ -430,6 +446,7 @@ function paint(now){
  }
  if(z>(anim?.43:.092))for(const b of map.buildings){
  let [x,y]=project(b.x,b.y)
+ if(Math.abs(b.x-2472)<34&&Math.abs(b.y-2306)<25||Math.abs(b.x-2215)<110&&Math.abs(b.y-2565)<44||Math.abs(b.x-2294)<28&&Math.abs(b.y-2341)<25)continue
  if(x< -180*z||x>w+180*z||y< -180*z||y>h+220*z)continue
  let v=b.h*Math.tan(angle),[ux,uy]=turn(0,-v,(4-bearing)%4)
  if(v>1&&z>.22){
@@ -442,25 +459,12 @@ function paint(now){
  if(v>1&&z>.22)g.translate(-ux,-uy)
  }
 }
-if(z>.32&&Math.hypot(cx-2300,cy-2200)<1250+w/z){
- const meshes=window.CAMPAIGN_LANDMARKS?.meshes
- if(!meshes||anim)landmarks(g,Math.tan(angle))
- else for(let m of meshes){
-  let p=m.position,idx=m.index?.length?m.index:null,n=idx?idx.length:p.length/3
-  g.fillStyle=m.color?.length?'rgb('+m.color.slice(0,3).join(',')+')':typeof m.base==='number'?'#'+m.base.toString(16).padStart(6,'0'):m.base
-  g.beginPath()
-  for(let i=0;i<n;i+=3){
-   for(let k=0;k<3;k++){
-    let j=3*(idx?idx[i+k]:i+k),[dx,dy]=turn(0,-p[j+1]*Math.tan(angle),(4-bearing)%4)
-    if(k===0)g.moveTo(p[j]+dx,p[j+2]+dy);else g.lineTo(p[j]+dx,p[j+2]+dy)
-   }
-   g.closePath()
-  }
-  g.fill()
- }
-}
 g.restore()
-if(map&&!anim&&z>.32){
+if(z>.21&&Math.hypot(cx-2250,cy-2250)<850+Math.hypot(w,h)/z&&window.CAMPAIGN_LANDMARKS){
+ renderTown??=makeTown(window.CAMPAIGN_LANDMARKS.meshes)
+ renderTown(g,w,h,dpr,cx,cy,z,angle,bearing,!!anim)
+}
+if(map&&!anim&&z>.32&&!active.startsWith("s")){
  let used=[],seen=new Set()
  g.font='600 11px system-ui';g.lineWidth=3;g.strokeStyle='#fffdf5';g.fillStyle='#59616a';g.textAlign='center'
  for(let a of map.roads.slice(0,5))for(let q of a){
@@ -472,12 +476,12 @@ if(map&&!anim&&z>.32){
 if(active==='all'){
  districts.forEach(({d,x,y,a},i)=>{[x,y]=project(x,y);if(x>-10&&x<w+10&&y>0&&y<h){dot(x,y,'#103760',4);pin(x,y,name(d)+'  '+a.length,'d'+i,'#103760',true)}})
 }else{
- const pts=district?filtered():items
+ const pts=district?filtered():active.startsWith('s')?[]:items
  for(const p of pts){let [x,y]=project(p.x,p.y);if(x<0||x>w||y<0||y>h)continue;dot(x,y,p.svc==='rent'?'#1164d3':'#bc531b',5);hits.push([x-10,y-10,x+10,y+10,'p'+p.id])}
  if(sel){let [x,y]=project(sel.x,sel.y);dot(x,y,'#de2344',8);pin(x,y,price(sel),'p'+sel.id,'#c11939')}
 }
-if(z>.17||active.startsWith('s'))spots.forEach(([n,x,y],i)=>{[x,y]=project(x,y);if(x>0&&x<w&&y>0&&y<h){dot(x,y,'#a0442a',5);pin(x,y,n,'s'+i,active==='s'+i?'#d64c22':'#743923')}})
-if(player){let [x,y]=project(player.x,player.y);dot(x,y,'#1463f0',7);if(active==='me')pin(x,y,'Вы здесь','me','#1261cc')}
+if(z>.17&&!active.startsWith('s'))spots.forEach(([n,x,y],i)=>{[x,y]=project(x,y);if(x>0&&x<w&&y>0&&y<h){dot(x,y,'#a0442a',5);pin(x,y,n,'s'+i,active==='s'+i?'#d64c22':'#743923')}})
+if(player&&!active.startsWith("s")){let [x,y]=project(player.x,player.y);dot(x,y,'#1463f0',7);if(active==='me')pin(x,y,'Вы здесь','me','#1261cc')}
 $('nav button').textContent=angle>.3?'2D':'3D'
 }
 function filtered(){return items.filter(p=>p.dist===district&&(!filter||filter===p.svc))}
@@ -503,15 +507,15 @@ function panel(reset=true){
 function distance(p){let [,x,y]=spots[+active[1]];return (p.x-x)**2+(p.y-y)**2}
 function card(p){return btn('p'+p.id,esc(p.addr||p.id)+'<small>'+price(p)+' · '+p.area+' м² · '+(p.svc==='rent'?'Аренда':'Продажа')+'</small>',p===sel?'sel':'')}
 function act(k){
- if(k==='turn'){anim=null;bearing=(bearing+1)%4;invalidate();return}
+ if(k==='turn'){if(anim){cx=anim.x;cy=anim.y;angle=anim.a;z=anim.scale;anim=null}bearing=(bearing+1)%4;invalidate();return}
  if(k==='exit'){closed=true;observer.disconnect();cancelAnimationFrame(raf);root.remove();close();return}
  if(k==='route'&&sel){route(sel);act('exit');return}
- if(k==='plus'||k==='minus'||k==='tilt'){fly(cx,cy,k==='tilt'?z:z*(k==='plus'?1.7:1/1.7),k==='tilt'?(angle>.3?0:.82):angle);return}
+ if(k==='plus'||k==='minus'||k==='tilt'){if(anim){cx=anim.x;cy=anim.y;angle=anim.a;z=anim.scale;anim=null}fly(cx,cy,k==='tilt'?z:z*(k==='plus'?1.7:1/1.7),k==='tilt'?(angle>.3?0:.82):angle);return}
  if(k[0]==='f'){let a=districts.findIndex(t=>t.d===district);act('d'+a);filter=['','rent','sale'][+k[1]];sel=null;panel();invalidate();return}
  sel=null;if(k[0]!=='p')filter='';district='';active=k
  bearing=0; if(k==='all')fly(0,0,full(),0)
  else if(k==='me'){district=items.reduce((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)<Math.hypot(b.x-player.x,b.y-player.y)?a:b).dist;fly(player.x,player.y,1,.45)}
- else if(k[0]==='s'){let [,x,y]=spots[+k[1]];fly(x,y,Math.min(w/530,h/335),.84)}
+ else if(k[0]==='s'){let [,x,y]=spots[+k[1]];fly(x,y,Math.min(w/[355,148,310][+k[1]],h/[235,94,172][+k[1]]),.98)}
  else if(k[0]==='d'){
  let {d,x,y,a}=districts[+k.slice(1)];district=d
  let dx=Math.max(250,...a.map(p=>Math.abs(p.x-x))),dy=Math.max(200,...a.map(p=>Math.abs(p.y-y)))
@@ -525,7 +529,7 @@ root.onclick=e=>{let k=e.target.closest('button')?.dataset.a;if(k)act(k)}
 let fingers=new Map(),moved=false,start
 const pos=e=>{let a=point(e,cv);return [a[0]/dpr,a[1]/dpr]}
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);anim=null;start=pos(e);fingers.set(e.pointerId,start);moved=fingers.size>1}
-function zoom(f,x,y){let old=z;z=clamp(z*f,full(),5);let [a,b]=turn(x-w/2,(y-h/2)/Math.cos(angle),(4-bearing)%4);cx+=a*(1/old-1/z);cy+=b*(1/old-1/z)}
+function zoom(f,x,y){let old=z;z=clamp(z*f,full(),12);let [a,b]=turn(x-w/2,(y-h/2)/Math.cos(angle),(4-bearing)%4);cx+=a*(1/old-1/z);cy+=b*(1/old-1/z)}
 cv.onpointermove=e=>{
  let old=fingers.get(e.pointerId);if(!old)return
  let [x,y]=pos(e),[a,b]=old
@@ -541,36 +545,78 @@ function init(){load().then(m=>{map=m;$('.info').textContent='';invalidate()}).c
 init();panel();invalidate()
 return ()=>act('exit')
 }
-// Project walls and roofs in the same metre coordinate system as the map.
-function landmarks(g,t){
-function poly(c,p){g.fillStyle=c;g.beginPath();for(let [x,y] of p)g.lineTo(x,y);g.closePath();g.fill()}
-function block(x,y,w,d,h,c='#e3b47d'){
- let a=x-w/2,b=y-d/2,u=x+w/2,v=y+d/2,s=h*t
- poly('#925c42',[[a,b],[u,b],[u,v],[a,v]])
- poly('#b7805a',[[a,v],[u,v],[u,v-s],[a,v-s]])
- poly(c,[[a,b-s],[u,b-s],[u,v-s],[a,v-s]])
-}
-function tower(x,y,r,h,c){
- block(x,y,r*2,r*2,h)
- poly(c,[[x-r-2,y+r-h*t],[x+r+2,y+r-h*t],[x,y-(h+r*1.7)*t-r]])
-}
-g.save();g.translate(2400,1940)
-g.fillStyle='#85bd76';g.beginPath();g.ellipse(0,0,52,106,.43,0,Math.PI*2);g.fill()
-g.strokeStyle='#f7e4bc';g.lineWidth=5;g.beginPath();g.moveTo(-35,91);g.bezierCurveTo(90,-21,-75,24,40,-90);g.stroke()
-for(let i=0;i<36;i++){let a=i*2.4,r=18+(i*13)%31;g.fillStyle=i%2?'#438956':'#60a469';g.beginPath();g.arc(r*Math.cos(a),1.6*r*Math.sin(a)-t*6,5,0,Math.PI*2);g.fill()}
-for(let i=0;i<2;i++){g.save();g.translate(24+i*25,-76);g.rotate(.44);g.fillStyle='#629baf';g.beginPath();g.roundRect(-10,-41,21,81,10);g.fill();g.fillStyle='#c9e6e9';g.fillRect(-6,-38,8,73);g.restore()}
-g.restore()
-block(2500,2310,57,45,8);block(2500,2310-8*t,38,21,19,'#9a4834');block(2500,2310-8*t,20,33,18,'#b6593b')
-tower(2500,2310-26*t,8,14,'#623a36')
-for(let j=-2;j<=2;j++){g.fillStyle='#583932';g.fillRect(2500+j*6,2321-22*t,2,7*t)}
-g.save();g.translate(2290,2540)
-let a=[[-117,3],[-71,-28],[-24,-25],[17,-7],[69,-6],[108,19],[73,38],[12,28],[-46,14],[-93,27]]
-for(let i=0;i<a.length;i++){
- let [x,y]=a[i],[u,v]=a[(i+1)%a.length],n=Math.ceil(Math.hypot(x-u,y-v)/6)
- for(let j=0;j<n;j++)block(x+(u-x)*j/n,y+(v-y)*j/n,8,9,14+j%2*2)
- block(x,y,15,15,24,'#bd865c')
-}
-block(22,12,27,14,17,'#a75037');tower(22,12-17*t,6,9,'#653d36');g.restore()
+// Orthographic 3-D renderer, using the same world projection as the street layer.
+// Keep it independent of the street WebGL context on mobile.
+function makeTown(meshes){
+ const tris=[]
+ function tri(A,B,C,col){
+  const [x,y,z]=A,ax=B[0]-x,ay=B[1]-y,az=B[2]-z,bx=C[0]-x,by=C[1]-y,bz=C[2]-z
+  const i=ay*bz-az*by,j=az*bx-ax*bz,k=ax*by-ay*bx,len=Math.hypot(i,j,k)
+  if(len<1e-6)return
+  let l=.64+.45*Math.max(0,(-.45*i+.77*j+.44*k)/len)+.08*Math.abs(j/len)
+  tris.push([...A,...B,...C,...col.map(n=>Math.min(255,n*l)),Math.min(x,B[0],C[0]),Math.max(x,B[0],C[0]),Math.min(z,B[2],C[2]),Math.max(z,B[2],C[2])])
+ }
+ for(const m of meshes){
+  const p=m.position,id=m.index?.length?m.index:null,base=m.base.slice(1).match(/../g).map(k=>parseInt(k,16)),len=id?id.length:p.length/3
+  for(let i=0;i<len;i+=3){
+   let a=3*(id?id[i]:i),b=3*(id?id[i+1]:i+1),c=3*(id?id[i+2]:i+2)
+   const color=base.map((v,k)=>m.color.length?v*((m.color[a+k]+m.color[b+k]+m.color[c+k])/765)**.52:v)
+   tri(p.slice(a,a+3),p.slice(b,b+3),p.slice(c,c+3),color)
+  }
+ }
+ // Supplement the park where the flattened export only contains the lift.
+ function strip(a,b,c,d,col){tri(a,b,c,col);tri(c,d,a,col)}
+ for(let n=0;n<2;n++){
+  function tube(u,v){
+   const r=8+6*u,dx=Math.cos(v)*r
+   return [2370+26*n+dx+u*(36+n*10),9+u*6+Math.sin(v)*r,1930-u*91+dx*.4+u*u*10]
+  }
+  for(let i=0;i<22;i++)for(let j=0;j<20;j++){
+   let u=i/22,v=j*Math.PI/10,b=(i+1)/22,d=(j+1)*Math.PI/10
+   strip(tube(u,v),tube(b,v),tube(b,d),tube(u,d),i%4?[151,185,196]:[209,222,223])
+   if(i===21)tri(tube(b,v),tube(b,d),[2406+36*n,15,1849],[51,90,112])
+  }
+ }
+ let layer=document.createElement('canvas'),ctx=layer.getContext('2d'),im,depth
+ return function(g,w,h,dpr,cx,cy,z,angle,bearing,moving){
+  let scale=Math.min(dpr,moving?1:2),W=Math.round(w*scale),H=Math.round(h*scale)
+  if(!W||!H)return
+  if(layer.width!==W||layer.height!==H||!im){
+   layer.width=W;layer.height=H;im=ctx.createImageData(W,H);depth=new Float32Array(W*H)
+  }
+  const pixels=im.data;pixels.fill(0);depth.fill(-1e8)
+  let a=bearing*Math.PI/2,co=Math.cos(a),si=Math.sin(a),tilt=Math.sin(angle),up=Math.cos(angle),f=z*scale
+  function project(x,y,b,i,shadow){
+   x-=cx;b-=cy
+   if(shadow){x+=y*.52;b-=y*.48;y=0}
+   const u=si*x+co*b
+   v[i]=W/2+(co*x-si*b)*f;v[i+1]=H/2+(u*up-y*tilt)*f;v[i+2]=u*tilt+y*up
+  }
+  let v=new Float64Array(9),rad=Math.hypot(w,h)/(2*z*up)+120
+  for(let pass=moving?1:0;pass<2;pass++)for(let t of tris){
+   if(t[12]>cx+rad||t[13]<cx-rad||t[14]>cy+rad||t[15]<cy-rad)continue
+   for(let j=0;j<9;j+=3)project(t[j],t[j+1],t[j+2],j,!pass)
+   const x=v[0],y=v[1],u=v[3],q=v[4],p=v[6],b=v[7]
+   let left=Math.max(0,Math.ceil(Math.min(x,u,p))),right=Math.min(W-1,Math.max(x,u,p)),top=Math.max(0,Math.ceil(Math.min(y,q,b))),bottom=Math.min(H-1,Math.max(y,q,b))
+   if(left>right||top>bottom)continue
+   let det=(q-b)*(x-p)+(p-u)*(y-b)
+   if(Math.abs(det)<1e-6)continue
+   let m=(q-b)/det,n=(p-u)/det,r=(b-y)/det,s=(x-p)/det
+   for(let row=top;row<=bottom;row++){
+    let A=m*(left-p)+n*(row-b),B=r*(left-p)+s*(row-b)
+    for(let col=left;col<=right;col++,A+=m,B+=r){
+     let C=1-A-B
+     if(A<-.0001||B<-.0001||C<-.0001)continue
+     let idx=row*W+col,k=idx*4
+     if(!pass){pixels[k]=29;pixels[k+1]=40;pixels[k+2]=51;pixels[k+3]=65;continue}
+     let d=A*v[2]+B*v[5]+C*v[8]
+     if(depth[idx]>=d)continue
+     depth[idx]=d;pixels[k]=t[9];pixels[k+1]=t[10];pixels[k+2]=t[11];pixels[k+3]=255
+    }
+   }
+  }
+  ctx.putImageData(im,0,0);g.drawImage(layer,0,0,w,h)
+ }
 }
 
 let dismiss=null
@@ -625,21 +671,22 @@ overlay=function(html){
  const title=box.querySelector('h2');title.before(bar);bar.append(title,button('hideMenu','Закрыть ×',()=>back.click()))
  title.textContent=apt?'В квартире':'Меню'
  const actions=[]
- function item(text,fn,priority=false){
- const b=button('',text,()=>{back.click();queueMicrotask(()=>{reset();fn()})});b.className='menuOption'+(priority?' priority':'');actions.push(b)
+ function item(text,fn,priority=false,section="Игра"){
+ const b=button('',text,()=>{back.click();queueMicrotask(()=>{reset();fn()})});b.className='menuOption'+(priority?' priority':'');b.dataset.section=section;actions.push(b)
  }
- item('Карта Тбилиси',()=>atlas(),true)
+ item('Открыть карту',()=>atlas(),true)
+ item('Весь Тбилиси',()=>atlas(),true,'Карта')
  if(S.campaign&&!party)item('Давид · помощь',campaignHelp,true)
  if(!apt&&!party){
- item('Рике',()=>atlas('s0'));item('Метехи',()=>atlas('s1'));item('Нарикала',()=>atlas('s2'))
- item('Где я',()=>atlas('me'))
- if(S.target)item('Убрать маршрут',()=>{S.target=null;routePath=null;routeFor=''})
- if(PL.car?.mine&&window.FP)item(FP.cabin?'Внешняя камера':'В салон',()=>{if(!FP.on)FP.toggle();FP.cabin=!FP.cabin})
+ for(let [i,place] of spots.entries())item(place[0],()=>atlas('s'+i),false,'Карта')
+ item('Где я',()=>atlas('me'),false,'Карта')
+ if(S.target)item('Убрать маршрут',()=>{S.target=null;routePath=null;routeFor=''},false,'Карта')
+ if(PL.car?.mine&&window.FP)item(FP.cabin?'Внешняя камера':'В салон',()=>{if(!FP.on)FP.toggle();FP.cabin=!FP.cabin},false,'Камера')
  }
  if(!party){
- for(const [v,t] of [['home','Телефон'],['crm','CRM'],['tg','Канал'],['map','Карта заданий'],['std','Стандарты'],['me','Профиль'],['set','Настройки']])item(t,()=>openPhone(v))
- if(!PL.car)item('Сделать фото',()=>{pressed.f=true})
- if(!apt)item('Действие рядом',activateAction)
+ for(const [v,t] of [['home','Телефон'],['crm','CRM'],['tg','Канал'],['map','Карта заданий'],['std','Стандарты'],['me','Профиль'],['set','Настройки телефона']])item(t,()=>openPhone(v),false,v==='map'?'Карта':v==='set'?'Настройки':'Работа')
+ if(!PL.car)item('Сделать фото',()=>{pressed.f=true},false,apt?'Съёмка':'Камера')
+ if(!apt)item('Действие рядом',activateAction,false,'Управление')
  }
  if(window.FP){
  for(const [label,k] of [['↶ Камера влево',-1],['↷ Камера вправо',1],['Сбросить камеру',0]])item(label,()=>{
@@ -647,15 +694,15 @@ overlay=function(html){
  if(!k){FP.pitch=FP.look=0;FP.yaw=INT?.yaw0??PL.car?.a??PL.a??0}
  else if(PL.car&&!party&&!apt){FP.look=k*Math.PI/2;FP.lookT=3}
  else FP.yaw+=k*Math.PI/2
- })
+ },false,'Камера')
  }
  if(!apt&&!party)item('Обучение · Главы',campaignJournal)
- if(party)item('Занятия в Joys',partyActivities)
- if(S.party){item('Вечер команды',partyStory);item('Альбом',partyAlbum);item('Камера телефона',realCorporateCamera)}
- if(party)item('Выйти на улицу',leavePartyRoom)
+ if(party)item('Занятия в Joys',partyActivities,false,'Joys')
+ if(S.party){item('Вечер команды',partyStory,false,'Joys');item('Альбом',partyAlbum,false,'Joys');item('Камера телефона',realCorporateCamera,false,'Joys')}
+ if(party)item('Выйти на улицу',leavePartyRoom,false,'Joys')
  if(!apt){
- if(TG?.isFullscreen||document.fullscreenElement||document.webkitFullscreenElement)item('Свернуть экран',()=>{if(TG)TG.exitFullscreen();else (document.exitFullscreen||document.webkitExitFullscreen)?.call(document)})
- if(TG?.isVersionAtLeast('8.0'))item(TG.isOrientationLocked?'Разрешить поворот':'Закрепить экран',()=>TG.isOrientationLocked?TG.unlockOrientation():TG.lockOrientation())
+ if(TG?.isFullscreen||document.fullscreenElement||document.webkitFullscreenElement)item('Свернуть экран',()=>{if(TG)TG.exitFullscreen();else (document.exitFullscreen||document.webkitExitFullscreen)?.call(document)},false,'Настройки')
+ if(TG?.isVersionAtLeast('8.0'))item(TG.isOrientationLocked?'Разрешить поворот':'Закрепить экран',()=>TG.isOrientationLocked?TG.unlockOrientation():TG.lockOrientation(),false,'Управление')
  if(!grid.querySelector('[data-m="restart"]'))item('Главное меню',()=>{saveGame(true);location.reload()})
  }
  const view=grid.querySelector('[data-m="view"]')
@@ -663,6 +710,36 @@ overlay=function(html){
  if(view&&window.FP)view.textContent=FP.on?'Вид сверху · Играть':'Камера за героем'
  const first=apt?grid.querySelector('[data-m="exit"]'):grid.querySelector('[data-m="route"]')
  first.after(...actions)
+ const tabs=document.createElement('div')
+ tabs.className='higTabs';tabs.setAttribute('role','tablist')
+ const wrap=document.createElement('div');wrap.className='higHeader'
+ bar.before(wrap);wrap.append(bar,tabs)
+ const pages=new Map()
+ const names={back:'Игра',save:'Игра',restart:'Игра',route:'Карта',view:'Камера',help:'Управление',mute:'Настройки',gfx:'Настройки',inst:'Настройки',fs:'Настройки',talk:'Съёмка',rec:'Съёмка',exit:'Съёмка'}
+ const sections=['Игра','Карта','Управление','Камера','Работа','Съёмка','Joys','Настройки']
+ const guide=document.createElement('div');guide.className='higHelp'
+ grid.after(guide)
+ guide.innerHTML=ctrlHelp()
+ if(apt&&!grid.querySelector('[data-m="view"]'))names.help='Съёмка'
+ if(apt){const help=button('moveHelp','Управление',()=>select('Управление'));help.className='menuOption';help.dataset.section='Управление';grid.append(help)}
+ for(let b of grid.querySelectorAll('button')){
+  let page=b.dataset.section||names[b.dataset.m]||'Игра'
+  if(!pages.has(page))pages.set(page,[])
+  pages.get(page).push(b)
+ }
+ function select(page){
+   for(let tab of tabs.children)tab.setAttribute('aria-selected',String(tab.textContent===page))
+   for(let [name,list] of pages)for(let b of list)b.hidden=page!==name||b.id==='moveHelp'
+   guide.hidden=page!=='Управление'
+   if(apt){let summary=box.querySelector('p.mut');if(summary)summary.hidden=page!=='Съёмка'}
+   box.scrollTop=0
+ }
+ for(const page of sections)if(pages.has(page)){
+  const b=button('',page,()=>select(page))
+  b.setAttribute('role','tab');tabs.append(b)
+ }
+ select(apt?'Съёмка':party?'Joys':'Игра')
+
 }
 const oldLoop=loop
 loop=function(t){if(dismiss){lastT=t;requestAnimationFrame(loop);return}oldLoop(t)}
@@ -688,7 +765,7 @@ $('mission').addEventListener('touchmove',e=>e.stopPropagation(),{passive:true})
 })();
 boot();</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
-<script type="module" src="fp.js?v=zazhgi-20261215-3"></script>
+<script type="module" src="fp.js?v=oldtown-4"></script>
 </body>
 </html>
 
