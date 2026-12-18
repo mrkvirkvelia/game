@@ -1,5 +1,6 @@
 /* Агент Тбилиси — вид от первого лица (Three.js). Мир строится из тех же данных OSM, что и вид сверху. */
 import * as THREE from 'three';
+import {lisiHouse} from './lisi-house.mjs?v=lisi1';
 import { makeFlightTerrain } from './flight-terrain.mjs?v=street3';
 import { streetDetails } from './street-detail.mjs?v=street3';
 import { buildBridges } from './bridges.mjs?v=roads2';
@@ -265,6 +266,7 @@ function buildTrees() {
   // Keep trees in all districts, but submit only nearby blocks to the GPU.
   const tiles=new Map();
   for(const spot of spots){
+    if(Lisi.house&&hyp(spot[0]-Lisi.origin[0]+21,spot[1]-Lisi.origin[1]-4)<76)continue;
     const key=Math.floor(spot[0]/160)+','+Math.floor(spot[1]/160);
     if(!tiles.has(key))tiles.set(key,[]);
     tiles.get(key).push(spot);
@@ -1025,8 +1027,9 @@ FP.show = on => {
 FP.init = () => {
   if (FP.ready) return;
   bucket = new Map();
-  for (let i = 0; i < W_.blds.length; i++) { const b = W_.blds[i];if(campaignLandmarkAt(b.cx,b.cy))continue;const k = Math.floor(b.cx / BCH) + ',' + Math.floor(b.cy / BCH); let a = bucket.get(k); if (!a) bucket.set(k, a = []); a.push(i); }
+  for (let i = 0; i < W_.blds.length; i++) { const b = W_.blds[i];if(b.lisi||campaignLandmarkAt(b.cx,b.cy))continue;const k = Math.floor(b.cx / BCH) + ',' + Math.floor(b.cy / BCH); let a = bucket.get(k); if (!a) bucket.set(k, a = []); a.push(i); }
   ground.visible=false;flightGround=makeFlightTerrain(THREE,scene,FlightWorld,LITE);FP.flightGround=flightGround;flightGround.decorateRoofs(M.plain);FP.bridges=buildBridges(THREE,scene,FlightWorld);buildTrees();buildHills();
+  if(Lisi.house)FP.lisi=lisiHouse(THREE,scene,Lisi.house);
   buildMergedOldTown();if(!hero)makeHero(); FP.ready = true; FP.warm = true; FP.yaw = PL.car ? PL.car.a : PL.a || 0;
 };
 let lastCar = null, vfov = 70, drawCabin = null; FP.cabin = false;
@@ -1069,6 +1072,8 @@ FP.frame = dt => {
   if (FP.inside) { const fx=Math.cos(car.a),fz=Math.sin(car.a),vyaw=car.a+FP.look;
     ex=car.x+fx*.1+fz*.4;ez=car.y+fz*.1-fx*.4;ey=baseH+1.42;camera.position.set(ex,ey,ez);camera.lookAt(ex+Math.cos(vyaw),ey+Math.sin(FP.pitch)*.4+Math.tan(pose.pitch),ez+Math.sin(vyaw));
   }
+  if(FP.lisi)FP.lisi.visible=hyp(tx-Lisi.house.cx,tz-Lisi.house.cy)<900;
+  if(Lisi.auto&&!FP.inside)Lisi.camera(camera,baseH);
   const cabButton=document.getElementById('tCab');if(cabButton) cabButton.textContent=FP.inside?'Снаружи':'В салон';
   // the hero
   hero.visible = !car || car.kind === 'scooter';

@@ -78,7 +78,10 @@ async function boot() {
     const BLD = await fetchJSON('data/buildings.json', 35, 85);
     $('lmsg').textContent = 'Строю Тбилиси: улицы, дома, мосты…'; $('lpb').style.width = '90%';
     await new Promise(r => setTimeout(r, 30));
-    buildWorld(MAP, BLD);await FlightWorld.load();FlightWorld.prepare();buildMini();
+    try{await Lisi.extend(MAP,BLD);}catch(err){console.warn(err);}
+    buildWorld(MAP, BLD);
+    if(Lisi.path){Lisi.house=W_.blds.at(-1);Lisi.house.lisi=true;}
+    await FlightWorld.load();FlightWorld.prepare();buildMini();
     LST = LS.listings; METRO = LS.metro.map(([n, x, y]) => ({ n, x, y }));
     const acc = {};
     for (const l of LST) if (l.svc === 'rent' && l.area > 15) { (acc[l.dist] = acc[l.dist] || []).push(l.price / l.area); }
@@ -90,13 +93,17 @@ async function boot() {
     await campaignLoad();
     try { ATENI_BOUNDS = await (await fetch('data/ateni-bounds.json')).json(); } catch (e) { console.warn('План Атени не загрузился, используется базовая планировка'); }
     $('load').style.display = 'none';
-    resize(); startScreen();
+    resize();
+    if(Lisi.path&&new URLSearchParams(location.search).get('drive')==='111')Lisi.start(true);
+    else if(Lisi.path&&new URLSearchParams(location.search).get('district')==='lisi')Lisi.district();
+    else startScreen();
     requestAnimationFrame(loop);
   } catch (e) { $('lmsg').textContent = 'Не удалось загрузить карту: ' + e.message; console.error(e); }
 }
 
 /* ---------- start / save ---------- */
 function startScreen() {
+  if(Lisi.active){location.href='./';return;}
   let saved = null; try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { }
   modal++;
   overlay(`<div class="wm" style="text-align:left;padding:0">HOMES<span>IN <svg viewBox="0 0 10 10"><path fill="#E3172D" d="M4 0h2v4h4v2H6v4H4V6H0V4h4z"/></svg> GEORGIA</span></div>
@@ -120,6 +127,7 @@ function startScreen() {
   if (saved) $('cont').onclick = () => { audioInit(); loadState(saved); closeOverlay(); modal--; toast(`День ${S.day}`, fmtT(S.t)); };
 }
 function saveGame(silent) {
+  if(Lisi.active)return;
   if(S.campaign){campaignSave();return;}
   if (S.demo || S.party) return;
   try {
@@ -342,6 +350,7 @@ function updHUD() {
   const mt = missionText(); $('mtext').textContent = document.body.classList.contains('tc') ? mt.replace(/\(Tab\)/g, '(кнопка ☎ CRM)').replace(/\(G\)/g, '(тап по задаче)').replace(/\(E\)/g, '(красная кнопка)').replace(/ \(Пробел\)/g, '') : mt;
 }
 function routeToTask() {
+  if(Lisi.active){Lisi.navigate();return;}
   if(S.campaign&&S.campaign.phase==='brief'){campaignRouteMentor();return;}
   if (S.party && S.party.phase === 'drive') { corpRoute(); return; }
   const p = PL.car || PL; const pick = S.leads.filter(l => l.st === 'agreed' || l.st === 'showing').sort((a, b) => (a.st === 'agreed' ? a.appt : a.show) - (b.st === 'agreed' ? b.appt : b.show))[0];
@@ -350,6 +359,8 @@ function routeToTask() {
   routeFor = '';
 }
 function missionText() {
+  if(Lisi.active&&S.target){const d=hyp(PL.x-S.target.x,PL.y-S.target.y);return d<45?'Лиси · вы у дома 111/1 · откройте квартиру':'До Пермцерта 111/1 · '+Math.round(d)+' м по прямой';}
+  if(Lisi.active)return Lisi.auto?'Пермцерта 111/1 · дом слева · автопроезд':'Лиси · Пермцерта 111/1 · управление вручную';
   const L = S.leads;
   const live = L.find(l => l.st === 'showing') || L.find(l => l.st === 'agreed') || L.find(l => l.st === 'shot') || L.find(l => l.st === 'registered') || L.find(l => l.st === 'published' && l.client) || L.find(l => l.st === 'new');
   if (INT) return `Съёмка: ${INT.shots.length} фото. Нужны все комнаты, экстерьер и минимум 9 кадров. Выход — у входной двери (E).`;
@@ -1145,6 +1156,7 @@ $('scr').addEventListener('click', e => {
   if (a === 'save') saveGame();
   if (a === 'mute') { muted = !muted; renderPhone('set'); }
   if (a === 'help') { closePhone(); modal++; overlay(`<h2>Управление</h2>${ctrlHelp()}<p class="mut">Сесть можно в любую машину (E). Самокаты и каршеринг — поминутно. Метро — красные «M»: быстрые поездки по городу. Маршрут к ближайшей задаче — <kbd>G</kbd>.</p><button class="big" id="go">Ок</button>`); $('go').onclick = () => { closeOverlay(); modal--; }; }
+  if (a === 'reset'&&Lisi.active){location.href='./';return;}
   if (a === 'reset') { try { localStorage.removeItem(SAVE_KEY); } catch (e2) { } closePhone(); startScreen(); }
   if (a === 'tow') { if (PL.car === MYCAR) return log('Вы уже в своей машине'); if (S.money < 15) return log('Не хватает денег'); const nr = nearestRoad(PL.x, PL.y, 80); if (!nr) return log('Рядом нет дороги'); S.money -= 15; S.t += 20; MYCAR.x = nr.qx; MYCAR.y = nr.qy; MYCAR.a = Math.atan2(nr.dy, nr.dx); MYCAR.vx = MYCAR.vy = 0; if (!ent.cars.includes(MYCAR)) ent.cars.push(MYCAR); log('Prius подогнали к вам'); renderPhone('me'); }
   if (a === 'fixcar') { const c = Math.ceil((100 - MYCAR.hp) * .8); if (S.money < c) return log('Не хватает денег'); S.money -= c; MYCAR.hp = 100; log('Машина отремонтирована'); renderPhone('me'); }
@@ -1381,6 +1393,7 @@ function drawRoute() {
 /* ---------- markers ---------- */
 function markerList() {
   const m = [];
+  if(Lisi.house&&!Lisi.auto)m.push({x:Lisi.origin[0]-21,y:Lisi.origin[1]+7,lab:'Пермцерта 111/1',col:'#e3172d',icon:'Л',small:1});
   if(S.campaign&&S.campaign.phase==='brief'){const c=campaignPlace();m.push({x:c.x,y:c.y,col:'#e8b765',lab:'Давид · наставник',icon:'Д',big:1});}
   if (S.party && S.party.phase === 'drive') m.push({ x: S.party.ex, y: S.party.ey, col: '#b267e6', lab: 'Joys · 15 декабря · 18:00', icon: 'J', big: 1 });
   for (const k of ['chiti', 'stamba']) { const p = PLACES[k]; m.push({ x: p.ex, y: p.ey, col: p.col, lab: p.name, icon: k === 'chiti' ? 'C' : 'H' }); }
@@ -1442,11 +1455,12 @@ let streetT = 0, lastStreet = '';
 function updStreet(dt, p) {
   streetT -= dt; if (streetT <= 0) { streetT = .5; const r = nearestRoad(p.x, p.y, 30); const nm = r ? (r.r.ru || r.r.en) : ''; const d = districtAt(p.x, p.y); const s = `${esc(nm)}${PL.car ? `<small>${esc(d)} · ${Math.round(Math.abs(PL.car.v) * 3.6)} км/ч${PL.car.kind === 'scooter' ? ' · заряд ' + PL.car.bat + '%' + (PL.car.rent ? ' · ' + usd(PL.car.rent.plan.start + Math.max(1, Math.round(S.t - PL.car.rent.t)) * PL.car.rent.plan.min) : '') : PL.car.share ? ' · каршеринг ' + usd(PL.car.rent.plan.start + Math.max(1, Math.round(S.t - PL.car.rent.t)) * PL.car.rent.plan.min) : PL.car.hp < 100 ? ' · машина ' + Math.round(PL.car.hp) + '%' : ''}</small>` : `<small>${esc(d)}</small>`}`; if (s !== lastStreet) { $('street').innerHTML = s; lastStreet = s; } }
 }
-function districtAt(x, y) { let best = null, bd = 1e12; for (const l of LST) { const d = (l.x - x) ** 2 + (l.y - y) ** 2; if (d < bd && /^[А-Я]/.test(l.dist)) { bd = d; best = l.dist; } } return best || ''; }
+function districtAt(x, y) { if(Lisi.path&&hyp(x-Lisi.origin[0],y-Lisi.origin[1])<1150)return 'Лиси'; let best = null, bd = 1e12; for (const l of LST) { const d = (l.x - x) ** 2 + (l.y - y) ** 2; if (d < bd && /^[А-Я]/.test(l.dist)) { bd = d; best = l.dist; } } return best || ''; }
 function loop(t) {
   const dt = Math.min(.05, (t - lastT) / 1000 || .016); lastT = t;
   if (!PL) { requestAnimationFrame(loop); return; }
   touchMode();
+  if(Lisi.active)$('lisiBar').style.display=modal||phoneOn||dlgState.on||INT?'none':'flex';
   campaignTick(dt);
   partyStoryTick();
   if(window.JoysMusic)JoysMusic.sync();
@@ -1461,8 +1475,8 @@ function loop(t) {
     if (PARTY_ROOM) updPartyRoom(dt);
     else if (INT) updInterior(dt);
     else {
-      updPlayer(dt);
-      spawnTraffic(PL.x, PL.y); despawn(PL.x, PL.y); spawnRentals(PL.x, PL.y);
+      if(!Lisi.tick(dt))updPlayer(dt);
+      if(!Lisi.auto){spawnTraffic(PL.x, PL.y); despawn(PL.x, PL.y); spawnRentals(PL.x, PL.y);}
       for (const c of ent.cars) { if (c === PL.car) continue; if (c.ai || c.chase) updateAICar(c, dt); else if (!c.rival) { c.vx *= Math.exp(-dt * 2); c.vy *= Math.exp(-dt * 2); c.x += c.vx * dt; c.y += c.vy * dt; c.v = 0; if (hyp(c.vx, c.vy) > .3) carWorldCollide(c, false); } }
       ent.cars = ent.cars.filter(c => !(c.ai && c.ai.dead && hyp(c.x - PL.x, c.y - PL.y) > 60));
       updRival(dt);
