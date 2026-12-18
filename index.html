@@ -380,14 +380,15 @@ body:not(.tc) #log{bottom:257px}
 <button class="tb ar" id="tUp">▲<small>вперёд</small></button><button class="tb ar" id="tDn">▼<small>назад</small></button>
 <div id="tbar"><button class="ti" id="tCab" aria-label="Вид из салона">В салон</button><button class="ti" id="tP" aria-label="Телефон CRM">☎<em>!</em></button><button class="ti" id="tM" aria-label="Меню">☰</button></div></div>
 <script src="https://telegram.org/js/telegram-web-app.js?59"></script>
-<script src="engine.js?v=zazhgi-20261215-3"></script>
-<script src="game.js?v=zazhgi-20261215-3"></script>
+<script src="engine.js?v=flight-20261218-1"></script>
+<script src="flight-world.js?v=flight-20261218-1"></script>
+<script src="game.js?v=flight-20261218-1"></script>
 <script src="joys-prizes.js?v=2"></script>
-<script src="demo.js?v=joyprize1"></script>
-<script src="campaign.js?v=zazhgi-20261215-3"></script>
-<script src="party-games.js?v=joyprize1"></script>
+<script src="demo.js?v=flight-20261218-1"></script>
+<script src="campaign.js?v=flight-20261218-1"></script>
+<script src="party-games.js?v=flight-20261218-1"></script>
 <script src="joys-camera.js?v=album1"></script>
-<script src="corporate-story.js?v=zazhgi-20261215-5"></script>
+<script src="corporate-story.js?v=flight-20261218-1"></script>
 <script>
 (()=>{
 const spots=[
@@ -710,9 +711,9 @@ function atlas(start='all',preview=false){
  if(start!=='all')el.querySelector('[data-a="'+start+'"]').click()
 }
 const mini=$('mini')
-mini.onclick=()=>atlas()
+mini.onclick=()=>openFlightMap()
 mini.title='Открыть карту Тбилиси'
-const link=button('cityLink','Карта',()=>atlas())
+const link=button('cityLink','Карта',()=>openFlightMap())
 mini.after(link)
 const previousStart=startScreen
 startScreen=function(){
@@ -726,7 +727,7 @@ renderPhone=function(view){
  nativeRender(view)
  const b=$('scr').querySelector('.pbody')
  if(view==='me'&&b)JoysPrizes.profile(b)
- if(view==='map'&&b)b.prepend(button('phoneCity','Весь Тбилиси · Открыть карту',()=>atlas()))
+ if(view==='map'&&b)b.prepend(button('phoneCity','Схема районов и объекты',()=>atlas()))
  if(view==='set'&&b)b.prepend(button('phoneMenu','Все функции игры',()=>{closePhone();INT?aptMenu():pauseMenu()}))
 }
 const oldOverlay=overlay
@@ -743,7 +744,7 @@ overlay=function(html){
  function item(text,fn,priority=false,section="Игра"){
  const b=button('',text,()=>{back.click();queueMicrotask(()=>{reset();fn()})});b.className='menuOption'+(priority?' priority':'');b.dataset.section=section;actions.push(b)
  }
- item('Открыть карту',()=>atlas(),true)
+ item('Карта Flight · Тбилиси',openFlightMap,true,'Карта')
  item('Мои награды',()=>JoysPrizes.open('wallet'),false,'Игра')
  item('Камера телефона · Joys',realCorporateCamera,true,'Камера')
  item('Соревнования',()=>JoysPrizes.open(),false,'Игра')
@@ -787,7 +788,7 @@ overlay=function(html){
  const wrap=document.createElement('div');wrap.className='higHeader'
  bar.before(wrap);wrap.append(bar,tabs)
  const pages=new Map()
- const names={back:'Игра',save:'Игра',restart:'Игра',route:'Карта',view:'Камера',help:'Управление',mute:'Настройки',gfx:'Настройки',inst:'Настройки',fs:'Настройки',talk:'Съёмка',rec:'Съёмка',exit:'Съёмка'}
+ const names={back:'Игра',save:'Игра',restart:'Игра',route:'Карта',flight:'Карта',satellite:'Карта',view:'Камера',help:'Управление',mute:'Настройки',gfx:'Настройки',inst:'Настройки',fs:'Настройки',talk:'Съёмка',rec:'Съёмка',exit:'Съёмка'}
  const sections=['Игра','Карта','Управление','Камера','Работа','Съёмка','Joys','Настройки']
  const guide=document.createElement('div');guide.className='higHelp'
  grid.after(guide)
@@ -837,7 +838,7 @@ $('mission').addEventListener('touchmove',e=>e.stopPropagation(),{passive:true})
 })();
 boot();</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
-<script type="module" src="fp.js?v=oldtown-4"></script>
+<script type="module" src="fp.js?v=flight-20261218-1"></script>
 </body>
 </html>
 

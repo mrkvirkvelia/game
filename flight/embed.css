@@ -1,0 +1,17 @@
+/* In-page mode: filters and the 2D / 3D switch belong to hge.ge. */
+header .location,header #mapLink{display:none}header{left:auto;right:12px;top:12px}header #mode{height:36px;font-size:13px}
+article.listing{width:min(300px,calc(100% - 24px));left:12px;top:50%;transform:translateY(-50%)}
+nav{width:calc(100% - 24px);max-width:600px;bottom:32px}footer{font-size:10px;max-width:100%}
+@media(max-width:740px){article.listing{left:12px;top:64px;transform:none;width:calc(100% - 24px);max-width:340px}article.listing .media{height:110px}nav{gap:3px}header{z-index:3}}
+@media(max-height:440px){article.listing{top:54px;transform:none;width:220px}article.listing .media{height:85px}article.listing h3{font-size:14px}nav{bottom:26px}}
+
+main header{background:none;box-shadow:none;padding:0;left:auto;right:12px;top:12px;height:auto}main header .location,main header #mapLink{display:none}main #mode{width:auto}
+.listing .loc{padding-right:0;font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media(max-width:940px){main article.listing{display:flex;gap:8px;left:12px;top:64px;transform:none;width:min(420px,calc(100% - 24px));max-width:none;padding:7px}main article.listing .media{width:38%;height:105px;flex:none}main article.listing .info{overflow:hidden}main article.listing .price b{font-size:17px}}
+@media(max-width:940px){main article.listing{flex-direction:row}}
+@media(max-height:360px){main article.listing{top:58px;width:calc(100% - 24px);max-width:none;transform:none}main article.listing .media{display:none}main article.listing .info{padding:2px}main article.listing .loc{display:none}main article.listing h3{font-size:13px}nav{bottom:28px;padding:4px;gap:2px}#play{height:34px;width:34px}nav button{height:34px;width:28px}footer{font-size:9px}}
+main nav{left:50%;width:calc(100% - 24px);max-width:600px}
+
+main header{left:12px;right:auto;top:12px}
+main #mode{background:rgba(12,34,58,.48);border:1px solid rgba(255,255,255,.5);box-shadow:0 4px 18px #00182c30}
+@media(max-width:899px){html[data-variant=full] main header{top:118px}html[data-variant=full] main article.listing{top:164px}}

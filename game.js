@@ -78,7 +78,7 @@ async function boot() {
     const BLD = await fetchJSON('data/buildings.json', 35, 85);
     $('lmsg').textContent = 'Строю Тбилиси: улицы, дома, мосты…'; $('lpb').style.width = '90%';
     await new Promise(r => setTimeout(r, 30));
-    buildWorld(MAP, BLD); buildMini();
+    buildWorld(MAP, BLD);await FlightWorld.load();FlightWorld.prepare();buildMini();
     LST = LS.listings; METRO = LS.metro.map(([n, x, y]) => ({ n, x, y }));
     const acc = {};
     for (const l of LST) if (l.svc === 'rent' && l.area > 15) { (acc[l.dist] = acc[l.dist] || []).push(l.price / l.area); }
@@ -280,7 +280,7 @@ async function pauseMenu() {
   const canFS = TG ? TG.isVersionAtLeast('8.0') && !TG.isFullscreen : (document.fullscreenEnabled || document.webkitFullscreenEnabled) && !APP;
   overlay(`<h2>Пауза</h2><div class="mgrid">
   <button class="mbtn g" data-m="back"><b>▶</b>Продолжить</button>
-  <button class="mbtn" data-m="route"><b>➜</b>Маршрут к задаче</button>
+  <button class="mbtn" data-m="flight"><b>🌍</b>Карта Flight · обзор Тбилиси</button><button class="mbtn" data-m="satellite"><b>🛰</b>Спутник / схема города</button><button class="mbtn" data-m="route"><b>➜</b>Маршрут к задаче</button>
   <button class="mbtn" data-m="view"><b>◎</b>${window.FP && FP.on ? 'Вид сверху (карта)' : 'Камера за героем (3D)'}</button>
   <button class="mbtn" data-m="gfx"><b>✦</b>Графика: ${window.FP && FP.q && !FP.q.hi ? 'экономная — включить высокую' : 'высокая — включить экономную'}</button>
   <button class="mbtn" data-m="mute"><b>${muted ? '🔇' : '🔊'}</b>${muted ? 'Включить звук' : 'Выключить звук'}</button>
@@ -290,7 +290,9 @@ async function pauseMenu() {
   ${!S.demo && !S.party ? '<button class="mbtn" data-m="save"><b>💾</b>Сохранить игру</button>' : '<button class="mbtn" data-m="restart"><b>↺</b>В меню миссий</button>'}</div>`);
   const m = await new Promise(res => $('ovbox').querySelectorAll('.mbtn').forEach(b => b.onclick = () => res(b.dataset.m)));
   closeOverlay(); modal--;
-  if (m === 'route') routeToTask();
+  if(m==='flight')openFlightMap();
+  else if(m==='satellite')FlightWorld.toggle();
+  else if (m === 'route') routeToTask();
   else if (m === 'view') window.FP && FP.toggle && FP.toggle();
   else if (m === 'gfx') { if (window.FP && FP.setGfx) { FP.setGfx(!FP.q.hi); toast('Графика', FP.q.hi ? 'высокая' : 'экономная'); } }
   else if (m === 'mute') { muted = !muted; toast(muted ? 'Звук выключен' : 'Звук включён'); }
@@ -1111,7 +1113,7 @@ function renderPhone(view) {
     const ids = view === 'tg' ? S.posts.map(p => p.id) : [view.slice(5)];
     h = top + head(view === 'tg' ? 'Rent in Tbilisi · канал' : 'Пост опубликован', view === 'tg' ? 'home' : 'crm') + '<div class="pbody">' + (ids.length ? ids.map(id => { const L = LB(id), lead = S.leads.find(l => l.id === id); if (!L || !lead) return ''; const own = (lead.shots || []).filter(x => x.img).sort((a, b) => b.q - a.q).map(x => x.img), imgs = own.length >= 3 ? own.slice(0, 6) : L.ph ? Array.from({ length: Math.min(L.ph, 6) }, (_, i) => `photos/${L.id}_${i}.jpg`) : []; return `<div class="post">${imgs.length ? `<div class="gal">${imgs.map(s => `<img src="${s}" alt="" loading="lazy">`).join('')}</div>` : `<div style="aspect-ratio:4/3;background:linear-gradient(135deg,#E6ECF7,#c9d6ee);display:grid;place-items:center;color:#032D6A;font:800 14px Montserrat">${lead.shots.length} фото</div>`}<div class="pt"><b>${esc(headline(L, lead.price))}</b>\n\n${esc(postText(L, lead))}</div></div>${L.ph ? '<p class="mut">Фото — реальные снимки объекта с hge.ge.</p>' : ''}`; }).join('') : '<p class="mut">Пока нет публикаций.</p>') + '</div>';
   } else if (view === 'map') {
-    h = top + head('Карта') + `<div class="pbody" style="padding:6px"><canvas id="bigmap" width="600" height="760" style="width:100%;border-radius:12px;background:#26313b;touch-action:none"></canvas><p class="mut">Нажмите на точку объекта, метро или места, чтобы проложить маршрут.</p></div>`;
+    h = top + head('Карта') + `<div class="pbody" style="padding:6px"><button class="btn" data-a="flight">🌍 Flight · настоящая 3D-карта Тбилиси</button><canvas id="bigmap" width="600" height="760" style="width:100%;border-radius:12px;background:#26313b;touch-action:none"></canvas><p class="mut">Нажмите на точку объекта, метро или места, чтобы проложить маршрут.</p></div>`;
   } else if (view === 'std') {
     h = top + head('Стандарты HIG') + `<div class="pbody std">${STANDARDS.map(([a, t, p]) => `<div class="card"><span class="chip">${a}</span><h4>${t}</h4><p>${p}</p></div>`).join('')}<p class="mut">Источник: «Книги и стандарты» в MOLECULA.</p></div>`;
   } else if (view === 'me') {
@@ -1132,6 +1134,7 @@ $('scr').addEventListener('click', e => {
   const b = e.target.closest('[data-v],[data-a]'); if (!b) return;
   if (b.dataset.v) return renderPhone(b.dataset.v);
   const a = b.dataset.a, lead = S.leads.find(l => l.id === b.dataset.id);
+  if(a==='flight'){closePhone();openFlightMap();}
   if (a === 'call') callOwner(lead);
   if (a === 'fix') { lead.fixed = true; lead.fixedAt = now(); log('Объект зафиксирован в CRM за вами на 90 дней'); renderPhone('crm'); }
   if (a === 'oi') ownerInfo(lead);
