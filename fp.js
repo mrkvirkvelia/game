@@ -1734,3 +1734,30 @@ FP.partyGather=()=>{partyPeople.forEach((p,i)=>{p.position.set(2.2+i*.55,0,1.5);
 FP.lightWindow=L=>{if(!FP.ready)return;const b=W_.blds.reduce((best,b)=>!best||hyp(b.cx-L.x,b.cy-L.y)<hyp(best.cx-L.x,best.cy-L.y)?b:best,null);if(!b)return;const x=clamp(L.ex,b.x0,b.x1),z=clamp(L.ey,b.y0,b.y1),y=Math.min(4,b.h*.5);const glow=new THREE.Mesh(new THREE.BoxGeometry(1,1.2,.08),new THREE.MeshBasicMaterial({color:'#ffcd7a'}));glow.position.set(x,H(x,z)+y,z);glow.rotation.y=Math.atan2(L.ex-b.cx,L.ey-b.cy);scene.add(glow);const light=new THREE.PointLight('#ffbc61',6,10,2);light.position.set(x,H(x,z)+y,z);scene.add(light);};
 
 FP.setSatellite=on=>{if(flightGround)flightGround.setSatellite(on);};
+
+// Project only nearby properties; reuse one translucent silhouette for the selected house.
+const homeAnchor=new THREE.Vector3();
+FP.homePoint=(x,h,z)=>{
+  homeAnchor.set(x,h,z).project(camera);
+  if(homeAnchor.z>1||homeAnchor.z< -1)return null;
+  return [(1+homeAnchor.x)*innerWidth/2,(1-homeAnchor.y)*innerHeight/2];
+};
+let highlighted=null,homeMesh=null;
+const homeMaterial=new THREE.MeshBasicMaterial({color:0xed1744,transparent:true,opacity:.49,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
+FP.highlightHome=b=>{
+  if(b===highlighted)return;
+  if(homeMesh){scene.remove(homeMesh);homeMesh.geometry.dispose();homeMesh=null}
+  highlighted=b;
+  if(!b)return;
+  const shape=new THREE.Shape();
+  for(let i=0;i<b.p.length;i+=2){
+    const x=b.p[i]-b.cx,z=b.cy-b.p[i+1];
+    if(i===0)shape.moveTo(x,z);else shape.lineTo(x,z);
+  }
+  shape.closePath();
+  const geo=new THREE.ExtrudeGeometry(shape,{depth:b.h+.25,bevelEnabled:false});
+  geo.rotateX(-Math.PI/2);
+  homeMesh=new THREE.Mesh(geo,homeMaterial);
+  homeMesh.position.set(b.cx,FlightWorld.ground(b.cx,b.cy),b.cy);
+  scene.add(homeMesh);
+};

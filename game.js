@@ -1462,7 +1462,7 @@ function drawMini() {
   g.translate(Wm / 2, Wm / 2); g.scale(sc, sc); g.translate(-(p.x - B[0]) * MS, -(p.y - B[1]) * MS);
   g.drawImage(MINI, 0, 0);
   g.fillStyle='#36dec1';
-  for(const q of Live.mapped)if(Math.abs(q.x-p.x)<600&&Math.abs(q.y-p.y)<600){
+  if(StreetListings.enabled)for(const q of Live.mapped)if(Math.abs(q.x-p.x)<600&&Math.abs(q.y-p.y)<600){
     g.beginPath();g.arc((q.x-B[0])*MS,(q.y-B[1])*MS,3.5/sc,0,TAU);g.fill();
   }
   if (routePath) { g.strokeStyle = '#E3172D'; g.lineWidth = 3 / sc; g.beginPath(); g.moveTo((p.x - B[0]) * MS, (p.y - B[1]) * MS); for (let i = routePath.length - 2; i >= 0; i -= 2) g.lineTo((routePath[i] - B[0]) * MS, (routePath[i + 1] - B[1]) * MS); g.stroke(); }
@@ -1556,6 +1556,7 @@ function loop(t) {
     updStreet(dt, p);
     drawMini();
   }
+  if(!INT&&!party3)StreetListings.update(t,fpOn);
   if (toastT > 0) { toastT -= dt * 1000; if (toastT <= 0) $('toast').style.opacity = 0; }
   const inInt = !!INT || !!PARTY_ROOM; if (loop.ii !== inInt) { loop.ii = inInt; $('mini').style.display = $('street').style.display = inInt ? 'none' : ''; }
   if(!window.FP?.mobile||!loop.hud||t-loop.hud>100){updHUD();loop.hud=t;}
