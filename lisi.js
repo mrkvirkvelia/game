@@ -37,7 +37,7 @@ const Lisi={
   },
   district(){
     modal++;
-    overlay(`<section id="lisiPlan"><div style="display:flex;align-items:center;justify-content:space-between"><b>Сабуртало → Лиси</b><button id="lisiHome">В меню ✕</button></div>
+    overlay(`<section id="lisiPlan"><div style="display:flex;align-items:center;justify-content:space-between"><b>Сабуртало → Лиси</b><button id="lisiHome">Миссии и обучение</button></div>
     <canvas id="lisiPlanMap" width="1140" height="550" style="display:block;width:100%;height:auto;max-height:48dvh;object-fit:contain;background:#26313b;border-radius:12px;margin:7px auto"></canvas>
     <div style="display:flex;gap:6px"><button id="lisiPass" style="background:#cf1734">Проехать мимо дома</button><button id="lisiGo">Старт от Делиси</button></div>
     <small>Пермцерта 111/1 · 3,78 км от Делиси · © OpenStreetMap</small></section>`);
@@ -72,10 +72,12 @@ const Lisi={
       spawnWorld(this.path[0],[...this.path[0],this.segments[0].a,100]);
       const bar=document.createElement('div');bar.id='lisiBar';
       bar.style.cssText='position:fixed;z-index:22;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:6px';
-      bar.innerHTML='<button id="westTrips" aria-label="Поездки">☰</button><button id="lisiRide"></button><button id="lisiFlat">Квартира</button>';
+      bar.innerHTML='<button id="westTrips">Миссии</button><button id="lisiRide"></button><button id="lisiFlat">Квартира</button>';
       for(const b of bar.children)b.style.cssText='border-radius:24px;background:#032d6aeb;border:1px solid #ffffff70;color:white;min-height:44px;padding:0 9px;font:600 13px system-ui;white-space:nowrap';
-      document.body.append(bar);
-      $('westTrips').onclick=()=>West.menu();
+      const missions=bar.firstElementChild;
+      document.body.append(missions,bar);
+      missions.style.cssText+=';position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(137px + env(safe-area-inset-top));z-index:22;background:#bc1431';
+      $('westTrips').onclick=()=>{location.href='./?v=david1';};
       $('lisiFlat').onclick=()=>this.gallery();
       $('lisiRide').onclick=()=>{if(this.auto)this.stop();else this.start(true);};
     }

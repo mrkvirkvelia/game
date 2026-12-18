@@ -16,9 +16,9 @@ const West={
  ],
  menu(){
    modal++;
-   overlay('<div style="display:flex;align-items:center;justify-content:space-between"><b>Лиси · Сабуртало · Ваке</b><button id="westBack" style="min-height:44px">Закрыть ×</button></div><div class="mpick">'+this.options.map(([k,a,b])=>'<button class="big" data-trip="'+k+'" style="background:#032d6a;color:white"><b>'+a+'</b><small>'+b+'</small></button>').join('')+'</div><button id="westPlan" class="big">Карта · от Делиси до Пермцерта</button>');
+   overlay('<div style="display:flex;align-items:center;justify-content:space-between"><b>Лиси · Сабуртало · Ваке</b><button id="westBack" style="min-height:44px">К миссиям</button></div><div class="mpick">'+this.options.map(([k,a,b])=>'<button class="big" data-trip="'+k+'" style="background:#032d6a;color:white"><b>'+a+'</b><small>'+b+'</small></button>').join('')+'</div><button id="westPlan" class="big">Карта · от Делиси до Пермцерта</button>');
    const close=()=>{closeOverlay();modal--;};
-   $('westBack').onclick=()=>{close();if(!PL)startScreen();};
+   $('westBack').onclick=()=>{close();if(PL)location.href='./?v=david1';else startScreen();};
    $('westPlan').onclick=()=>{close();if(PL)location.href='./?district=lisi';else Lisi.district();};
    for(const b of $('ovbox').querySelectorAll('[data-trip]'))b.onclick=()=>{audioInit();close();this.launch(b.dataset.trip);};
  },

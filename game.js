@@ -96,7 +96,7 @@ async function boot() {
     resize();
     const query=new URLSearchParams(location.search);
     if(Lisi.path&&West.options.some(v=>v[0]===query.get('drive')))West.launch(query.get('drive'));
-    else if(Lisi.path&&query.get('district')==='west')West.menu();
+    else if(Lisi.path&&query.get('mode')==='trips')West.menu();
     else if(Lisi.path&&new URLSearchParams(location.search).get('district')==='lisi')Lisi.district();
     else startScreen();
     requestAnimationFrame(loop);
@@ -115,14 +115,14 @@ function startScreen() {
   <p><input class="t" id="nm" maxlength="24" placeholder="Имя агента" value="${esc(saved ? saved.name : (TG && TG.initDataUnsafe && TG.initDataUnsafe.user ? TG.initDataUnsafe.user.first_name || '' : ''))}"></p>
   <details><summary style="cursor:pointer;min-height:36px;font-weight:700">Как играть</summary>${ctrlHelp()}</details>
   <p class="mut">Собственники, клиенты и телефоны в игре вымышлены. Адреса, цены, площади и фото — публичные объявления hge.ge. Правила — стандарты Homes in Georgia из MOLECULA.</p>
-  <div class="mpick"><button class="big" id="campaign"><b>▶ Начать историю</b><small>Давид → квартира на Атени → первая сделка</small></button>${CAMPAIGN_PROGRESS.snapshot?'<button class="big" id="campaignContinue"><b>Продолжить обучение</b><small>Сохранённый этап кампании</small></button>':''}<button id="campaignJournal">Обучение: ${CAMPAIGN_PROGRESS.completed.length}/10 · главы и результаты</button><button class="big" id="demo"><b>▶ Миссия 1 · Первая сделка</b><small>доехать → 9 фото → оператор → показ → подпись</small></button>
-  <button class="big" id="corp" style="background:#7a3fb0"${window.corpStart ? '' : ' disabled'}><b>🎉 Миссия 2 · Корпоратив</b><small>${window.corpStart ? 'Joys · к 18:00 · встреча и бильярд' : 'скоро'}</small></button></div>
+  <div class="mpick"><button class="big" id="campaign"><b>Обучение с Давидом</b><small>Начать историю в Старом городе</small></button>${CAMPAIGN_PROGRESS.snapshot?'<button class="big" id="campaignContinue"><b>Продолжить с Давидом</b><small>Сохранённый этап кампании</small></button>':''}<button id="campaignJournal">Задания Давида · ${CAMPAIGN_PROGRESS.completed.length}/10 · главы и результаты</button><button class="big" id="demo"><b>Миссия 1 · Первая сделка</b><small>Съёмка, показ и подписание договора</small></button>
+  <button class="big" id="corp" style="background:#7a3fb0"${window.corpStart ? '' : ' disabled'}><b>Миссия 2 · Корпоратив</b><small>${window.corpStart ? 'Joys · к 18:00 · встреча и бильярд' : 'скоро'}</small></button></div>
   <details><summary style="cursor:pointer;min-height:36px">Другие режимы</summary><button class="big" id="go" style="background:#4A5A75">Свободная игра</button> ${saved ? `<button class="big" id="cont" style="background:#032D6A">Продолжить: день ${saved.day}, ${money(saved.money)}</button>` : ''}</details>`);
   const nm = () => $('nm').value.trim() || 'Агент';
   const go = () => { audioInit(); newState(nm()); S.demo = null; spawnWorld(); closeOverlay(); modal--; tutorial(); };
-  $('campaign').onpointerdown=()=>{audioInit();const n=$('nm').value.trim()||'Сандро';closeOverlay();modal--;campaignStart(n);};
-  if($('campaignContinue'))$('campaignContinue').onpointerdown=()=>{audioInit();closeOverlay();modal--;campaignResume();};
-  $('campaignJournal').onpointerdown=()=>{closeOverlay();modal--;campaignJournal(true);};
+  $('campaign').onclick=()=>{audioInit();const n=$('nm').value.trim()||'Сандро';closeOverlay();modal--;campaignStart(n);};
+  if($('campaignContinue'))$('campaignContinue').onclick=()=>{audioInit();closeOverlay();modal--;campaignResume();};
+  $('campaignJournal').onclick=()=>{closeOverlay();modal--;campaignJournal(true);};
   $('demo').onclick = () => { audioInit(); const n = nm(); closeOverlay(); modal--; demoStart(n); };
   if (window.corpStart) $('corp').onclick = () => { audioInit(); const n = nm(); closeOverlay(); modal--; corpStart(n); };
   $('go').onclick = go; if ($('inst')) $('inst').onclick = () => { installEv && installEv.prompt(); installEv = null; $('inst').remove(); };
@@ -1467,7 +1467,7 @@ function loop(t) {
   const dt = Math.min(.05, (t - lastT) / 1000 || .016); lastT = t;
   if (!PL) { requestAnimationFrame(loop); return; }
   touchMode();
-  if(Lisi.active)$('lisiBar').style.display=modal||phoneOn||dlgState.on||INT?'none':'flex';
+  if(Lisi.active){const busy=modal||phoneOn||dlgState.on||INT;$('lisiBar').style.display=busy?'none':'flex';$('westTrips').style.display=busy?'none':'block';}
   campaignTick(dt);
   partyStoryTick();
   if(window.JoysMusic)JoysMusic.sync();
