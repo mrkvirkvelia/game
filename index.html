@@ -259,6 +259,10 @@ body{--L:max(14px,env(safe-area-inset-left));--R:max(14px,env(safe-area-inset-ri
 #atlas header .close{margin-left:auto;font-size:20px}
 #atlas main{display:flex;min-height:0;flex:1}
 #atlas aside{width:clamp(225px,25%,332px);background:white;display:flex;flex-direction:column;box-shadow:3px 0 16px #1029401c;z-index:1;padding-left:max(0px,calc(var(--L,14px) - 14px))}
+#atlas #findHome{margin:7px 8px 0;padding:8px;border-radius:9px;background:#eff4fa;border:1px solid #c5d7e7;font:16px system-ui;color:#092c58;min-width:0;user-select:text;touch-action:auto}
+#atlas aside{min-height:0;overflow:auto;touch-action:pan-y}
+#atlas .rows{min-height:65px}
+#atlas .head a{display:inline-block;color:#064da8;padding:6px;font-weight:bold;font-size:13px}
 #atlas .head{padding:15px;border-bottom:1px solid #d5dfe8}
 #atlas .head b{display:block;font-size:19px;margin:4px 0}
 #atlas small{color:#557084;font-size:12px;line-height:1.4;display:block}
@@ -393,10 +397,11 @@ body:not(.tc) #log{bottom:257px}
 <div id="tbar"><button class="ti" id="tCab" aria-label="Вид из салона">В салон</button><button class="ti" id="tP" aria-label="Телефон CRM">☎<em>!</em></button><button class="ti" id="tM" aria-label="Меню">☰</button></div></div>
 <script src="https://telegram.org/js/telegram-web-app.js?59"></script>
 <script src="engine.js?v=roads-20261218-2"></script>
-<script src="flight-world.js?v=west1"></script>
+<script src="live-listings.js?v=live1"></script>
+<script src="flight-world.js?v=live1"></script>
 <script src="west.js?v=david1"></script>
 <script src="lisi.js?v=david1"></script>
-<script src="game.js?v=david1"></script>
+<script src="game.js?v=live1"></script>
 <script src="joys-prizes.js?v=2"></script>
 <script src="demo.js?v=roads-20261218-2"></script>
 <script src="campaign.js?v=david1"></script>
@@ -411,7 +416,8 @@ const spots=[
  ['Нарикала',2215,2565,'Крепость Нарикала','Крепостные стены на склоне над Старым Тбилиси. К северу — река и парк Рике.','Старый Тбилиси']]
 let data
 async function load(){
- if(!data)data=Promise.all(['map','buildings'].map(async k=>{const r=await fetch('./data/'+k+'.json');if(!r.ok)throw Error(k);return r.json()})).then(([m,b])=>{
+ if(!data)data=Promise.all(['map','buildings','lisi111'].map(async k=>{const r=await fetch('./data/'+k+'.json');if(!r.ok)throw Error(k);return r.json()})).then(([m,b,west])=>{
+ m.roads.push(...west.roads);m.areas.push(...west.areas);b.push(...west.buildings,[16.5,2,west.house])
  const paths=(p)=>{let a=new Path2D();a.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)a.lineTo(p[i],p[i+1]);return a}
  let roads=Array.from({length:8},()=>[])
  for(const [k,n,,,,,p] of m.roads){
@@ -425,12 +431,24 @@ async function load(){
 }
 function city({stage,items,player,point,close,route,escape:esc}){
 const root=document.createElement('div');root.id='atlas'
-root.innerHTML='<header><b>Тбилиси</b><button data-a="all">Весь город</button>'+spots.map(([n],i)=>'<button data-a="s'+i+'">'+n+'</button>').join('')+'<button class="close" data-a="exit" aria-label="Закрыть карту">Закрыть ×</button></header><main><aside><div class="head"></div><div class="rows"></div></aside><section><canvas></canvas><div class="credit">© OpenStreetMap contributors</div><div class="info">Загружаю карту…</div><nav><button data-a="tilt">3D</button><button aria-label="Приблизить" data-a="plus">+</button><button aria-label="Отдалить" data-a="minus">−</button><button data-a="turn" aria-label="Повернуть карту на 90 градусов">↻</button></nav>'+(player?'<button class="where" data-a="me">◎ Где я</button>':'')+'</section></main>'
+root.innerHTML='<header><b>Тбилиси</b><button data-a="all">Весь город</button>'+spots.map(([n],i)=>'<button data-a="s'+i+'">'+n+'</button>').join('')+'<button class="close" data-a="exit" aria-label="Закрыть карту">Закрыть ×</button></header><main><aside><input id="findHome" type="search" placeholder="Адрес, район или ID" aria-label="Поиск объекта"><div class="head"></div><div class="rows"></div></aside><section><canvas></canvas><div class="credit">© OpenStreetMap contributors</div><div class="info">Загружаю карту…</div><nav><button data-a="tilt">3D</button><button aria-label="Приблизить" data-a="plus">+</button><button aria-label="Отдалить" data-a="minus">−</button><button data-a="turn" aria-label="Повернуть карту на 90 градусов">↻</button></nav>'+(player?'<button class="where" data-a="me">◎ Где я</button>':'')+'</section></main>'
 stage.appendChild(root)
 let $=q=>root.querySelector(q),cv=$('canvas'),g=cv.getContext('2d'),head=$('.head'),rows=$('.rows'),map,w,h,dpr,z,cx=0,cy=0,angle=0,active='all',district='',sel=null,filter='',hits=[],anim,raf,closed=false
 const labels={Rustaveli:'Руставели',Vorontsov:'Воронцово'},name=d=>labels[d]||d
-const districts=[...new Set(items.map(p=>p.dist))].map(d=>{let a=items.filter(p=>p.dist===d),avg=k=>a.reduce((s,p)=>s+p[k],0)/a.length;return {d,a,x:avg('x'),y:avg('y')}}).sort((a,b)=>b.a.length-a.a.length)
-const full=()=>Math.min(w/8200,h/7450),clamp=(v,a,b)=>Math.max(a,Math.min(v,b))
+const group=()=>[...new Set(items.map(p=>p.dist))].map(d=>{let a=items.filter(p=>p.dist===d),avg=k=>a.reduce((s,p)=>s+p[k],0)/a.length;return {d,a,x:avg('x'),y:avg('y')}}).sort((a,b)=>b.a.length-a.a.length)
+let districts=group()
+const search=$('#findHome'),missing=()=>Live.rows.filter(p=>!p.geo)
+search.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')search.blur()}
+search.oninput=()=>{hide17();active='all';sel=null;district=filter='';panel();invalidate()}
+function sync(){
+ if(closed)return
+ items=Live.mapped;districts=group()
+ if(sel){const prev=sel;sel=items.find(p=>p.id===prev.id);if(sel){district=sel.dist;if(sel.x!==prev.x||sel.y!==prev.y)fly(sel.x,sel.y,z)}else active='all'}
+ if(district&&!districts.some(t=>t.d===district))active='all'
+ panel(false);invalidate()
+}
+addEventListener('cityfeed',sync);Live.refresh()
+const full=()=>Math.min(w/15000,h/9000),clamp=(v,a,b)=>Math.max(a,Math.min(v,b))
 let bearing=0,renderTown
 const turn=(x,y,b=bearing)=>[[x,y],[-y,x],[-x,-y],[y,-x]][b]
 const project=(x,y)=>{let [a,b]=turn(x-cx,y-cy);return [w/2+a*z,h/2+b*z*Math.cos(angle)]}
@@ -456,13 +474,38 @@ function pin(x,y,text,key,color,center=false){
  g.fillStyle='white';g.textAlign='center';g.fillText(text,a+width/2,b+17);hits.push([a,b,a+width,b+25,key])
 }
 function dot(x,y,c,r){g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=c;g.fill();g.strokeStyle='white';g.lineWidth=1.8;g.stroke()}
+// Supply geographic context beyond the street model, using Flight's imagery provider.
+const tiles=new Map()
+function imagery(){
+ const level=clamp(Math.round(Math.log2(z*115000)),10,18),n=2**level
+ const tx=(44.7815+cx/83101.54368+180)/360*n
+ const ty=(1-Math.asinh(Math.tan((41.711-cy/110574)*Math.PI/180))/Math.PI)/2*n
+ const X=i=>(i/n*360-180-44.7815)*83101.54368
+ const Y=j=>(41.711-Math.atan(Math.sinh(Math.PI*(1-2*j/n)))*180/Math.PI)*110574
+ const range=Math.min(6,Math.ceil(Math.hypot(w,h)/(2*z*(X(1)-X(0))*Math.cos(angle)))+1)
+ for(let i=Math.floor(tx)-range;i<=tx+range;i++)for(let j=Math.floor(ty)-range;j<=ty+range;j++){
+   const k=level+'/'+j+'/'+i,x=X(i),y=Y(j),a=X(i+1)-x,b=Y(j+1)-y
+   const [u,v]=project(x+a/2,y+b/2)
+   if(u< -z*a||u>w+z*a||v< -z*b||v>h+z*b)continue
+   let img=tiles.get(k)
+   if(!img){
+     img=new Image();img.onload=invalidate;img.referrerPolicy='no-referrer'
+     img.src='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+k
+     tiles.set(k,img);if(tiles.size>120)tiles.delete(tiles.keys().next().value)
+   }
+   if(img.naturalWidth)g.drawImage(img,x,y,a+1/z,b+1/z)
+ }
+}
 function paint(now){
  raf=0;if(closed)return
  if(anim){let {x,y,scale,a,from,t}=anim,u=clamp((now-t)/720,0,1);u=u*u*(3-2*u);cx=from[0]+u*(x-from[0]);cy=from[1]+u*(y-from[1]);angle=from[3]+u*(a-from[3]);z=from[2]*(scale/from[2])**u;if(u<1)invalidate();else anim=null}
  g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#e9e6dc';g.fillRect(0,0,w,h);hits=[]
  let sy=z*Math.cos(angle),rise=Math.sin(angle)*z
  g.save();g.translate(w/2,h/2);g.scale(z,sy);g.rotate(bearing*Math.PI/2);g.translate(-cx,-cy)
- if(map){
+ const satellite=sel&&!Live.destination(sel)
+ $('.credit').textContent=satellite?'Esri · Vantor · Earthstar Geographics · GIS Community':'© OpenStreetMap contributors'
+ if(satellite&&!anim)imagery()
+ if(map&&!satellite){
  for(const [k,p] of map.areas){g.fillStyle=k==='w'?'#6abddd':'#afce9d';g.fill(p)}
  g.lineJoin=g.lineCap='round'
  for(let i=6;i>=0;i--){g.lineWidth=Math.max(.62/z,[26,20,16,11,7,5,3][i]);g.strokeStyle=i<3?'#fffcf5':'#faf9f4';if(anim&&i>3&&z<.4)continue
@@ -498,7 +541,11 @@ if(map&&!anim&&z>.32&&!active.startsWith("s")){
  }
 }
 if(active==='all'){
- districts.forEach(({d,x,y,a},i)=>{[x,y]=project(x,y);if(x>-10&&x<w+10&&y>0&&y<h){dot(x,y,'#103760',4);pin(x,y,name(d)+'  '+a.length,'d'+i,'#103760',true)}})
+ for(const p of items){const [a,b]=project(p.x,p.y);if(a>=0&&b>=0&&a<w&&b<h){
+ dot(a,b,p.svc==='rent'?'#1164d3':'#bc531b',z>.13?5:3)
+ if(z>.13)hits.push([a-8,b-8,a+8,b+8,'p'+p.id])
+ }}
+ if(z<=.13)districts.forEach(({d,x,y,a},i)=>{[x,y]=project(x,y);if(x>-10&&x<w+10&&y>0&&y<h){dot(x,y,'#103760',4);pin(x,y,name(d)+'  '+a.length,'d'+i,'#103760',true)}})
 }else{
  const pts=district?filtered():active.startsWith('s')?[]:items
  for(const p of pts){let [x,y]=project(p.x,p.y);if(x<0||x>w||y<0||y>h)continue;dot(x,y,p.svc==='rent'?'#1164d3':'#bc531b',5);hits.push([x-10,y-10,x+10,y+10,'p'+p.id])}
@@ -509,27 +556,35 @@ if(player&&!active.startsWith("s")){let [x,y]=project(player.x,player.y);dot(x,y
 $('nav button').textContent=current17||angle>.3?'2D':'3D'
 }
 function filtered(){return items.filter(p=>p.dist===district&&(!filter||filter===p.svc))}
-const price=p=>'$'+Number(p.price).toLocaleString('ru-RU')+(p.svc==='rent'?' / мес.':'')
+const price=p=>p.priceLabel
 const btn=(key,label,cls='')=>'<button class="'+cls+'" data-a="'+key+'">'+label+'</button>'
 function panel(reset=true){
  root.querySelectorAll('header button').forEach(el=>el.classList.toggle('active',el.dataset.a===active))
  if(active==='all'){
- head.innerHTML='<b>Районы</b><small>'+districts.length+' локаций · '+items.length+' объекта</small>'
- rows.innerHTML=districts.map(({d,a},i)=>btn('d'+i,'<span>'+a.length+'</span>'+esc(name(d)))).join('')
+ const q=search.value.trim().toLowerCase(),list=Live.rows.filter(p=>[p.addr,p.dist,p.id].join(' ').toLowerCase().includes(q))
+ head.innerHTML='<small>'+Live.status()+'</small><b>'+(q?'Найдено · '+list.length:'На карте · '+items.length)+'</b>'+(!q&&missing().length?btn('missing','Без координат · '+missing().length):'')
+ rows.innerHTML=q?list.map(card).join(''):districts.map(({d,a},i)=>btn('d'+i,'<span>'+a.length+'</span>'+esc(name(d)))).join('')
+ }else if(active==='missing'){
+ head.innerHTML=btn('all','‹ Районы')+'<b>Без координат</b>'
+ rows.innerHTML=missing().map(card).join('')
  }else if(active.startsWith('s')){
  let [,,,n,desc,d]=spots[+active[1]]
  head.innerHTML='<small>Тбилиси · Вид сверху</small><b>'+n+'</b>'
  rows.innerHTML='<p>'+desc+'</p>'+btn('d'+districts.findIndex(t=>t.d===d),'Объекты · '+d+' →')+items.slice().sort((a,b)=>distance(a)-distance(b)).slice(0,5).map(card).join('')
  }else{
  let a=filtered()
- head.innerHTML=btn('all','‹ Районы')+'<b>'+esc(name(district))+' · '+a.length+'</b>'+['Все','Аренда','Продажа'].map((n,i)=>btn('f'+i,n,filter===['','rent','sale'][i]?'go':'')).join('')+(sel?(route?btn('route','Проложить маршрут','go'):'<small>Обзор объекта</small>'):'')
+ head.innerHTML=btn('all','‹ Районы')+'<b>'+esc(name(district))+' · '+a.length+'</b>'+['Все','Аренда','Продажа'].map((n,i)=>btn('f'+i,n,filter===['','rent','sale'][i]?'go':'')).join('')+(sel?((Live.destination(sel)?(route?btn('route',player?'Проложить маршрут':'Поехать от Делиси','go'):''):'<small>Вне игровой дорожной сети</small>')+publicLink(sel)+'<a href="flight-preview.html?id='+sel.id+'" target="_blank" rel="noopener">Flight ↗</a>'):'')
  rows.innerHTML=a.map(card).join('')||'<p>Нет объектов по фильтру</p>'
  }
  if(reset)rows.scrollTop=0
  if(sel){let el=rows.querySelector('.sel');if(el)rows.scrollTop=el.offsetTop-rows.offsetTop}
 }
 function distance(p){let [,x,y]=spots[+active[1]];return (p.x-x)**2+(p.y-y)**2}
-function card(p){return btn('p'+p.id,esc(p.addr||p.id)+'<small>'+price(p)+' · '+p.area+' м² · '+(p.svc==='rent'?'Аренда':'Продажа')+'</small>',p===sel?'sel':'')}
+function publicLink(p){return '<a href="https://hge.ge/listing/'+p.id+'" target="_blank" rel="noopener noreferrer">На hge.ge ↗</a>'}
+function card(p){
+ const title=esc(p.addr)+'<small>'+p.id+' · '+price(p)+' · '+p.facts+'</small>'
+ return p.geo?btn('p'+p.id,title,p===sel?'sel':''):'<div style="padding:10px">'+title+'<small>Без координат</small>'+publicLink(p)+'</div>'
+}
 const scene17=document.createElement('canvas')
 scene17.hidden=true;scene17.className='n17';cv.after(scene17)
 const chooser=document.createElement('select')
@@ -590,11 +645,13 @@ function act(k){
  if(!k.startsWith('s'))hide17()
 
  if(k==='turn'){if(anim){cx=anim.x;cy=anim.y;angle=anim.a;z=anim.scale;anim=null}bearing=(bearing+1)%4;invalidate();return}
- if(k==='exit'){closed=true;observer.disconnect();cancelAnimationFrame(raf);root.remove();close();return}
+ if(k==='exit'){removeEventListener('cityfeed',sync);closed=true;observer.disconnect();cancelAnimationFrame(raf);root.remove();close();return}
  if(k==='route'&&sel){route(sel);act('exit');return}
  if(k==='plus'||k==='minus'||k==='tilt'){if(anim){cx=anim.x;cy=anim.y;angle=anim.a;z=anim.scale;anim=null}fly(cx,cy,k==='tilt'?z:z*(k==='plus'?1.7:1/1.7),k==='tilt'?(angle>.3?0:.82):angle);return}
  if(k[0]==='f'){let a=districts.findIndex(t=>t.d===district);act('d'+a);filter=['','rent','sale'][+k[1]];sel=null;panel();invalidate();return}
- sel=null;if(k[0]!=='p')filter='';district='';active=k
+ if(k.startsWith('d')&&!districts[+k.slice(1)])return
+ if(k==='me'&&!items.length)return
+ search.blur();search.value='';sel=null;filter='';district='';active=k
  bearing=0; if(k==='all')fly(0,0,full(),0)
  else if(k==='me'){district=items.reduce((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)<Math.hypot(b.x-player.x,b.y-player.y)?a:b).dist;fly(player.x,player.y,1,.45)}
  else if(k[0]==='s'){let [,x,y]=spots[+k[1]];fly(x,y,Math.min(w/[355,148,310][+k[1]],h/[235,94,172][+k[1]]),.98);open17(spots[+k[1]][0])}
@@ -603,7 +660,7 @@ function act(k){
  let dx=Math.max(250,...a.map(p=>Math.abs(p.x-x))),dy=Math.max(200,...a.map(p=>Math.abs(p.y-y)))
  fly(x,y,Math.min((w-48)/(2*dx),(h-64)/(2*dy)),0)
  }else if(k[0]==='p'){
- sel=items.find(p=>p.id===k.slice(1));district=sel.dist;fly(sel.x,sel.y,1.6,.62)
+ sel=items.find(p=>p.id===k.slice(1));if(!sel)return;district=sel.dist;fly(sel.x,sel.y,1.6,.62)
  }
  panel();invalidate()
 }
@@ -617,7 +674,7 @@ cv.onpointermove=e=>{
  let [x,y]=pos(e),[a,b]=old
  if(Math.hypot(x-start[0],y-start[1])>4)moved=true
  if(fingers.size===2){let [u,v]=[...fingers.values()].find(p=>p!==old);zoom(Math.hypot(x-u,y-v)/Math.max(1,Math.hypot(a-u,b-v)),(x+u)/2,(y+v)/2)}
- else if(moved){let [u,v]=turn(x-a,(y-b)/Math.cos(angle),(4-bearing)%4);cx=clamp(cx-u/z,-3900,3900);cy=clamp(cy-v/z,-3450,3450)}
+ else if(moved){let [u,v]=turn(x-a,(y-b)/Math.cos(angle),(4-bearing)%4);cx=clamp(cx-u/z,-500000,210000);cy=clamp(cy-v/z,-260000,200000)}
  fingers.set(e.pointerId,[x,y]);invalidate()
 }
 cv.onpointercancel=e=>{moved=true;fingers.delete(e.pointerId)}
@@ -714,9 +771,14 @@ function atlas(start='all',preview=false){
  if(phoneOn)closePhone()
  reset();modal++
  const pos=preview?null:PL.car||PL
- dismiss=city({stage:document.body,items:LST,player:pos,escape:esc,
+ dismiss=city({stage:document.body,items:Live.mapped,player:pos,escape:esc,
  point(e,c){const r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]},
- route:preview||INT||PARTY_ROOM?null:l=>{S.target={x:l.ex,y:l.ey,label:l.addr};routeFor='';routeT=0;toast('Маршрут',l.addr)},
+ route:INT||PARTY_ROOM||(preview&&!Lisi.path)?null:l=>{
+   if(preview){
+     audioInit();closeOverlay();modal--;Lisi.fromDelisi();Lisi.catalogue=true;
+     $('lisiRide').hidden=true;$('lisiFlat').textContent='Объекты CRM';$('lisiFlat').onclick=()=>atlas();
+   }
+   if(Lisi.auto)Lisi.stop();S.target=Live.destination(l);routeFor='';routeT=0;updRoute(0);toast('Маршрут',l.addr)},
  close(){dismiss=null;modal--;reset();lastT=performance.now()}
  })
  const el=$('atlas')
@@ -727,7 +789,7 @@ function atlas(start='all',preview=false){
 const mini=$('mini')
 mini.onclick=()=>openFlightMap()
 mini.title='Открыть карту Тбилиси'
-const link=button('cityLink','Карта',()=>openFlightMap())
+const link=button('cityLink','Карта',()=>atlas())
 mini.after(link)
 const previousStart=startScreen
 startScreen=function(){
@@ -745,7 +807,7 @@ startScreen=function(){
  const extra=document.createElement('div')
  extra.id='homeExtra'
  if(Lisi.path)tools.append(button('lisiStart','Поездки · Лиси и Ваке',()=>{closeOverlay();modal--;West.menu()}))
- extra.append(button('startMap','Карта Тбилиси',()=>atlas('all',true)),button('quickReal','Камера Joys',realCorporateCamera),button('startPrizes','Награды Joys',()=>JoysPrizes.open('list',name.value.trim()||'Агент')))
+ extra.append(button('startMap','Карта · CRM',()=>atlas('all',true)),button('quickReal','Камера Joys',realCorporateCamera),button('startPrizes','Награды Joys',()=>JoysPrizes.open('list',name.value.trim()||'Агент')))
  $('ovbox').querySelector('h1').after(home,tools,extra)
  $('ovbox').scrollTop=0
 

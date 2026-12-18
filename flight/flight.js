@@ -6,6 +6,17 @@ let [A,L,S,B]=result,total=A.length*11
 bar.max=total-.01
 const updateTerrain=terrain(A,L,S,B,()=>dirty=true)
 let w,h,d,t=0,last=0,run=true,index=-1,dirty=true
+addEventListener('message',e=>{
+ if(e.origin!==location.origin||e.source!==parent||e.data?.type!=='hge-flight-data')return
+ const next=route(e.data.items,A[index]?.id||e.data.start)
+ if(!next.length){location.reload();return}
+ if(JSON.stringify(raw)===JSON.stringify(e.data.items))return
+ raw=e.data.items;window.flightData=e.data
+ if(gallery.open)gallery.close()
+ A.splice(0,A.length,...next);total=A.length*11;bar.max=total-.01
+ statusEl.textContent=A.length+' '+e.data.labels.objects
+ index=-1;t=0;dirty=true
+})
 let started=false,air=null,sat=true,bad=false,flat=false
 makeAir(A,B,()=>dirty=true).then(f=>{air=f;dirty=true}).catch(()=>{flat=true;air=simpleAir(()=>dirty=true);dirty=true})
 $('#mode').onclick=()=>{sat=!sat;dirty=true}

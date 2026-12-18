@@ -82,6 +82,7 @@ async function boot() {
     buildWorld(MAP, BLD);
     if(Lisi.path){Lisi.house=W_.blds.at(-1);Lisi.house.lisi=true;}
     await FlightWorld.load();FlightWorld.prepare();buildMini();
+    await Live.ready;
     LST = LS.listings; METRO = LS.metro.map(([n, x, y]) => ({ n, x, y }));
     const acc = {};
     for (const l of LST) if (l.svc === 'rent' && l.area > 15) { (acc[l.dist] = acc[l.dist] || []).push(l.price / l.area); }
@@ -352,6 +353,7 @@ function updHUD() {
   const mt = missionText(); $('mtext').textContent = document.body.classList.contains('tc') ? mt.replace(/\(Tab\)/g, '(кнопка ☎ CRM)').replace(/\(G\)/g, '(тап по задаче)').replace(/\(E\)/g, '(красная кнопка)').replace(/ \(Пробел\)/g, '') : mt;
 }
 function routeToTask() {
+  if(Lisi.catalogue){$('lisiFlat').click();return;}
   if(Lisi.active&&West.key&&West.key!=='111'){
     if(Lisi.auto)Lisi.stop();
     const l=West.flat;S.target={x:l.x,y:l.y,label:l.addr};routeFor='';routeT=0;return;
@@ -365,6 +367,11 @@ function routeToTask() {
   routeFor = '';
 }
 function missionText() {
+  if(Lisi.catalogue&&!S.target?.liveId)return 'Откройте объекты CRM и выберите адрес';
+  if(Lisi.active&&S.target?.liveId){
+    const d=hyp(PL.x-S.target.x,PL.y-S.target.y);
+    return (d<40?'Вы рядом · ':Math.round(d)+' м по прямой · ')+S.target.label;
+  }
   if(Lisi.active&&S.target&&S.target.label==='Лиси · Пермцерта 111/1'){const d=hyp(PL.x-S.target.x,PL.y-S.target.y);return d<45?'Лиси · вы у дома 111/1 · откройте квартиру':'До Пермцерта 111/1 · '+Math.round(d)+' м по прямой';}
   if(Lisi.active&&West.key)return West.task();
   if(Lisi.active)return Lisi.auto?'Пермцерта 111/1 · дом слева · автопроезд':'Лиси · Пермцерта 111/1 · управление вручную';
@@ -1387,7 +1394,7 @@ function updRoute(dt) {
   routeT -= dt; if (!S.target) { routePath = null; return; }
   const p = PL.car || PL; const key = S.target.x + ',' + S.target.y;
   if (hyp(S.target.x - p.x, S.target.y - p.y) < 8) { routePath = null; return; }
-  if (key !== routeFor || routeT <= 0) { routeFor = key; routeT = 2.5; routePath = astar(nearestNode(p.x, p.y, !!driving()), nearestNode(S.target.x, S.target.y, false), !!driving()) || astar(nearestNode(p.x, p.y, false), nearestNode(S.target.x, S.target.y, false), false); }
+  if (key !== routeFor || routeT <= 0) { routeFor = key; routeT = 2.5; routePath = astar(nearestNode(p.x, p.y, !!driving()), S.target.liveId && driving()?Live.accessNode(S.target.x,S.target.y):nearestNode(S.target.x, S.target.y, false), !!driving()) || astar(nearestNode(p.x, p.y, false), nearestNode(S.target.x, S.target.y, false), false); }
 }
 function drawRoute() {
   if (!routePath || !S.target) return; const p = PL.car || PL;
@@ -1398,8 +1405,14 @@ function drawRoute() {
 }
 
 /* ---------- markers ---------- */
+addEventListener('cityfeed',()=>{
+  if(!S.target?.liveId||!PL)return;
+  S.target=Live.destination(Live.mapped.find(p=>p.id===S.target.liveId));
+  if(!S.target)toast('Объект больше недоступен на карте');
+});
 function markerList() {
   const m = [];
+  if(S.target?.liveId)m.push({...S.target,lab:S.target.label,col:'#18ac8b',icon:'$',big:1});
   if(Lisi.house&&!Lisi.auto)m.push({x:Lisi.origin[0]-21,y:Lisi.origin[1]+7,lab:'Пермцерта 111/1',col:'#e3172d',icon:'Л',small:1});
   if(S.campaign&&S.campaign.phase==='brief'){const c=campaignPlace();m.push({x:c.x,y:c.y,col:'#e8b765',lab:'Давид · наставник',icon:'Д',big:1});}
   if (S.party && S.party.phase === 'drive') m.push({ x: S.party.ex, y: S.party.ey, col: '#b267e6', lab: 'Joys · 15 декабря · 18:00', icon: 'J', big: 1 });
@@ -1448,6 +1461,10 @@ function drawMini() {
   g.save(); g.clearRect(0, 0, Wm, Wm); g.beginPath(); g.arc(Wm / 2, Wm / 2, Wm / 2, 0, TAU); g.clip(); g.fillStyle = '#26313b'; g.fillRect(0, 0, Wm, Wm);
   g.translate(Wm / 2, Wm / 2); g.scale(sc, sc); g.translate(-(p.x - B[0]) * MS, -(p.y - B[1]) * MS);
   g.drawImage(MINI, 0, 0);
+  g.fillStyle='#36dec1';
+  for(const q of Live.mapped)if(Math.abs(q.x-p.x)<600&&Math.abs(q.y-p.y)<600){
+    g.beginPath();g.arc((q.x-B[0])*MS,(q.y-B[1])*MS,3.5/sc,0,TAU);g.fill();
+  }
   if (routePath) { g.strokeStyle = '#E3172D'; g.lineWidth = 3 / sc; g.beginPath(); g.moveTo((p.x - B[0]) * MS, (p.y - B[1]) * MS); for (let i = routePath.length - 2; i >= 0; i -= 2) g.lineTo((routePath[i] - B[0]) * MS, (routePath[i + 1] - B[1]) * MS); g.stroke(); }
   for (const m of markerList()) { g.fillStyle = m.col; g.beginPath(); g.arc((m.x - B[0]) * MS, (m.y - B[1]) * MS, (m.big ? 5 : 3.2) / sc * 1.4, 0, TAU); g.fill(); }
   for (const cc of ent.cars) if (cc.chase) { g.fillStyle = (performance.now() / 200 | 0) % 2 ? '#ff3030' : '#3060ff'; g.beginPath(); g.arc((cc.x - B[0]) * MS, (cc.y - B[1]) * MS, 3.5 / sc * 1.4, 0, TAU); g.fill(); }
