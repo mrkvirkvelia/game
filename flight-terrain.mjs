@@ -28,12 +28,19 @@ export function makeFlightTerrain(T,scene,world,lite){
      g.fillStyle=a.k==='w'?'#367681':image?'#517a464d':'#799366';g.fill();
      if(a.k==='w'){g.lineWidth=1.5;g.strokeStyle='#a8a398';g.stroke();}
    }
+   // Pavement joints are aligned to world space across tile seams.
+   const paving=document.createElement('canvas');paving.width=paving.height=32;
+   const pg=paving.getContext('2d');
+   pg.fillStyle='#bfb8aa';pg.fillRect(0,0,32,32);
+   pg.fillStyle='#968e81';pg.fillRect(0,0,32,2);pg.fillRect(0,0,2,32);
+   const slabs=g.createPattern(paving,'repeat');
+   slabs.setTransform(new DOMMatrix().scale(.042,.042));
    const roads=W_.roads.filter(r=>intersects(r)&&!r.br).sort((a,b)=>b.c-a.c);
    g.lineCap=g.lineJoin='round';
    for(const r of roads){
      path(r.p);g.lineWidth=r.c===6?2.8:r.w+3;
-     g.strokeStyle=r.c===6?'#b4aa98':'#b7b2a6';g.stroke();
-     if(r.c!==6){g.lineWidth=r.w+.55;g.strokeStyle='#827f79';g.stroke();}
+     g.strokeStyle=r.c===6?'#b4aa98':z===17?slabs:'#b7b2a6';g.stroke();
+     if(r.c!==6){g.lineWidth=r.w+.85;g.strokeStyle='#ddd6c5';g.stroke();g.lineWidth=r.w+.38;g.strokeStyle='#77736d';g.stroke();}
    }
    for(const r of roads){
      if(r.c===6)continue;

@@ -1,6 +1,7 @@
 /* Агент Тбилиси — вид от первого лица (Three.js). Мир строится из тех же данных OSM, что и вид сверху. */
 import * as THREE from 'three';
-import { makeFlightTerrain } from './flight-terrain.mjs?v=roads2';
+import { makeFlightTerrain } from './flight-terrain.mjs?v=street3';
+import { streetDetails } from './street-detail.mjs?v=street3';
 import { buildBridges } from './bridges.mjs?v=roads2';
 import { makeCabin } from './cabin.mjs';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -292,6 +293,7 @@ function buildTrees() {
       g.trunk.castShadow=g.crown.castShadow=d<240**2;
     }
   };
+  FP.streets=streetDetails(THREE,scene,FlightWorld,lamps,LITE);
   const ln = lamps.length;
   const pole = new THREE.InstancedMesh(new THREE.CylinderGeometry(.07, .09, 7, 5), M.pole, ln);
   const bulb = new THREE.InstancedMesh(new THREE.BoxGeometry(.9, .18, .35), M.lamp, ln);
@@ -371,7 +373,7 @@ function buildChunk(key) {
   mk(wp, wn, wc, wu, M.wall); mk(rp, rn, rc, null, M.plain); mk(pp, pn, pc, null, M.plain);
   scene.add(grp); chunks.set(key, { g: grp });
 }
-function dropChunk(key) { const c = chunks.get(key); if (c && c.g) { scene.remove(c.g); c.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } chunks.delete(key); }
+function dropChunk(key) { const c = chunks.get(key); if(c?.decor){scene.remove(c.decor);c.decor.dispose();} if (c && c.g) { scene.remove(c.g); c.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } chunks.delete(key); }
 function updChunks(px, pz) {
   const R = LITE ? 700 : 1000, kx = Math.floor(px / BCH), kz = Math.floor(pz / BCH), r = Math.ceil(R / BCH);
   const want = [];
@@ -379,6 +381,18 @@ function updChunks(px, pz) {
   want.sort((a, b) => a[0] - b[0]);
   let built = 0; const budget = FP.warm ? 99 : 3;
   for (const [, k] of want) { if (!chunks.has(k)) { buildChunk(k); if (++built >= budget) break; } }
+  let budgetDetail=2;
+  for(const [d,k] of want){
+    const c=chunks.get(k);if(!c?.g)continue;
+    const near=d<(LITE?255:340);
+    if(near&&c.decor===undefined&&budgetDetail>0){
+      c.decor=FP.streets.decorate(bucket.get(k),outN);budgetDetail--;
+    }
+    if(c.decor){
+      c.decor.visible=near;
+      if(d>490){scene.remove(c.decor);c.decor.dispose();delete c.decor;}
+    }
+  }
   for (const k of [...chunks.keys()]) { const [a, b] = k.split(',').map(Number); if (Math.hypot((a + .5) * BCH - px, (b + .5) * BCH - pz) > R + 400) dropChunk(k); }
 }
 
@@ -1089,7 +1103,7 @@ FP.frame = dt => {
   headL.intensity = car && car.kind !== 'scooter' && nightK > .2 ? (car.mine?28:60) * nightK : 0;
   if (headL.intensity) { const fx = Math.cos(car.a), fz = Math.sin(car.a); headL.position.set(car.x+fx*2,H(car.x,car.y)+1,car.y+fz*2);headL.target.position.set(car.x+fx*30,H(car.x+fx*30,car.y+fz*30),car.y+fz*30); }
   sky.position.copy(camera.position); hills.position.set(ex, 0, ez); ground.position.set(Math.round(ex / 96) * 96, 0, Math.round(ez / 96) * 96);
-  FP.updateTrees(tx,tz);flightGround.update(tx,tz);updChunks(ex,ez);FP.warm=false;
+  FP.streets.update(tx,tz,nightK);FP.updateTrees(tx,tz);flightGround.update(tx,tz);updChunks(ex,ez);FP.warm=false;
   syncEntities(t, dt); syncMarkers(markerList(), t); syncRoute();
   cross.style.display = locked ? 'block' : 'none';
   draw(scene, camera); if (FP.inside) { drawCabin ||= makeCabin(); car.wheelAngle=.49*(car.st||0); drawCabin(renderer,car,innerWidth/innerHeight,nightK); } adapt(dt);
