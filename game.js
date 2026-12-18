@@ -235,7 +235,7 @@ if (TOUCH) document.body.classList.add('tc');
   for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
   const scrollable = el => el && el.closest && el.closest('.pbody,.dt,.dop,.box,#ovbox');
   document.addEventListener('touchmove', e => { if (e.touches.length > 1 || !scrollable(e.target)) e.preventDefault(); }, { passive: false });
-  let lastEnd = 0; document.addEventListener('touchend', e => { const n = Date.now(); if (n - lastEnd < 320 && !scrollable(e.target) && !e.target.closest('input')) e.preventDefault(); lastEnd = n; }, { passive: false });
+  let lastEnd = 0; document.addEventListener('touchend', e => { const n = Date.now(); if (n - lastEnd < 320 && !scrollable(e.target) && !e.target.closest('input,#flightClose,#flightLink,#cityLink')) e.preventDefault(); lastEnd = n; }, { passive: false });
   $('imenu').addEventListener('click', e => { e.preventDefault(); aptMenu(); });
   $('icheck').addEventListener('click', e => { if (e.target.closest('button')) { e.preventDefault(); leaveInterior(); } });
   const de = document.documentElement, canFS = document.fullscreenEnabled || document.webkitFullscreenEnabled;
