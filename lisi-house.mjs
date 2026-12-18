@@ -13,7 +13,7 @@ export function lisiHouse(T,scene,house){
   const brick=new T.CanvasTexture(tex);brick.colorSpace=T.SRGBColorSpace;brick.anisotropy=8;
   brick.wrapS=brick.wrapT=T.RepeatWrapping;
   const masonry=new T.MeshLambertMaterial({map:brick,side:T.DoubleSide});
-  const metal='#262a31',wood='#cc8a4c',black='#19212c';
+  const metal='#454341',wood='#d69752',black='#19212c';
   for(let i=0;i<p.length;i+=2){
     const j=(i+2)%p.length,x=p[i],z=p[i+1],dx=p[j]-x,dz=p[j+1]-z,L=Math.hypot(dx,dz);
     if(L<.5)continue;
@@ -44,7 +44,16 @@ export function lisiHouse(T,scene,house){
         if(f===0)continue;
         const depth=balcony?1.42:.4;
         block(u,y,depth/2,balcony?w:width+.36,.19,depth,metal);
-        block(u,y+.57,depth-.08,balcony?w:width+.36,.88,.055,'#566371');
+        if(front&&balcony){
+          // Slender rails, timber fins and alternating planters on the street face.
+          for(let post=-7;post<=7;post++)block(u+post*w/15,y+.56,depth-.04,.036,.96,.046,metal);
+          if(hash(k*53+f)>.55){
+            block(u+.83,y+.34,depth-.36,1.21,.43,.4,'#b77e5d');
+            for(let leaf=-2;leaf<=2;leaf++)block(u+.83+leaf*.22,y+.62,depth-.36,.21,.26+.43*hash(k+leaf*f),.3,leaf%2?'#577347':'#72924b');
+          }
+          if(k%5===2)for(let fin=0;fin<5;fin++)block(u-w*.44+fin*.1,y+1.64,1.36,.067,3.18,.21,wood);
+          if(hash(k*23+f)>.48)block(u-.75,y+1.27,.23,.76,2.5,.05,'#d0beac');
+        }else block(u,y+.57,depth-.08,balcony?w:width+.36,.88,.055,'#677b89');
         block(u,y+1.04,depth-.08,balcony?w:width+.36,.066,.09,black);
         for(const side of [-1,0,1])block(u+side*(balcony?w:width+.36)*.485,y+.55,depth-.04,.052,.98,.065,black);
       }

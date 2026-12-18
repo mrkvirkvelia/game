@@ -47,6 +47,7 @@ export function streetDetails(T,scene,world,lamps,lite){
     const b=batch();
     for(const id of list){
       const {p,n,cx,cy,t,h}=W_.blds[id];
+      if((p[0]===-5300&&p[1]===-2869)||(p[0]===-2213&&p[1]===-117))continue;
       if(t===6||t===5||t===1||h<2.7)continue;
       const base=world.ground(cx,cy),trim=accents[Math.floor(hash(id+711)*4)];
       for(let i=0;i<n;i++){
@@ -59,6 +60,19 @@ export function streetDetails(T,scene,world,lamps,lite){
         const yaw=Math.atan2(bz-az,bx-ax);
         const piece=(u,y,d,L,H,D,c)=>b.add(x+u*Math.cos(yaw)+nx*d,y,z+u*Math.sin(yaw)+nz*d,yaw,L,H,D,c);
         const street=world.ground(x,z),cream='#e7d6b8',iron='#23373e';
+        const boulevard=/Avto Varazi|Chavchavadze Avenue|Tamarashvili|Vazha.Pshavela|Permtserta/.test(r.r.en);
+        if(boulevard&&w>7){
+          for(const sign of [-1,1])piece(sign*(w*.5-.22),base+h/2,.13,.34,h,.32,cream);
+          for(let v=-w/2+2.2;v<w/2-1.5;v+=3.6){
+            if(Math.abs(v)<2.2)continue;
+            if(h>6){
+              piece(v,street+1.44,.08,2.9,2.95,.22,iron);
+              for(const side of [-1,1])piece(v+side*.69,street+1.4,.21,1.31,2.6,.06,'#506774');
+              piece(v,street+2.95,.5,3.28,.2,1.08,trim);
+            }
+          }
+          for(let y=base+3.2;y<base+Math.min(h-1,24);y+=3)piece(0,y,.13,w,.14,.32,cream);
+        }
         piece(0,base+h-.09,.07,w+.18,.22,.3,cream);
         if(street+2.55>base+h)continue;
         piece(0,street+1.08,.055,1.62,2.55,.14,cream);

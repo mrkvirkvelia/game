@@ -2,14 +2,18 @@
 const Lisi={
   active:false,auto:false,
   async extend(map,bld){
-    const response=await fetch('data/lisi111.json');
+    const response=await fetch('data/lisi111.json?v=west1');
     if(!response.ok)throw Error('Лиси недоступен');
     const data=await response.json();
     this.origin=data.origin;
     map.roads.push(...data.roads);map.areas.push(...data.areas);
     bld.push(...data.buildings,[16.5,2,data.house]);
-    map.meta.bounds[0]=-5700;map.meta.bounds[1]=-3660;
+    map.meta.bounds[0]=-7050;map.meta.bounds[1]=-3660;
     this.path=[[56,-76],[41,-62],[18,-41],[-36,9],[-58,28],[-88,47]].map(([x,y])=>[x+this.origin[0]-1.26,y+this.origin[1]-1.42]);
+    this.setPath(this.path);
+  },
+  setPath(path){
+    this.path=path;
     this.length=0;
     this.segments=this.path.slice(1).map(([x,y],i)=>{
       const [X,Y]=this.path[i],a=Math.atan2(y-Y,x-X),start=this.length;
@@ -67,10 +71,11 @@ const Lisi={
       this.active=true;newState('Агент');S.leads=[];S.nextLead=Infinity;S.t=960;
       spawnWorld(this.path[0],[...this.path[0],this.segments[0].a,100]);
       const bar=document.createElement('div');bar.id='lisiBar';
-      bar.style.cssText='position:fixed;z-index:22;bottom:calc(21px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:6px';
-      bar.innerHTML='<button id="lisiRide"></button><button id="lisiFlat">Квартира</button>';
-      for(const b of bar.children)b.style.cssText='border-radius:24px;background:#032d6aeb;border:1px solid #ffffff70;color:white;min-height:44px;padding:0 12px;font:600 13px system-ui;white-space:nowrap';
+      bar.style.cssText='position:fixed;z-index:22;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:6px';
+      bar.innerHTML='<button id="westTrips" aria-label="Поездки">☰</button><button id="lisiRide"></button><button id="lisiFlat">Квартира</button>';
+      for(const b of bar.children)b.style.cssText='border-radius:24px;background:#032d6aeb;border:1px solid #ffffff70;color:white;min-height:44px;padding:0 9px;font:600 13px system-ui;white-space:nowrap';
       document.body.append(bar);
+      $('westTrips').onclick=()=>West.menu();
       $('lisiFlat').onclick=()=>this.gallery();
       $('lisiRide').onclick=()=>{if(this.auto)this.stop();else this.start(true);};
     }
@@ -83,39 +88,50 @@ const Lisi={
   },
   label(){$('lisiRide').textContent=this.auto?'За руль':'Автопроезд';},
   place(speed){
-    const s=this.segments.find(v=>v.end>=this.distance)||this.segments.at(-1);
+    const index=this.segments.findIndex(v=>v.end>=this.distance);
+    const s=this.segments[index]||this.segments.at(-1);
     const t=this.distance-s.start,c=MYCAR;
     PL.x=c.x=s.X+Math.cos(s.a)*t;PL.y=c.y=s.Y+Math.sin(s.a)*t;
-    PL.a=c.a=s.a;c.v=speed;c.vx=Math.cos(s.a)*speed;c.vy=Math.sin(s.a)*speed;
+    let angle=s.a;
+    const before=this.segments[index-1],after=this.segments[index+1];
+    const blend=Math.min(4,(s.end-s.start)/2);
+    if(before&&t<blend)angle+=angDiff(s.a,before.a)*.5*(1-t/blend);
+    if(after&&s.end-this.distance<blend)angle+=angDiff(s.a,after.a)*.5*(1-(s.end-this.distance)/blend);
+    PL.a=c.a=angle;c.v=speed;c.vx=Math.cos(angle)*speed;c.vy=Math.sin(angle)*speed;
   },
   stop(){
     this.auto=false;this.label();
     if(window.FP){FP.look=0;FP.pitch=0;FP.camD=null;}
   },
   tick(dt){
+    if(this.active&&West.key)West.refresh();
     if(!this.auto)return false;
     if(keys.w||keys.s||keys.a||keys.d||keys.arrowup||keys.arrowdown||keys.arrowleft||keys.arrowright||keys[' ']||touch.gas||touch.brk||touch.on||pressed.e||PL.car!==MYCAR){
       this.stop();return false;
     }
     if(window.FP&&!FP.ready)FP.on=true;
     if(this.delay>0){this.delay-=dt;return true;}
-    const speed=Math.min(12,Math.sqrt(10*(this.length-this.distance)));
+    const remaining=this.length-this.distance;
+    const limit=West.key==='varazi'?5:West.key==='west'||West.key==='vake'?(remaining<170?9:16):12;
+    const speed=Math.min(limit,Math.sqrt(10*(this.length-this.distance)));
     this.distance=Math.min(this.length,this.distance+speed*dt);this.place(speed);
     if(this.distance>=this.length){this.place(0);this.stop();}
     return true;
   },
   camera(cam,h){
+    if(West.key&&West.key!=='111')return West.camera(cam,h);
     const d=this.distance,c=MYCAR,pan=Math.min(1,Math.max(0,(d-33)/48),Math.max(0,(this.length-d)/43));
     const a=c.a-pan*1.28,back=9+1.6*pan;
     cam.position.set(c.x-back*Math.cos(a),h+3.2+pan*2.5,c.y-back*Math.sin(a));
     cam.lookAt(c.x+Math.cos(a)*6,h+1.4+pan*1.6,c.y+Math.sin(a)*6);
   },
-  gallery(){
+  gallery(selected){
     if(modal||phoneOn)return;
-    modal++;let i=0;
-    overlay('<div style="display:flex;align-items:center;justify-content:space-between"><b>Пермцерта 111/1 · 51 м² · 3/5</b><button id="lisiClose">Закрыть ✕</button></div><img id="lisiImg" style="width:100%;height:49dvh;object-fit:contain"><div style="display:flex;align-items:center;justify-content:space-between"><button id="lisiPrev">←</button><span id="lisiCount"></span><button id="lisiNext">→</button><a style="color:inherit" href="https://hge.ge/listing/o16175" target="_blank" rel="noopener">Объявление ↗</a></div>');
+    const flat=selected||West.flat||West.entries[5];modal++;let i=0;
+    overlay('<div style="display:flex;align-items:center;justify-content:space-between"><b>Тбилиси · '+flat.dist+' · '+flat.addr+' · '+flat.area+' м² · этаж '+flat.floor+(flat.floors?'/'+flat.floors:'')+'</b><button id="lisiClose">Закрыть ✕</button></div><img id="lisiImg" style="width:100%;height:49dvh;object-fit:contain"><div style="display:flex;align-items:center;justify-content:space-between"><button id="lisiList">Адреса</button><button id="lisiPrev">←</button><span id="lisiCount"></span><button id="lisiNext">→</button><a style="color:inherit" href="https://hge.ge/listing/'+flat.id+'" target="_blank" rel="noopener">Объявление ↗</a></div>');
     for(const b of $('ovbox').querySelectorAll('button'))b.style.cssText='min-height:44px;min-width:48px;border:0;border-radius:10px;background:#032d6a;color:white;font:600 16px system-ui';
-    const show=n=>{i=(n+9)%9;$('lisiImg').src='photos/o16175_'+i+'.jpg';$('lisiCount').textContent=(i+1)+' / 9';};
+    const show=n=>{i=(n+9)%9;$('lisiImg').src='photos/'+flat.id+'_'+i+'.jpg';$('lisiCount').textContent=(i+1)+' / 9';};
+    $('lisiList').onclick=()=>{closeOverlay();modal--;West.addresses();};
     $('lisiPrev').onclick=()=>show(i-1);$('lisiNext').onclick=()=>show(i+1);$('lisiImg').onclick=()=>show(i+1);
     $('lisiClose').onclick=()=>{closeOverlay();modal--;touchMode();};show(0);touchMode();
   }

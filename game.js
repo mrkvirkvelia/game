@@ -94,7 +94,9 @@ async function boot() {
     try { ATENI_BOUNDS = await (await fetch('data/ateni-bounds.json')).json(); } catch (e) { console.warn('План Атени не загрузился, используется базовая планировка'); }
     $('load').style.display = 'none';
     resize();
-    if(Lisi.path&&new URLSearchParams(location.search).get('drive')==='111')Lisi.start(true);
+    const query=new URLSearchParams(location.search);
+    if(Lisi.path&&West.options.some(v=>v[0]===query.get('drive')))West.launch(query.get('drive'));
+    else if(Lisi.path&&query.get('district')==='west')West.menu();
     else if(Lisi.path&&new URLSearchParams(location.search).get('district')==='lisi')Lisi.district();
     else startScreen();
     requestAnimationFrame(loop);
@@ -350,6 +352,10 @@ function updHUD() {
   const mt = missionText(); $('mtext').textContent = document.body.classList.contains('tc') ? mt.replace(/\(Tab\)/g, '(кнопка ☎ CRM)').replace(/\(G\)/g, '(тап по задаче)').replace(/\(E\)/g, '(красная кнопка)').replace(/ \(Пробел\)/g, '') : mt;
 }
 function routeToTask() {
+  if(Lisi.active&&West.key&&West.key!=='111'){
+    if(Lisi.auto)Lisi.stop();
+    const l=West.flat;S.target={x:l.x,y:l.y,label:l.addr};routeFor='';routeT=0;return;
+  }
   if(Lisi.active){Lisi.navigate();return;}
   if(S.campaign&&S.campaign.phase==='brief'){campaignRouteMentor();return;}
   if (S.party && S.party.phase === 'drive') { corpRoute(); return; }
@@ -359,7 +365,8 @@ function routeToTask() {
   routeFor = '';
 }
 function missionText() {
-  if(Lisi.active&&S.target){const d=hyp(PL.x-S.target.x,PL.y-S.target.y);return d<45?'Лиси · вы у дома 111/1 · откройте квартиру':'До Пермцерта 111/1 · '+Math.round(d)+' м по прямой';}
+  if(Lisi.active&&S.target&&S.target.label==='Лиси · Пермцерта 111/1'){const d=hyp(PL.x-S.target.x,PL.y-S.target.y);return d<45?'Лиси · вы у дома 111/1 · откройте квартиру':'До Пермцерта 111/1 · '+Math.round(d)+' м по прямой';}
+  if(Lisi.active&&West.key)return West.task();
   if(Lisi.active)return Lisi.auto?'Пермцерта 111/1 · дом слева · автопроезд':'Лиси · Пермцерта 111/1 · управление вручную';
   const L = S.leads;
   const live = L.find(l => l.st === 'showing') || L.find(l => l.st === 'agreed') || L.find(l => l.st === 'shot') || L.find(l => l.st === 'registered') || L.find(l => l.st === 'published' && l.client) || L.find(l => l.st === 'new');
@@ -1455,7 +1462,7 @@ let streetT = 0, lastStreet = '';
 function updStreet(dt, p) {
   streetT -= dt; if (streetT <= 0) { streetT = .5; const r = nearestRoad(p.x, p.y, 30); const nm = r ? (r.r.ru || r.r.en) : ''; const d = districtAt(p.x, p.y); const s = `${esc(nm)}${PL.car ? `<small>${esc(d)} · ${Math.round(Math.abs(PL.car.v) * 3.6)} км/ч${PL.car.kind === 'scooter' ? ' · заряд ' + PL.car.bat + '%' + (PL.car.rent ? ' · ' + usd(PL.car.rent.plan.start + Math.max(1, Math.round(S.t - PL.car.rent.t)) * PL.car.rent.plan.min) : '') : PL.car.share ? ' · каршеринг ' + usd(PL.car.rent.plan.start + Math.max(1, Math.round(S.t - PL.car.rent.t)) * PL.car.rent.plan.min) : PL.car.hp < 100 ? ' · машина ' + Math.round(PL.car.hp) + '%' : ''}</small>` : `<small>${esc(d)}</small>`}`; if (s !== lastStreet) { $('street').innerHTML = s; lastStreet = s; } }
 }
-function districtAt(x, y) { if(Lisi.path&&hyp(x-Lisi.origin[0],y-Lisi.origin[1])<1150)return 'Лиси'; let best = null, bd = 1e12; for (const l of LST) { const d = (l.x - x) ** 2 + (l.y - y) ** 2; if (d < bd && /^[А-Я]/.test(l.dist)) { bd = d; best = l.dist; } } return best || ''; }
+function districtAt(x, y) { if(Lisi.path&&hyp(x-Lisi.origin[0],y-Lisi.origin[1])<1700)return 'Лиси'; let best = null, bd = 1e12; for (const l of LST) { const d = (l.x - x) ** 2 + (l.y - y) ** 2; if (d < bd && /^[А-Я]/.test(l.dist)) { bd = d; best = l.dist; } } return best || ''; }
 function loop(t) {
   const dt = Math.min(.05, (t - lastT) / 1000 || .016); lastT = t;
   if (!PL) { requestAnimationFrame(loop); return; }

@@ -381,9 +381,10 @@ body:not(.tc) #log{bottom:257px}
 <div id="tbar"><button class="ti" id="tCab" aria-label="Вид из салона">В салон</button><button class="ti" id="tP" aria-label="Телефон CRM">☎<em>!</em></button><button class="ti" id="tM" aria-label="Меню">☰</button></div></div>
 <script src="https://telegram.org/js/telegram-web-app.js?59"></script>
 <script src="engine.js?v=roads-20261218-2"></script>
-<script src="flight-world.js?v=lisi1"></script>
-<script src="lisi.js?v=lisi1"></script>
-<script src="game.js?v=lisi1"></script>
+<script src="flight-world.js?v=west1"></script>
+<script src="west.js?v=west1"></script>
+<script src="lisi.js?v=west1"></script>
+<script src="game.js?v=west1"></script>
 <script src="joys-prizes.js?v=2"></script>
 <script src="demo.js?v=roads-20261218-2"></script>
 <script src="campaign.js?v=roads-20261218-2"></script>
@@ -723,7 +724,7 @@ startScreen=function(){
  if(home){if(!$('nm').value)$('nm').value=JoysPrizes.last();const entry=button('startPrizes','🏆 Соревнования и награды · Joys',()=>JoysPrizes.open('list',$('nm').value.trim()||'Агент'));$('corp').after(button('quickReal','📷 Камера телефона · Joys',realCorporateCamera),entry)}
  if(home)home.prepend(button('startMap','Карта Тбилиси · Вид сверху',()=>atlas('all',true)))
  if(home&&Lisi.path){
-   const l=button('lisiStart','Сабуртало → Лиси · Пермцерта 111/1',()=>{closeOverlay();modal--;Lisi.district()})
+   const l=button('lisiStart','Поездки · Лиси, Сабуртало и Ваке',()=>{closeOverlay();modal--;West.menu()})
    l.style.cssText='display:block;width:100%;background:#032d6a;color:white;font:700 16px system-ui;border:none;border-radius:12px;min-height:48px;margin:8px 0'
    $('ovbox').querySelector('h1').after(l)
  }
@@ -844,7 +845,7 @@ $('mission').addEventListener('touchmove',e=>e.stopPropagation(),{passive:true})
 })();
 boot();</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
-<script type="module" src="fp.js?v=lisi1"></script>
+<script type="module" src="fp.js?v=west1"></script>
 </body>
 </html>
 
