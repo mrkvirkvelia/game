@@ -33,7 +33,7 @@ function buildWorld(MAP, BLD) {
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); }
     const ri = W_.roads.length;
-    W_.roads.push({ c, ru, en, br: fl === 1, ow: !!ow, w, p, x0, y0, x1, y1 });
+    W_.roads.push({ c, ru, en, br: fl === 1, lanes, ow: !!ow, w, p, x0, y0, x1, y1 });
     for (let i = 0; i + 3 < p.length; i += 2) {
       const ax = p[i], ay = p[i + 1], bx = p[i + 2], by = p[i + 3];
       const gx0 = Math.floor(Math.min(ax, bx) / GC), gx1 = Math.floor(Math.max(ax, bx) / GC), gy0 = Math.floor(Math.min(ay, by) / GC), gy1 = Math.floor(Math.max(ay, by) / GC);
@@ -357,7 +357,7 @@ function carWorldCollide(c, ai) {
   const fx = Math.cos(c.a), fy = Math.sin(c.a); let imp = 0;
   for (const k of [-.3, .3]) {
     const px = c.x + fx * c.l * k, py = c.y + fy * c.l * k;
-    const r = collide(px, py, c.w * .55, false);
+    const r = (!window.FlightWorld?.underpass(c) && window.FlightWorld?.rail(px,py,c.w*.55,c)) || collide(px, py, c.w * .55, false);
     if (r) {
       c.x += r[0]; c.y += r[1];
       const vn = c.vx * r[2] + c.vy * r[3];

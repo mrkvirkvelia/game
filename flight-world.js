@@ -6,8 +6,128 @@ const FlightWorld={dem:null,size:1536,datum:480,satellite:localStorage.getItem('
  toFlight(lat,lon){const p=this.mercator(lat,lon,14);return {x:(p.x-10229)*4096,y:(p.y-6099)*4096};},
  fromTile(tx,ty,z=16){const n=2**z,lon=tx/n*360-180,lat=Math.atan(Math.sinh(Math.PI*(1-2*ty/n)))*180/Math.PI,m=W_.meta;return [(lon-m.origin[1])*m.kx,(m.origin[0]-lat)*m.ky];},
  rawHeight(x,y){if(!this.dem)return 0;const ll=this.toLatLon(x,y),p=this.toFlight(ll.lat,ll.lon),u=clamp(p.x/64+575.5,0,1534.999),v=clamp(p.y/64+703.5,0,1534.999),i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,k=j*1536+i,d=this.dem;return ((d[k]*(1-a)+d[k+1]*a)*(1-b)+(d[k+1536]*(1-a)+d[k+1537]*a)*b)-this.datum;},
- prepare(){this.bridges.clear();for(const r of W_.roads){if(!r.br||r.p.length<4)continue;const p=r.p,ax=p[0],ay=p[1],bx=p[p.length-2],by=p[p.length-1],deck={r,a:this.rawHeight(ax,ay),b:this.rawHeight(bx,by),ax,ay,bx,by};for(let x=Math.floor((r.x0-r.w)/100);x<=Math.floor((r.x1+r.w)/100);x++)for(let y=Math.floor((r.y0-r.w)/100);y<=Math.floor((r.y1+r.w)/100);y++){const k=x+','+y;if(!this.bridges.has(k))this.bridges.set(k,[]);this.bridges.get(k).push(deck);}}},
- height(x,y){const raw=this.rawHeight(x,y);const decks=this.bridges.get(Math.floor(x/100)+','+Math.floor(y/100));if(!decks)return raw;for(const d of decks){const p=d.r.p;for(let i=0;i+3<p.length;i+=2){const dx=p[i+2]-p[i],dy=p[i+3]-p[i+1],q=clamp(((x-p[i])*dx+(y-p[i+1])*dy)/(dx*dx+dy*dy||1),0,1);if(hyp(x-p[i]-q*dx,y-p[i+1]-q*dy)<d.r.w/2+1){const u=clamp(((x-d.ax)*(d.bx-d.ax)+(y-d.ay)*(d.by-d.ay))/((d.bx-d.ax)**2+(d.by-d.ay)**2||1),0,1);return Math.max(raw,lerp(d.a,d.b,u)+.45);}}}return raw;},
+ // One nested Mercator lattice for both detail levels. Interpolate the exact
+ // diagonal used by the renderer, including when a new tile is still loading.
+ ground(x,y){
+   if(!this.dem)return 0;
+   const ll=this.toLatLon(x,y),p=this.mercator(ll.lat,ll.lon,22);
+   const i=Math.floor(p.x),j=Math.floor(p.y),u=p.x-i,v=p.y-j;
+   const a=this.node(i,j),d=this.node(i+1,j+1);
+   return u>v?a*(1-u)+this.node(i+1,j)*(u-v)+d*v:a*(1-v)+this.node(i,j+1)*(v-u)+d*u;
+ },
+ nodes:new Map(),
+ node(i,j){
+   const key=i*4194304+j,old=this.nodes.get(key);
+   if(old!==undefined)return old;
+   // Cubic B-spline filter removes steps in the integer DEM on slopes.
+   const x=clamp((i/256-10229)*64+575.5,1,1533.999),
+         y=clamp((j/256-6099)*64+703.5,1,1533.999);
+   const ix=Math.floor(x),iy=Math.floor(y),u=x-ix,v=y-iy,d=this.dem;
+   const a=(1-u)**3,b=4-6*u*u+3*u**3,c=1+3*u+3*u*u-3*u**3,e=u**3;
+   const row=k=>a*d[k-1]+b*d[k]+c*d[k+1]+e*d[k+2],k=iy*1536+ix;
+   const h=((1-v)**3*row(k-1536)+(4-6*v*v+3*v**3)*row(k)
+     +(1+3*v+3*v*v-3*v**3)*row(k+1536)+v**3*row(k+3072))/36-this.datum;
+   if(this.nodes.size>360000)this.nodes.clear();
+   this.nodes.set(key,h);return h;
+ },
+ prepare(){
+   this.nodes.clear();this.bridges.clear();this.spans=[];
+   for(const r of W_.roads){
+     if(!r.br||r.p.length<4)continue;
+     const p=r.p,points=[],half=r.c===6?2.3:r.w/2;
+     let length=0;
+     for(let i=0;i+3<p.length;i+=2){
+       const dx=p[i+2]-p[i],dy=p[i+3]-p[i+1],L=hyp(dx,dy),n=Math.ceil(L/3);
+       for(let k=0;k<n;k++)points.push({x:p[i]+dx*k/n,y:p[i+1]+dy*k/n,s:length+L*k/n});
+       length+=L;
+     }
+     if(!length)continue;
+     points.push({x:p.at(-2),y:p.at(-1),s:length});
+     const a=this.ground(p[0],p[1]),b=this.ground(p.at(-2),p.at(-1));
+     const span={r,points,length,half};this.spans.push(span);
+     points.forEach((q,i)=>{
+       const prev=points[i-1]||q,next=points[i+1]||q,dx=next.x-prev.x,dy=next.y-prev.y,L=hyp(dx,dy)||1;
+       q.nx=-dy/L;q.ny=dx/L;
+       const t=q.s/length,arch=Math.min(1.9,length*.017)*4*t*(1-t);
+       const blend=clamp(Math.min(q.s,length-q.s)/13,0,1);
+       const edge=side=>{
+         const x=q.x+q.nx*half*side,y=q.y+q.ny*half*side,h=this.ground(x,y);
+         return {x,y,h:Math.max(h,lerp(h,lerp(a,b,t)+arch,blend))+.045};
+       };
+       q.l=edge(-1);q.r=edge(1);
+       if(!i)return;
+       const seg={span,prev,q,dx:q.x-prev.x,dy:q.y-prev.y,len:q.s-prev.s};
+       for(let x=Math.floor((q.x-half-4)/100);x<=Math.floor((q.x+half+4)/100);x++)
+       for(let y=Math.floor((q.y-half-4)/100);y<=Math.floor((q.y+half+4)/100);y++){
+         const key=x+','+y;
+         if(!this.bridges.has(key))this.bridges.set(key,[]);
+         this.bridges.get(key).push(seg);
+       }
+     });
+   }
+ },
+ triangle(x,y,a,b,c){
+   const bx=b.x-a.x,by=b.y-a.y,cx=c.x-a.x,cy=c.y-a.y,det=bx*cy-cx*by;
+   if(Math.abs(det)<1e-8)return null;
+   const u=((x-a.x)*cy-(y-a.y)*cx)/det,v=((y-a.y)*bx-(x-a.x)*by)/det;
+   if(u< -1e-6||v< -1e-6||u+v>1.000001)return null;
+   return a.h+(b.h-a.h)*u+(c.h-a.h)*v;
+ },
+ deck(x,y){
+   const list=this.bridges.get(Math.floor(x/100)+','+Math.floor(y/100));
+   if(!list)return null;
+   let best=null;
+   for(const seg of list){
+     const {prev,q,dx,dy,len,span}=seg;
+     // Interpolate the two actual deck triangles, also at bends.
+     const side=((y-prev.y)*dx-(x-prev.x)*dy)/len;
+     if(Math.abs(side)>span.half+.5)continue;
+     const h1=this.triangle(x,y,prev.l,prev.r,q.l);
+     const h=h1??this.triangle(x,y,q.l,prev.r,q.r);
+     if(h==null)continue;
+     const u=clamp(((x-prev.x)*dx+(y-prev.y)*dy)/(len*len),0,1);
+     if(!best||best.h<h)best={h,side,s:prev.s+u*len,seg};
+   }
+   return best;
+ },
+ height(x,y){const g=this.ground(x,y),d=this.deck(x,y);return d?Math.max(g,d.h):g;},
+ // Keep the layer selected at entry, including when turning on the deck.
+ layers:new WeakMap(),
+ underpass(c){
+   const hit=this.deck(c.x,c.y),last=this.layers.get(c);
+   if(!hit){this.layers.delete(c);return false;}
+   if(last?.span===hit.seg.span)return last.below;
+   const {dx,dy,len,span}=hit.seg;
+   const transverse=Math.abs(Math.cos(c.a)*dx+Math.sin(c.a)*dy)<.65*len;
+   const below=transverse&&hit.s>3&&span.length-hit.s>3&&hit.h-this.ground(c.x,c.y)>.75;
+   this.layers.set(c,{span,below});return below;
+ },
+ // Fit to four tyre patches, then lift by the residual on uneven ground.
+ vehiclePose(c,suv){
+   const a=suv?1.335:Math.max(.4,c.l*.31),b=suv?.833:c.w*.42;
+   const co=Math.cos(c.a),si=Math.sin(c.a);
+   const below=this.underpass(c);
+   const at=(f,s)=>{
+     const x=c.x+co*f-si*s,y=c.y+si*f+co*s;
+     if(below)return this.ground(x,y);
+     const hit=this.deck(x,y);
+     if(hit&&Math.abs(co*hit.seg.dx+si*hit.seg.dy)<.65*hit.seg.len&&!this.deck(c.x,c.y))return this.ground(x,y);
+     return hit?Math.max(this.ground(x,y),hit.h):this.ground(x,y);
+   };
+   const fl=at(a,-b),fr=at(a,b),rl=at(-a,-b),rr=at(-a,b);
+   const pitch=Math.atan2(fl+fr-rl-rr,4*a),roll=-Math.atan2(fr+rr-fl-rl,4*b);
+   const h=Math.max((fl+rr)/2,(fr+rl)/2,at(0,0));
+   return {h,pitch,roll};
+ },
+ rail(x,y,radius,car){
+   const hit=this.deck(x,y);if(!hit)return null;
+   const {side,s,seg:{span,dx,dy,len}}=hit;
+   if(span.length<24||s<3||s>span.length-3)return null;
+   if(car&&!this.layers.has(car)&&Math.abs(dx*Math.cos(car.a)+dy*Math.sin(car.a))<len*.65)return null;
+   const depth=Math.abs(side)+radius+.22-span.half;if(depth<=0)return null;
+   const nx=Math.sign(side)*dy/len,ny=-Math.sign(side)*dx/len;
+   return [depth*nx,depth*ny,nx,ny];
+ },
  tileURL(x,y,z){return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;},
  toggle(){this.satellite=!this.satellite;localStorage.setItem('zazhgi-satellite',this.satellite?'on':'off');if(window.FP?.setSatellite)FP.setSatellite(this.satellite);toast(this.satellite?'Карта Flight · спутник':'Карта Flight · схема','Рельеф и географические координаты сохраняются в обоих режимах.');}
 };
