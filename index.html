@@ -806,7 +806,6 @@ startScreen=function(){
  journal.innerHTML='<b>Задания Давида</b><small>Пройдено '+CAMPAIGN_PROGRESS.completed.length+' из 10 · главы и результаты</small>'
  const extra=document.createElement('div')
  extra.id='homeExtra'
- if(Lisi.path)tools.append(button('lisiStart','Поездки · Лиси и Ваке',()=>{closeOverlay();modal--;West.menu()}))
  extra.append(button('startMap','Карта · CRM',()=>atlas('all',true)),button('quickReal','Камера Joys',realCorporateCamera),button('startPrizes','Награды Joys',()=>JoysPrizes.open('list',name.value.trim()||'Агент')))
  $('ovbox').querySelector('h1').after(home,tools,extra)
  $('ovbox').scrollTop=0
