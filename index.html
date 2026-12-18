@@ -370,6 +370,15 @@ body:not(.tc) #log{bottom:257px}
 .homeTools #nm,.homeTools button,#homeExtra>button{font:600 14px system-ui;margin:0;padding:8px;border:1px solid #d1dfef;border-radius:10px;min-height:44px}
 .homeTools button,#homeExtra>button{background:#edf3fb;color:#032d6a;cursor:pointer}
 @media(max-height:500px){#storyMenu{gap:6px;margin:6px 0}#storyMenu .big{min-height:53px;font-size:15px;padding:7px 12px}.box:has(#storyMenu) .camp-kicker{display:none}.box:has(#storyMenu)>h1{font-size:23px}}
+</style><style>
+#homeExtra #startFlight,#flightLink{color:white;background:#0658ba;border:1px solid #88baff;font-weight:800}
+#flightLink{display:none;position:fixed;bottom:28px;left:66px;width:88px;height:38px;border-radius:16px;z-index:9;cursor:pointer}
+.showCity #flightLink{display:block}
+.tc #flightLink{top:calc(var(--T) + 47px);left:var(--L);width:74px;height:30px;font-size:14px}
+#flightPanel{position:fixed;inset:0;z-index:99999;background:#0d253a;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#flightPanel iframe{width:100%;height:100%;border:0;display:block}
+#flightClose{position:absolute;top:calc(8px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));height:44px;border-radius:18px;padding:0 16px;background:#06274bef;border:1px solid #ffffff88;color:white;font:bold 15px system-ui;cursor:pointer}
+@media(max-width:550px){#homeExtra{display:grid;grid-template-columns:1fr 1fr}}
 </style></head>
 <body>
 <div id="load"><div class="wm">HOMES<span>IN <svg viewBox="0 0 10 10"><path fill="#E3172D" d="M4 0h2v4h4v2H6v4H4V6H0V4h4z"/></svg> GEORGIA</span></div><div>Зажги город</div><div class="pb"><i id="lpb"></i></div><div id="lmsg">Загружаю город…</div></div>
@@ -396,12 +405,12 @@ body:not(.tc) #log{bottom:257px}
 <button class="tb ar" id="tUp">▲<small>вперёд</small></button><button class="tb ar" id="tDn">▼<small>назад</small></button>
 <div id="tbar"><button class="ti" id="tCab" aria-label="Вид из салона">В салон</button><button class="ti" id="tP" aria-label="Телефон CRM">☎<em>!</em></button><button class="ti" id="tM" aria-label="Меню">☰</button></div></div>
 <script src="https://telegram.org/js/telegram-web-app.js?59"></script>
-<script src="engine.js?v=roads-20261218-2"></script>
+<script src="engine.js?v=mobile3"></script>
 <script src="live-listings.js?v=live1"></script>
-<script src="flight-world.js?v=live1"></script>
+<script src="flight-world.js?v=mobile3"></script>
 <script src="west.js?v=david1"></script>
 <script src="lisi.js?v=david1"></script>
-<script src="game.js?v=live1"></script>
+<script src="game.js?v=mobile3"></script>
 <script src="joys-prizes.js?v=2"></script>
 <script src="demo.js?v=roads-20261218-2"></script>
 <script src="campaign.js?v=david1"></script>
@@ -787,10 +796,16 @@ function atlas(start='all',preview=false){
  if(start!=='all')el.querySelector('[data-a="'+start+'"]').click()
 }
 const mini=$('mini')
+function showProperty(id){
+ atlas('all',true)
+ const field=$('findHome')
+ if(field){field.value=id;field.dispatchEvent(new Event('input'));document.querySelector('#atlas [data-a="p'+id+'"]')?.click()}
+}
 mini.onclick=()=>openFlightMap()
 mini.title='Открыть карту Тбилиси'
 const link=button('cityLink','Карта',()=>atlas())
-mini.after(link)
+const flyLink=button('flightLink','Flight',()=>openFlightMap())
+mini.after(link,flyLink)
 const previousStart=startScreen
 startScreen=function(){
  previousStart()
@@ -806,7 +821,7 @@ startScreen=function(){
  journal.innerHTML='<b>Задания Давида</b><small>Пройдено '+CAMPAIGN_PROGRESS.completed.length+' из 10 · главы и результаты</small>'
  const extra=document.createElement('div')
  extra.id='homeExtra'
- extra.append(button('startMap','Карта · CRM',()=>atlas('all',true)),button('quickReal','Камера Joys',realCorporateCamera),button('startPrizes','Награды Joys',()=>JoysPrizes.open('list',name.value.trim()||'Агент')))
+ extra.append(button('startFlight','Карта Flight',()=>openFlightMap(showProperty)),button('startMap','Карта · CRM',()=>atlas('all',true)),button('quickReal','Камера Joys',realCorporateCamera),button('startPrizes','Награды Joys',()=>JoysPrizes.open('list',name.value.trim()||'Агент')))
  $('ovbox').querySelector('h1').after(home,tools,extra)
  $('ovbox').scrollTop=0
 
@@ -921,13 +936,13 @@ touchMode=function(){
  document.body.classList.toggle('ownCar',free&&!!PL.car?.mine)
 }
 link.after(button('desktopMenu','Меню',()=>pauseMenu()))
-for(const el of [link,mini,$('mission')])el.addEventListener('touchend',e=>e.stopPropagation(),{passive:true})
+for(const el of [link,flyLink,mini,$('mission')])el.addEventListener('touchend',e=>e.stopPropagation(),{passive:true})
 $('mission').addEventListener('touchmove',e=>e.stopPropagation(),{passive:true})
 
 })();
 boot();</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
-<script type="module" src="fp.js?v=west1"></script>
+<script type="module" src="fp.js?v=mobile3"></script>
 </body>
 </html>
 

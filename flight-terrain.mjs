@@ -4,7 +4,7 @@ export function makeFlightTerrain(T,scene,world,lite){
  const drawAtlas=(image,x,y,z)=>{if(atlasX===null)return;const f=2**(z-16),dx=(x/f-atlasX)*256,dy=(y/f-atlasY)*256,size=256/f;if(dx+size<=0||dy+size<=0||dx>=1280||dy>=1280)return;atlasCtx.drawImage(image,dx,dy,size,size);atlasDirty=true;};
  const tiles=new Map(),queue=[],queued=new Set();let active=0,stamp=0,loaded=0,failed=0,generation=0;
  const enqueue=task=>{if(!queued.has(task.key)){queued.add(task.key);queue.push(task);}};
- const coarse=new T.PlaneGeometry(26000,26000,180,180);coarse.rotateX(-Math.PI/2);const p=coarse.attributes.position;
+ const coarse=new T.PlaneGeometry(26000,26000,lite?80:180,lite?80:180);coarse.rotateX(-Math.PI/2);const p=coarse.attributes.position;
  for(let i=0;i<p.count;i++)p.setY(i,world.rawHeight(p.getX(i),p.getZ(i))-35);coarse.computeVertexNormals();
  const floor=new T.Mesh(coarse,new T.MeshStandardMaterial({color:'#7e8b70',roughness:1}));floor.receiveShadow=true;scene.add(floor);
  // Paint street outlines, lane markings and banks directly onto the same
@@ -12,7 +12,7 @@ export function makeFlightTerrain(T,scene,world,lite){
  function paint(tile,image){
    const {x,y,z,mesh}=tile,mat=mesh.material;
    const canvas=mat.map?.image||document.createElement('canvas');
-   const size=z===17?(lite?1024:1536):384;
+   const size=z===17?(lite?640:1536):384;
    canvas.width=canvas.height=size;
    const g=canvas.getContext('2d');
    g.fillStyle='#a39f91';g.fillRect(0,0,size,size);
@@ -86,21 +86,21 @@ export function makeFlightTerrain(T,scene,world,lite){
    }
    if(!mat.map){
      mat.map=new T.CanvasTexture(canvas);mat.map.colorSpace=T.SRGBColorSpace;
-     mat.map.anisotropy=8;mat.color.set('#ffffff');mat.needsUpdate=true;
+     mat.map.anisotropy=lite?2:8;mat.color.set('#ffffff');mat.needsUpdate=true;
    }
    mat.map.needsUpdate=true;
  }
- function pump(){while(active<4&&queue.length){const task=queue.shift(),tile=tiles.get(task.key);queued.delete(task.key);if(!tile||tile.requested)continue;tile.requested=true;active++;const requestGen=generation;const img=new Image();img.crossOrigin='anonymous';
+ function pump(){while(active<(lite?2:4)&&queue.length){const task=queue.shift(),tile=tiles.get(task.key);queued.delete(task.key);if(!tile||tile.requested)continue;tile.requested=true;active++;const requestGen=generation;const img=new Image();img.crossOrigin='anonymous';
    const done=()=>{active--;pump();};img.onload=()=>{if(world.satellite&&requestGen===generation&&tiles.get(task.key)===tile){tile.photo=img;drawAtlas(img,task.x,task.y,task.z);paint(tile,img);loaded++;}done();};img.onerror=()=>{tile.error=true;failed++;done();};img.src=world.tileURL(task.x,task.y,task.z);
  }}
  function create(x,y,z){const key=z+'/'+x+'/'+y,segments=2**(22-z),pos=[],uv=[],indices=[];for(let j=0;j<=segments;j++)for(let i=0;i<=segments;i++){const q=world.fromTile(x+i/segments,y+j/segments,z);pos.push(q[0],world.node(x*segments+i,y*segments+j),q[1]);uv.push(i/segments,1-j/segments);if(i&&j){const k=j*(segments+1)+i;indices.push(k-segments-2,k,k-segments-1,k-segments-2,k-1,k);}}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();const mat=new T.MeshStandardMaterial({color:'#879379',roughness:1,polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:z===17?-2:0});const mesh=new T.Mesh(g,mat);mesh.receiveShadow=true;scene.add(mesh);const tile={mesh,x,y,z,touched:stamp,requested:false};tiles.set(key,tile);paint(tile,null);if(world.satellite)enqueue({key,x,y,z});return tile;
  }
- function update(x,y){stamp++;const ll=world.toLatLon(x,y),want=new Set(),c=world.mercator(ll.lat,ll.lon,16),radius=lite?2:3,needs=[];
+ function update(x,y){stamp++;const ll=world.toLatLon(x,y),want=new Set(),c=world.mercator(ll.lat,ll.lon,16),radius=lite?1:3,needs=[];
   const ax=Math.floor(c.x)-2,ay=Math.floor(c.y)-2;if(ax!==atlasX||ay!==atlasY){atlasX=ax;atlasY=ay;atlasCtx.clearRect(0,0,1280,1280);const a=world.fromTile(ax,ay,16),b=world.fromTile(ax+5,ay+5,16);atlasBounds.set(a[0],a[1],b[0]-a[0],b[1]-a[1]);for(const tile of [...tiles.values()].sort((a,b)=>a.z-b.z))if(tile.photo)drawAtlas(tile.photo,tile.x,tile.y,tile.z);atlasDirty=true;}
   for(let i=Math.floor(c.x)-radius;i<=Math.floor(c.x)+radius;i++)for(let j=Math.floor(c.y)-radius;j<=Math.floor(c.y)+radius;j++)needs.push({x:i,y:j,z:16,d:Math.hypot(i+.5-c.x,j+.5-c.y)});
   const close=world.mercator(ll.lat,ll.lon,17);for(let i=Math.floor(close.x)-1;i<=Math.floor(close.x)+1;i++)for(let j=Math.floor(close.y)-1;j<=Math.floor(close.y)+1;j++)needs.push({x:i,y:j,z:17,d:Math.hypot(i+.5-close.x,j+.5-close.y)/2-.25});
-  needs.sort((a,b)=>a.d-b.d);let budget=3;for(const n of needs){const key=n.z+'/'+n.x+'/'+n.y;want.add(key);let tile=tiles.get(key);if(!tile&&budget-->0)tile=create(n.x,n.y,n.z);if(tile){tile.touched=stamp;tile.mesh.visible=true;if(world.satellite&&!tile.requested)enqueue({key,x:n.x,y:n.y,z:n.z});}}
+  needs.sort((a,b)=>a.d-b.d);let budget=lite?1:3;for(const n of needs){const key=n.z+'/'+n.x+'/'+n.y;want.add(key);let tile=tiles.get(key);if(!tile&&budget-->0)tile=create(n.x,n.y,n.z);if(tile){tile.touched=stamp;tile.mesh.visible=true;if(world.satellite&&!tile.requested)enqueue({key,x:n.x,y:n.y,z:n.z});}}
   for(const [key,tile]of tiles){tile.mesh.visible=want.has(key);if(!want.has(key)&&stamp-tile.touched>12){scene.remove(tile.mesh);tile.mesh.geometry.dispose();tile.mesh.material.map?.dispose();tile.mesh.material.dispose();tiles.delete(key);}}
   // A queued tile may have become irrelevant while the player was driving.
   for(let i=queue.length-1;i>=0;i--)if(!want.has(queue[i].key)){queued.delete(queue[i].key);queue.splice(i,1);}if(atlasDirty){atlasTex.needsUpdate=true;atlasDirty=false;}pump();

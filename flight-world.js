@@ -133,13 +133,30 @@ const FlightWorld={dem:null,size:1536,datum:480,satellite:localStorage.getItem('
 };
 window.FlightWorld=FlightWorld;
 const worldHeight=(x,y)=>FlightWorld.height(x,y);
-function openFlightMap(){if(modal||dlgState.on||INT||PARTY_ROOM)return;campaignSave();modal++;const current=PL.car||PL;const ll=FlightWorld.toLatLon(current.x,current.y);
+function openFlightMap(onPick){
+ const home=typeof onPick==='function';
+ if($('flightPanel')||(!home&&(modal||dlgState.on||INT||PARTY_ROOM||!PL)))return;
+ if(!home)campaignSave();
+ modal++;
+ const current=home?null:PL.car||PL;
+ const ll=current&&FlightWorld.toLatLon(current.x,current.y);
  const labels={title:'Карта Flight',empty:'Нет объектов с координатами',objects:'объектов',satellite:'Спутник',scheme:'Схема 3D',loading:'Загрузка…',noImagery:'Нет снимков',error:'Не удалось загрузить 3D',pause:'Пауза',play:'Продолжить',prev:'Предыдущий объект',next:'Следующий объект',close:'Закрыть',back:'Предыдущее фото',forward:'Следующее фото',progress:'Положение в полёте',photo:'Увеличить фото'};
- const data={type:'hge-flight-data',variant:'compact',lang:'ru',labels,start:S.target?.liveId||(Lisi.active?(West.flat?.id||'o16175'):'player'),items:[{id:'player',x:ll.lon,y:ll.lat,t:'Вы здесь · Зажги город',d:'',photos:[],approx:false,priceLabel:'Ваше положение',facts:'Наша карта Flight',location:'Тбилиси'},...Live.flight()]};
+ const player=ll?[{id:'player',x:ll.lon,y:ll.lat,t:'Вы здесь · Зажги город',d:'',photos:[],approx:false,priceLabel:'Ваше положение',facts:'Карта Flight',location:'Тбилиси'}]:[];
+ const data={type:'hge-flight-data',variant:'compact',lang:'ru',labels,start:home?'o16175':S.target?.liveId||(Lisi.active?(West.flat?.id||'o16175'):'player'),items:[...player,...Live.flight()]};
  Live.refresh();
- overlay('<div class="pg-head"><button id="flightLisi" style="min-height:44px">К Лиси · 111/1</button><button id="flightClose" style="min-height:44px">Вернуться в город ✕</button></div><iframe id="flightMapFrame" title="Карта Тбилиси Flight" src="flight/flight.html" style="display:block;width:100%;height:78dvh;border:0;border-radius:10px"></iframe>');const frame=$('flightMapFrame');let closed=false;
- const close=()=>{if(closed)return;closed=true;removeEventListener('cityfeed',update);removeEventListener('message',receive);frame.remove();closeOverlay();modal--;touchMode();};
- const send=()=>frame.contentWindow?.postMessage(data,location.origin);const update=e=>{if(e.detail){data.items=[data.items[0],...Live.flight()];send()}};
+ const panel=document.createElement('section');panel.id='flightPanel';
+ panel.innerHTML='<iframe id="flightMapFrame" title="Карта Тбилиси Flight"></iframe><button id="flightClose">‹ Назад</button>';
+ document.body.append(panel);
+ const frame=$('flightMapFrame');
+ let closed=false;
+ const escape=e=>{if(e.key==='Escape'){e.stopImmediatePropagation();close()}};
+ const close=()=>{
+   if(closed)return;
+   closed=true;removeEventListener('cityfeed',update);removeEventListener('message',receive);removeEventListener('keydown',escape,true);
+   panel.remove();modal--;lastT=performance.now();touchMode();
+ };
+ const send=()=>frame.contentWindow?.postMessage(data,location.origin);
+ const update=e=>{if(e.detail){data.items=[...player,...Live.flight()];send()}};
  addEventListener('cityfeed',update);
  const receive=e=>{
    if(e.origin!==location.origin||e.source!==frame.contentWindow)return;
@@ -148,10 +165,12 @@ function openFlightMap(){if(modal||dlgState.on||INT||PARTY_ROOM)return;campaignS
    if(e.data?.type==='zazhgi-flight-route'){
      const p=Live.mapped.find(l=>l.id===e.data.id);
      if(!p)return;
+     if(home){close();onPick(p.id);return}
      const dest=Live.destination(p);
      if(!dest){window.open('https://hge.ge/listing/'+p.id,'_blank','noopener');return}
      close();if(Lisi.auto)Lisi.stop();S.target=dest;routeFor='';routeT=0;toast('Маршрут на карте',p.addr);
    }
  };
- addEventListener('message',receive);frame.onload=send;$('flightLisi').onclick=()=>{close();Lisi.navigate()};$('flightClose').onpointerdown=e=>{e.preventDefault();close();};
+ addEventListener('message',receive);addEventListener('keydown',escape,true);
+ $('flightClose').onclick=close;frame.onload=send;frame.src='flight/flight.html?v=mobile3';
 }

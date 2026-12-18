@@ -15,3 +15,4 @@ main nav{left:50%;width:calc(100% - 24px);max-width:600px}
 main header{left:12px;right:auto;top:12px}
 main #mode{background:rgba(12,34,58,.48);border:1px solid rgba(255,255,255,.5);box-shadow:0 4px 18px #00182c30}
 @media(max-width:899px){html[data-variant=full] main header{top:118px}html[data-variant=full] main article.listing{top:164px}}
+html[data-variant=compact] main header{left:auto;right:12px;top:12px}

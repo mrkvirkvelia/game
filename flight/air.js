@@ -1,5 +1,5 @@
 async function makeAir(A,B,update){
-const T=THREE, renderer=new T.WebGLRenderer({antialias:true,canvas:document.querySelector('#view'),alpha:false})
+const T=THREE, renderer=new T.WebGLRenderer({antialias:!matchMedia('(pointer:coarse)').matches,canvas:document.querySelector('#view'),alpha:false})
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(40,1,4,16500)
 scene.background=new T.Color(0xbad0df);scene.fog=new T.FogExp2(0xd2deed,.00016)
 const dem=new Int16Array(await (await fetch('tbilisi.bin')).arrayBuffer())
@@ -66,7 +66,7 @@ let newer=create(t.i,t.j)
 scene.remove(t.group);t.group.children.forEach(m=>m.geometry.dispose());t.group.children[0].material.dispose()
 newer.ctx.drawImage(t.c,0,0,256,256);newer.texture.needsUpdate=true;t.texture.dispose();t.c.width=1
 }}
-if(oldW!==w||oldH!==h){renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(w,h,false);oldW=w;oldH=h}
+if(oldW!==w||oldH!==h){renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1:1.6));renderer.setSize(w,h,false);oldW=w;oldH=h}
 let F=h*1.38,dist=F/scale,vert=Math.sqrt(1-tilt*tilt),x0=Math.floor(cx/1024),y0=Math.floor(cy/1024),z=height(cx,cy)
 cam.aspect=w/h;cam.fov=2*Math.atan(.5/1.38)*180/Math.PI;cam.setViewOffset(w,h,w/2-ox,h/2-oy,w,h)
 cam.position.set(cx+Math.sin(angle)*vert*dist,z+dist*tilt,cy+Math.cos(angle)*vert*dist);cam.lookAt(cx,z,cy);cam.updateMatrixWorld()

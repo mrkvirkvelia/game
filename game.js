@@ -1482,7 +1482,7 @@ function updStreet(dt, p) {
 function districtAt(x, y) { if(Lisi.path&&hyp(x-Lisi.origin[0],y-Lisi.origin[1])<1700)return 'Лиси'; let best = null, bd = 1e12; for (const l of LST) { const d = (l.x - x) ** 2 + (l.y - y) ** 2; if (d < bd && /^[А-Я]/.test(l.dist)) { bd = d; best = l.dist; } } return best || ''; }
 function loop(t) {
   const dt = Math.min(.05, (t - lastT) / 1000 || .016); lastT = t;
-  if (!PL) { requestAnimationFrame(loop); return; }
+  if (!PL || $('flightPanel') || $('atlas')) { requestAnimationFrame(loop); return; }
   touchMode();
   if(Lisi.active){const busy=modal||phoneOn||dlgState.on||INT;$('lisiBar').style.display=busy?'none':'flex';$('westTrips').style.display=busy?'none':'block';}
   campaignTick(dt);
@@ -1522,9 +1522,12 @@ function loop(t) {
   const party3 = !!PARTY_ROOM;
   const int3 = !!(INT && window.FP && FP.intOn), fpOn = !!(window.FP && FP.on && !INT), show3 = party3 || int3 || fpOn, vk = show3 + '|' + int3 + '|' + party3;
   if (window.FP && loop.fp !== vk) { loop.fp = vk; if (!int3 && loop.wasInt) FP.leaveInt(); loop.wasInt = int3; FP.show(show3, int3 || party3); }
+  const skipCity=window.FP?.mobile && fpOn && !party3 && (modal||phoneOn||dlgState.on) && t-loop.lastCity<350;
+  if(skipCity){requestAnimationFrame(loop);return}
+  if(fpOn)loop.lastCity=t;
   if (party3) FP.frameParty(dt);
   else if (INT) { if (int3) FP.frameInt(dt); else drawInterior(); }
-  else if (fpOn) { FP.frame(dt); updStreet(dt, PL.car || PL); drawMini(); }
+  else if (fpOn) { FP.frame(dt); updStreet(dt, PL.car || PL); if(!FP.mobile||!loop.mini||t-loop.mini>90){drawMini();loop.mini=t;} }
   else {
     const p = PL.car || PL; const sp = PL.car ? Math.abs(PL.car.v) : 0;
     const base = Math.min(W, H);
@@ -1555,7 +1558,7 @@ function loop(t) {
   }
   if (toastT > 0) { toastT -= dt * 1000; if (toastT <= 0) $('toast').style.opacity = 0; }
   const inInt = !!INT || !!PARTY_ROOM; if (loop.ii !== inInt) { loop.ii = inInt; $('mini').style.display = $('street').style.display = inInt ? 'none' : ''; }
-  updHUD();
+  if(!window.FP?.mobile||!loop.hud||t-loop.hud>100){updHUD();loop.hud=t;}
   requestAnimationFrame(loop);
 }
 function endDayForced() { log('Уже ночь — вы засыпаете. Новый день.'); S.dayStats.forced = 1; endDay(); }

@@ -287,7 +287,7 @@ function spawnAround(px, py, n, fn) {
   }
 }
 function spawnTraffic(px, py) {
-  const want = 30;
+  const want = globalThis.FP?.mobile ? 14 : 30;
   if (ent.cars.filter(c => c.ai).length < want) spawnAround(px, py, 2, node => {
     const e = pickNext(node, -1, true); if (!e) return;
     const r = W_.roads[e.r]; if (r.c >= 5) return;
@@ -297,7 +297,7 @@ function spawnTraffic(px, py) {
     c.ai = { from: node, to: e.to, r: e.r }; c.v = SPEED[r.c] * .6;
     ent.cars.push(c);
   });
-  if (ent.peds.length < 45) spawnAround(px, py, 3, node => {
+  if (ent.peds.length < (globalThis.FP?.mobile ? 18 : 45)) spawnAround(px, py, 3, node => {
     const e = pickNext(node, -1, false); if (!e) return;
     const p = mkPed(G.x[node], G.y[node]); p.e = { from: node, to: e.to, r: e.r }; ent.peds.push(p);
   });

@@ -18,13 +18,26 @@ export function streetDetails(T,scene,world,lamps,lite){
       }
     };
   }
-  const shore=batch();
+  // Build river railings only as their grid cell approaches the camera.
+  const banks=new Map(),active=new Map();
+  const key=(x,z)=>Math.floor(x/220)+','+Math.floor(z/220);
+  function addBank(x,z,dx,dz,len){
+    const id=key(x+dx/2,z+dz/2);
+    if(!banks.has(id))banks.set(id,[]);
+    banks.get(id).push([x,z,dx,dz,len]);
+  }
   for(const a of W_.areas){
     if(a.k!=='w'||a.p.length<100)continue;
     const p=a.p;
     for(let i=2;i<p.length;i+=2){
       const x=p[i-2],z=p[i-1],dx=p[i]-x,dz=p[i+1]-z,len=Math.hypot(dx,dz);
       if(len<.2||len>260)continue;
+      addBank(x,z,dx,dz,len);
+    }
+  }
+  function buildBank(lines){
+    const shore=batch();
+    for(const [x,z,dx,dz,len] of lines){
       const n=Math.ceil(len/3.5),angle=Math.atan2(dz,dx);
       let h0=world.ground(x,z);
       for(let j=0;j<n;j++){
@@ -40,8 +53,25 @@ export function streetDetails(T,scene,world,lamps,lite){
         for(const v of [.65,1.12])shore.add(X,h+v,Z,angle,w+.04,.065,.075,'#30474b',slope);
       }
     }
+    return shore.finish();
   }
-  shore.finish();
+  let cell='';
+  function updateBanks(x,z){
+    if(cell===key(x,z))return;
+    cell=key(x,z);
+    const range=lite?2:4,keep=new Set();
+    for(let i=-range;i<=range;i++)for(let j=-range;j<=range;j++){
+      const id=key(x+i*220,z+j*220);
+      if(!banks.has(id))continue;
+      keep.add(id);
+      if(!active.has(id))active.set(id,buildBank(banks.get(id)));
+    }
+    for(const [id,m] of active)if(!keep.has(id)){
+      if(m){scene.remove(m);m.dispose()}
+      active.delete(id);
+    }
+  }
+
   const accents=['#306b64','#9c4839','#384e65','#8b623e'];
   function decorate(list,normal){
     const b=batch();
@@ -86,7 +116,7 @@ export function streetDetails(T,scene,world,lamps,lite){
           piece(0,y,.47,width,.17,1.03,cream);
           piece(0,y+.99,.94,width,.085,.1,trim);
           piece(0,y+.34,.94,width,.06,.07,iron);
-          for(let k=-4;k<=4;k++)piece(width*k/8,y+.51,.94,.05,.94,.055,iron);
+          for(let k=-4;k<=4;k+=lite?2:1)piece(width*k/8,y+.51,.94,.05,.94,.055,iron);
           for(const sign of [-1,1])piece(sign*width*.5,y+.99,.48,.07,.08,.94,trim);
         }
       }
@@ -99,6 +129,7 @@ export function streetDetails(T,scene,world,lamps,lite){
   });
   let lx=Infinity,lz=Infinity;
   function update(x,z,night){
+    updateBanks(x,z);
     if(night>0&&Math.hypot(x-lx,z-lz)>6){
       lx=x;lz=z;
       const distance=p=>(x-p[0])**2+(z-p[1])**2;
