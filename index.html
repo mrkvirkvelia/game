@@ -771,6 +771,45 @@ function makeTown(meshes){
 }
 
 let dismiss=null
+function avenueMap(){
+ if(dismiss||modal||dlgState.on||!PL)return
+ if(phoneOn)closePhone()
+ reset();modal++
+ const layer=document.createElement('div'),frame=document.createElement('iframe')
+ const back=button('avenueBack','‹ В игру',()=>close())
+ layer.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;background:#10243c;padding-top:env(safe-area-inset-top)'
+ back.style.cssText='align-self:flex-start;background:#10243c;color:white;border:0;padding:6px 18px;margin-left:env(safe-area-inset-left);font:600 14px system-ui;cursor:pointer'
+ frame.title='Ваке · проспект Ильи Чавчавадзе'
+ frame.style.cssText='width:100%;flex:1;min-height:0;border:0'
+ function close(){
+   if(dismiss!==close)return
+   layer.remove();dismiss=null;modal--;reset();lastT=performance.now()
+ }
+ function target(p){
+   if(INT||PARTY_ROOM||!PL||p.approximate||!Number.isFinite(p.lat)||!Number.isFinite(p.lon))return null
+   const m=W_.meta
+   const dest=Live.destination({geo:true,x:(p.lon-m.origin[1])*m.kx,y:(m.origin[0]-p.lat)*m.ky,addr:'Чавчавадзе, '+p.address+' · '+p.name})
+   return dest?{x:dest.x,y:dest.y,label:dest.label}:null
+ }
+ frame.onload=()=>{
+   if(dismiss!==close)return
+   const w=frame.contentWindow
+   w.addEventListener('keydown',e=>{if(e.key==='Escape'&&!w.document.querySelector('dialog[open]'))close()})
+   w.avenueRoute=p=>{
+     const dest=target(p)
+     if(!dest)return null
+     return ()=>{
+       if(dismiss!==close)return
+       close()
+       if(Lisi.auto)Lisi.stop()
+       S.target=dest;routeFor='';routeT=0;updRoute(0);toast('Маршрут · Ваке',dest.label)
+     }
+   }
+ }
+ dismiss=close
+ frame.src='chavchavadze.html?v=1'
+ layer.append(back,frame);document.body.append(layer)
+}
 const button=(id,title,fn)=>{const el=document.createElement('button');el.type='button';el.id=id;el.textContent=title;el.onclick=fn;return el}
 function reset(){
  for(const k in keys)keys[k]=false
@@ -835,7 +874,7 @@ renderPhone=function(view){
  nativeRender(view)
  const b=$('scr').querySelector('.pbody')
  if(view==='me'&&b)JoysPrizes.profile(b)
- if(view==='map'&&b)b.prepend(button('phoneCity','Схема районов и объекты',()=>atlas()))
+ if(view==='map'&&b)b.prepend(button('phoneAvenue','Ваке · Чавчавадзе',avenueMap),button('phoneCity','Схема районов и объекты',()=>atlas()))
  if(view==='set'&&b)b.prepend(button('phoneMenu','Все функции игры',()=>{closePhone();INT?aptMenu():pauseMenu()}))
 }
 const oldOverlay=overlay
@@ -856,6 +895,7 @@ overlay=function(html){
  item('Мои награды',()=>JoysPrizes.open('wallet'),false,'Игра')
  item('Камера телефона · Joys',realCorporateCamera,true,'Камера')
  item('Соревнования',()=>JoysPrizes.open(),false,'Игра')
+ item('Ваке · Чавчавадзе',avenueMap,true,'Карта')
  item('Весь Тбилиси',()=>atlas(),true,'Карта')
  if(S.campaign&&!party)item('Давид · помощь',campaignHelp,true)
  if(!apt&&!party){
