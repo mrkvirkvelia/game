@@ -1,0 +1,177 @@
+// Neighbourhood simulation. OSM gives locations; schedules and prices are game rules.
+const Vake=(()=>{
+ const names={food:'Кафе и еда',market:'Продукты',shop:'Магазин',pharmacy:'Аптека',bus:'Остановка',home:'Дом',light:'Светофор',cross:'Переход'};
+ const points=[],signals=[],grid=new Map(),cell=(x,y)=>Math.floor(x/80)+','+Math.floor(y/80);
+ let nearCrossing=false,elapsed=0,preview=false,last=0,near=[],filter='',open=false;
+ function init(data){
+   for(const [k,x,y,label] of data.points){
+     const r=nearestRoad(x,y,85);
+     const street=r?.r.ru||r?.r.en||'Ваке';
+     const n=label||names[k]+' · '+street;
+     const a={k,x,y,n,street,id:points.length,ex:x,ey:y};
+     if(r){
+       const len=Math.hypot(r.dx,r.dy)||1;
+       Object.assign(a,{ux:r.dx/len,uy:r.dy/len,width:r.r.w,rx:r.qx,ry:r.qy});
+       if(k==='light'||k==='cross'){
+         if(r.r.c>=6||r.d>12)continue;
+         a.axis=Math.abs(a.ux)>Math.abs(a.uy)?0:1;
+         if(k==='light')signals.push(a);
+       }else{
+         [a.ex,a.ey]=entrance(x,y);
+         if(collide(a.ex,a.ey,.4,false)){a.ex=r.qx;a.ey=r.qy}
+       }
+     }else continue;
+     const key=cell(a.ex,a.ey);if(!grid.has(key))grid.set(key,[]);
+     grid.get(key).push(a);points.push(a);
+   }
+ }
+ function around(x,y,r){
+   const list=[],radius=Math.ceil(r/80);
+   for(let i=-radius;i<=radius;i++)for(let j=-radius;j<=radius;j++)
+     for(const p of grid.get(cell(x+i*80,y+j*80))||[])if(hyp(x-p.ex,y-p.ey)<=r)list.push(p);
+   return list;
+ }
+ function phase(s){const t=(elapsed+10*s.axis)%20;return t<8?'green':t<10?'amber':'red'}
+ function ahead(c){
+   if(!c||c.x< -2860||c.x> -570||c.y< -595||c.y>910)return;
+   const dx=Math.cos(c.a),dy=Math.sin(c.a);let best;
+   for(const s of signals){
+     const x=s.rx-c.x,y=s.ry-c.y,d=x*dx+y*dy;
+     if(d<0||d>55||Math.abs(x*dy-y*dx)>s.width*.65||Math.abs(s.ux*dx+s.uy*dy)<.79)continue;
+     if(!best||d<best.d)best={d,color:phase(s)};
+   }
+   return best;
+ }
+ function speed(c,v){
+   if(!PL.car&&hyp(c.x-PL.x,c.y-PL.y)<32){
+     const dx=PL.x-c.x,dy=PL.y-c.y,d=dx*Math.cos(c.a)+dy*Math.sin(c.a);
+     if(d>0&&Math.abs(dx*Math.sin(c.a)-dy*Math.cos(c.a))<2.8&&nearCrossing)
+       v=Math.min(v,Math.max(0,(d-c.l/2-2)*1.3));
+   }
+   const light=ahead(c);
+   if(!light||light.color==='green'||light.d<2)return v;
+   return Math.min(v,Math.max(0,(light.d-c.l/2-3)*1.35));
+ }
+ const me=()=>PL.car||PL,dist=p=>hyp(p.ex-me().x,p.ey-me().y);
+ function start(){
+   newState('Агент');preview=true;S.t=630;S.energy=65;S.nextLead=Infinity;S.leads=[];
+   spawnWorld([-2318,-76],[-2318,-76,.19,100]);enterCar(MYCAR);
+   toast('Ваке · проспект Чавчавадзе','Нажмите «Рядом», чтобы выбрать адрес');
+ }
+ function tick(dt){
+   elapsed+=dt;
+   if(elapsed-last<.2)return;
+   last=elapsed;
+   const local=around(me().x,me().y,35);
+   nearCrossing=!PL.car&&local.some(a=>a.k==='cross'&&dist(a)<a.width/2+2);
+   near=local.filter(a=>!['cross','light'].includes(a.k)).sort((a,b)=>dist(a)-dist(b));
+   const buttonTitle=S.target?.vake&&hyp(S.target.x-me().x,S.target.y-me().y)<10&&!PL.car?'Открыть':'Рядом';
+   if($('vNearby').textContent!==buttonTitle)$('vNearby').textContent=buttonTitle;
+   const inside=me().x>=-2870&&me().x<=-560&&me().y>=-605&&me().y<=920;
+   $('vNearby').hidden=!inside;
+   const l=ahead(PL.car),el=$('vSignal');
+   el.hidden=!l;
+   if(l){el.dataset.color=l.color;el.textContent=({green:'Можно ехать',amber:'Жёлтый',red:'Стоп'})[l.color]+' · '+Math.round(l.d)+' м'}
+ }
+ function action(){
+   if(S.target?.vake){const a=near.find(p=>p.n===S.target.label&&dist(p)<10);if(a)return [.1,'Открыть · '+a.n,()=>show(a)]}
+   const a=near.find(p=>dist(p)<7);
+   if(a)return [1.8,'Открыть · '+a.n,()=>show(a)];
+ }
+ function close(){
+   if(!open)return;
+   open=false;closeOverlay();modal--;touchMode();lastT=performance.now();
+ }
+ function route(a){
+   close();if(Lisi.auto)Lisi.stop();
+   S.target={x:a.ex,y:a.ey,label:a.n,vake:true};routeT=0;routeFor='';updRoute(0);toast('Маршрут · Ваке',a.n);
+ }
+ const btn=(key,label)=>'<button data-v="'+key+'">'+esc(label)+'</button>';
+ function show(p=null){
+   if(!open){
+     if(modal||phoneOn||dlgState.on||INT||PARTY_ROOM)return;
+     if(Lisi.auto)Lisi.stop();
+     open=true;modal++;touchMode();filter='';
+   }
+
+   overlay('<section id="vPanel"><header><b>Ваке · '+(p?names[p.k]:'Рядом')+'</b>'+btn('close','Закрыть ×')+'</header><div id="vBody"></div></section>');
+   const box=$('vBody');
+   if(!p){
+     box.innerHTML='<input type="search" placeholder="Улица, номер дома или название" aria-label="Поиск в Ваке"><div class="vFilters">'+[['','Все'],['home','Дома'],['food','Еда'],['store','Магазины'],['bus','Остановки'],['saved','Мои места']].map(([k,t])=>btn('f'+k,t)).join('')+'</div><div id="vRows"></div><small>© OpenStreetMap contributors · игровые цены и маршруты</small>';
+     const input=box.querySelector('input');
+     function list(){
+       const q=input.value.toLowerCase().split(/[\s,]+/).filter(Boolean);
+       const num=q.find(w=>/^\d+$/.test(w));
+       const rank=a=>num&&a.n.split(', ').at(-1)===num?0:1;
+       const rows=points.filter(a=>a.k!=='light'&&a.k!=='cross'&&(!filter||(filter==='saved'?S.vNotes?.[a.id]:(filter==='store'?['market','shop','pharmacy'].includes(a.k):a.k===filter)))&&q.every(w=>(a.n+' '+a.street).toLowerCase().includes(w))).sort((a,b)=>rank(a)-rank(b)||dist(a)-dist(b));
+       $('vRows').innerHTML=rows.slice(0,40).map(a=>'<button data-v="p'+a.id+'"><strong>'+Math.round(dist(a))+' м</strong>'+esc(a.n)+'<small>'+names[a.k]+(a.k==='home'?'':' · '+esc(a.street))+'</small></button>').join('')||'Попробуйте другой адрес';
+       for(const el of box.querySelectorAll('.vFilters button'))el.classList.toggle('active',el.dataset.v==='f'+filter);
+     }
+     input.oninput=list;input.onkeydown=e=>e.stopPropagation();list();
+     box.onclick=e=>{const k=e.target.closest('button')?.dataset.v;if(k?.startsWith('f')){filter=k.slice(1);list()}};
+   }else{
+     let html=btn('back','‹ Рядом')+'<h2>'+esc(p.n)+'</h2><p>'+esc(p.street)+' · '+Math.round(dist(p))+' м по прямой</p>';
+     if(PL.car||dist(p)>10){
+       html+=btn('route','Построить маршрут');
+       if(PL.car&&dist(p)<=10)html+=Math.abs(PL.car.v)<4?btn('exit','Выйти из машины'):'<p>Остановитесь и выйдите из машины</p>';
+     }else if(p.k==='bus'){
+       html+='<p>Экспресс Ваке · игровая поездка за $0.40</p>';
+       const stops=new Set([p.n]);
+       for(const a of points.filter(t=>t.k==='bus'&&!collide(t.ex,t.ey,.45,false)).sort((a,b)=>dist(a)-dist(b))){
+         if(stops.has(a.n)||dist(a)<100)continue;
+         stops.add(a.n);html+=btn('b'+a.id,a.n+' · '+minutes(a)+' мин');
+       }
+     }else if(p.k==='home'){
+       const flats=Live.mapped.filter(l=>hyp(l.x-p.x,l.y-p.y)<85).sort((a,b)=>hyp(a.x-p.x,a.y-p.y)-hyp(b.x-p.x,b.y-p.y));
+       html+='<p>Публичные объявления в радиусе 85 м · '+flats.length+'</p>'+flats.slice(0,8).map(l=>btn('l'+l.id,l.addr+' · '+l.priceLabel)).join('')+btn('note',S.vNotes?.[p.id]?'Убрать из моих мест':'Запомнить адрес');
+     }else{
+       if(p.k==='shop')html+='<p>Местный бизнес · можно оставить визитку агентства.</p>'+btn('contact',S.vCards?.[p.id]?'Визитка уже оставлена':'Оставить визитку · 5 мин');
+       for(const [i,[label,cost,energy]] of goods(p).entries())html+=btn('g'+i,label+' · $'+cost+' · +'+energy+' энергии');
+       html+=btn('note',S.vNotes?.[p.id]?'Убрать из моих мест':'Запомнить место');
+     }
+     box.innerHTML=html;
+   }
+   $('vPanel').onclick=e=>{
+     const k=e.target.closest('button')?.dataset.v;if(!k)return;
+     if(k==='close')return close();
+     if(k==='back')return show();
+     if(/^p\d+$/.test(k))return show(points[+k.slice(1)]);
+     if(k==='route')return route(p);
+     if(k==='exit'){exitCar();return show(p)}
+     if(!p||PL.car||dist(p)>10)return;
+     if(k==='contact'){
+       S.vCards??={};
+       if(!S.vCards[p.id]){S.vCards[p.id]=true;S.t+=5;S.rep=Math.min(100,S.rep+1);close();toast('Визитка оставлена','Репутация +1')}
+       return;
+     }
+     if(k==='note'){
+       S.vNotes??={};
+       if(S.vNotes[p.id]){delete S.vNotes[p.id];close();toast('Место удалено',p.n);return}
+       S.vNotes[p.id]=p.n;close();toast('Рядом → Мои места',p.n);return;
+     }
+     if(k[0]==='l'){
+       const a=Live.mapped.find(l=>l.id===k.slice(1));if(!a)return show(p);
+       close();window.open('https://hge.ge/listing/'+a.id,'_blank','noopener');return;
+     }
+     if(k[0]==='b'){
+       const a=points[+k.slice(1)];if(!pay(.4))return;
+       S.t+=minutes(a);PL.x=cam.x=a.ex;PL.y=cam.y=a.ey;near=[];if(S.target?.vake)S.target=null;close();routeT=0;toast('Вы на остановке',a.n);return;
+     }
+     if(k[0]==='g'){
+       const [label,cost,energy]=goods(p)[+k.slice(1)];if(!pay(cost))return;
+       const old=S.energy;S.energy=Math.min(100,old+energy);S.t+=4;close();toast(label,'Баланс '+usd(S.money)+' · энергия '+Math.round(S.energy));return;
+     }
+   };
+ }
+ function goods(p){
+   return p.k==='food'?[['Кофе',3,25],['Обед',9,65]]:p.k==='market'?[['Вода',1,10],['Фрукты',3,25]]:p.k==='pharmacy'?[['Минеральная вода',1,10]]:[];
+ }
+ function pay(sum){if(S.money<sum){close();toast('Недостаточно денег');return false}S.money=Math.round((S.money-sum)*100)/100;return true}
+ function minutes(a){return Math.ceil(dist(a)/250)+2}
+ const bar=document.createElement('div');
+ bar.innerHTML='<button hidden id="vNearby">Рядом</button><div id="vSignal" hidden></div>';
+ $('streetHomes').append(bar);
+ $('vNearby').onclick=()=>show(!PL.car&&S.target?.vake?near.find(p=>p.n===S.target.label&&dist(p)<10):null);
+ addEventListener('keydown',e=>{if(open&&e.key==='Escape'){e.stopImmediatePropagation();close()}},true);
+ return {init,points,around,phase,speed,tick,action,start,show,get preview(){return preview}};
+})();

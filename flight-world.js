@@ -28,7 +28,26 @@ const FlightWorld={dem:null,size:1536,datum:480,satellite:localStorage.getItem('
    const h=((1-v)**3*row(k-1536)+(4-6*v*v+3*v**3)*row(k)
      +(1+3*v+3*v*v-3*v**3)*row(k+1536)+v**3*row(k+3072))/36-this.datum;
    if(this.nodes.size>360000)this.nodes.clear();
-   this.nodes.set(key,h);return h;
+   // The elevation raster includes buildings. Give both carriageways one
+   // crossfall-free street profile, shared by visual terrain and tyre contacts.
+   let level=h;
+   const wx=((i/4194304)*360-180-W_.meta.origin[1])*W_.meta.kx;
+   if(wx> -2560&&wx< -2010){
+     const wy=(W_.meta.origin[0]-Math.atan(Math.sinh(Math.PI*(1-2*j/4194304)))*180/Math.PI)*W_.meta.ky;
+     const along=(wx+2280)*.9815+(wy+76)*.1914;
+     const across=Math.abs((wy+76)*.9815-(wx+2280)*.1914);
+     if(across<65){
+       const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+       const weight=smooth((65-across)/44)*smooth((wx+2560)/70)*smooth((-2010-wx)/70);
+       let profile=0;
+       for(let k=-4;k<=4;k++){
+         const d=along+k*22;
+         profile+=this.rawHeight(-2280+.9815*d,-76+.1914*d)*(5-Math.abs(k))/25;
+       }
+       level+=(profile-h)*weight;
+     }
+   }
+   this.nodes.set(key,level);return level;
  },
  prepare(){
    this.nodes.clear();this.bridges.clear();this.spans=[];

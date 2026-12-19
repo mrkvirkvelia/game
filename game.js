@@ -45,7 +45,7 @@ function entrance(x, y) {
 
 /* ---------- state ---------- */
 function newState(name) {
-  delete S.campaign;delete S.party;delete S.demo;if(typeof PARTY_ROOM!=='undefined')PARTY_ROOM=null;
+  delete S.vNotes;delete S.vCards;delete S.campaign;delete S.party;delete S.demo;if(typeof PARTY_ROOM!=='undefined')PARTY_ROOM=null;
   Object.assign(S, { v: 1, name: name || 'Агент', money: 150, deals: 0, excl: 0, rep: 50, energy: 100, day: 1, t: 9 * 60, wanted: 0, wantedT: 0, leads: [], posts: [], calls: [], stats: { calls: 0, photos: 0, posts: 0, shows: 0, fines: 0 }, dayStats: null, nextLead: 9 * 60 + 40, tips: {}, target: null, fixedWarn: false, carHp: 100, lastPhoneFine: 0 });
   S.dayStats = { calls: 0, photos: 0, posts: 0, shows: 0, deals: 0, earned: 0 };
   const near = LST.filter(l => l.svc === 'rent').map(l => [l, hyp(l.x - PLACES.chiti.x, l.y - PLACES.chiti.y) - (l.ph ? 900 : 0)]).sort((a, b) => a[1] - b[1]);
@@ -82,6 +82,7 @@ async function boot() {
     buildWorld(MAP, BLD);
     if(Lisi.path){Lisi.house=W_.blds.at(-1);Lisi.house.lisi=true;}
     await FlightWorld.load();FlightWorld.prepare();buildMini();
+    try{Vake.init(await (await fetch('data/vake.json')).json())}catch(e){console.warn('Ваке',e)}
     await Live.ready;
     LST = LS.listings; METRO = LS.metro.map(([n, x, y]) => ({ n, x, y }));
     const acc = {};
@@ -96,7 +97,8 @@ async function boot() {
     $('load').style.display = 'none';
     resize();
     const query=new URLSearchParams(location.search);
-    if(Lisi.path&&West.options.some(v=>v[0]===query.get('drive')))West.launch(query.get('drive'));
+    if(query.get('area')==='vake'&&Vake.points.length)Vake.start();
+    else if(Lisi.path&&West.options.some(v=>v[0]===query.get('drive')))West.launch(query.get('drive'));
     else if(Lisi.path&&query.get('mode')==='trips')West.menu();
     else if(Lisi.path&&new URLSearchParams(location.search).get('district')==='lisi')Lisi.district();
     else startScreen();
@@ -106,7 +108,7 @@ async function boot() {
 
 /* ---------- start / save ---------- */
 function startScreen() {
-  if(Lisi.active){location.href='./';return;}
+  if(Lisi.active||Vake.preview){location.href='./';return;}
   let saved = null; try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { }
   modal++;
   overlay(`<div class="wm" style="text-align:left;padding:0">HOMES<span>IN <svg viewBox="0 0 10 10"><path fill="#E3172D" d="M4 0h2v4h4v2H6v4H4V6H0V4h4z"/></svg> GEORGIA</span></div>
@@ -130,7 +132,7 @@ function startScreen() {
   if (saved) $('cont').onclick = () => { audioInit(); loadState(saved); closeOverlay(); modal--; toast(`День ${S.day}`, fmtT(S.t)); };
 }
 function saveGame(silent) {
-  if(Lisi.active)return;
+  if(Lisi.active||Vake.preview)return;
   if(S.campaign){campaignSave();return;}
   if (S.demo || S.party) return;
   try {
@@ -298,7 +300,7 @@ async function pauseMenu() {
   ${canFS ? '<button class="mbtn" data-m="fs"><b>⛶</b>Полный экран</button>' : ''}
   ${!APP && (IOS || installEv) ? '<button class="mbtn" data-m="inst"><b>📲</b>Установить как приложение</button>' : ''}
   <button class="mbtn" data-m="help"><b>❔</b>Управление</button>
-  ${!S.demo && !S.party ? '<button class="mbtn" data-m="save"><b>💾</b>Сохранить игру</button>' : '<button class="mbtn" data-m="restart"><b>↺</b>В меню миссий</button>'}</div>`);
+  ${!S.demo && !S.party && !Vake.preview ? '<button class="mbtn" data-m="save"><b>💾</b>Сохранить игру</button>' : '<button class="mbtn" data-m="restart"><b>↺</b>В меню миссий</button>'}</div>`);
   const m = await new Promise(res => $('ovbox').querySelectorAll('.mbtn').forEach(b => b.onclick = () => res(b.dataset.m)));
   closeOverlay(); modal--;
   if(m==='flight')openFlightMap();
@@ -311,7 +313,7 @@ async function pauseMenu() {
   else if (m === 'inst') { if (installEv) { installEv.prompt(); installEv = null; } else { modal++; overlay(installHTML() + '<button class="big" id="ok">Понятно</button>'); $('ok').onclick = () => { closeOverlay(); modal--; }; } }
   else if (m === 'help') { modal++; overlay(`<h2>Управление</h2>${ctrlHelp()}<button class="big" id="ok">Понятно</button>`); $('ok').onclick = () => { closeOverlay(); modal--; }; }
   else if (m === 'save') { saveGame(); }
-  else if (m === 'restart') location.reload();
+  else if (m === 'restart') location.href='./';
 }
 if (IOS && !APP) $('rot').firstElementChild.insertAdjacentHTML('beforeend', `<p style="font:600 14px/1.5 Montserrat;opacity:.9;max-width:320px;margin:18px auto 0">Лучше как приложение, без вкладок Safari:<br>«Поделиться» ${shareIcon.replace('stroke="#0a84ff"', 'stroke="#fff" style="width:18px;height:18px;vertical-align:-3px"')} → «На экран Домой» → запуск с иконки</p>`);
 function touchMode() {
@@ -354,6 +356,7 @@ function updHUD() {
 }
 function routeToTask() {
   if(Lisi.catalogue){$('lisiFlat').click();return;}
+  if(Vake.preview||S.target?.vake){Vake.show();return;}
   if(Lisi.active&&West.key&&West.key!=='111'){
     if(Lisi.auto)Lisi.stop();
     const l=West.flat;S.target={x:l.x,y:l.y,label:l.addr};routeFor='';routeT=0;return;
@@ -367,6 +370,10 @@ function routeToTask() {
   routeFor = '';
 }
 function missionText() {
+  if(Vake.preview||S.target?.vake){
+    if(S.target){const d=hyp(PL.x-S.target.x,PL.y-S.target.y);return S.target.label+' · '+(d<10?'Вы на месте · Рядом':Math.round(d)+' м по прямой')}
+    return 'Ваке · откройте «Рядом» и выберите место';
+  }
   if(Lisi.catalogue&&!S.target?.liveId)return 'Откройте объекты CRM и выберите адрес';
   if(Lisi.active&&S.target?.liveId){
     const d=hyp(PL.x-S.target.x,PL.y-S.target.y);
@@ -1170,7 +1177,7 @@ $('scr').addEventListener('click', e => {
   if (a === 'save') saveGame();
   if (a === 'mute') { muted = !muted; renderPhone('set'); }
   if (a === 'help') { closePhone(); modal++; overlay(`<h2>Управление</h2>${ctrlHelp()}<p class="mut">Сесть можно в любую машину (E). Самокаты и каршеринг — поминутно. Метро — красные «M»: быстрые поездки по городу. Маршрут к ближайшей задаче — <kbd>G</kbd>.</p><button class="big" id="go">Ок</button>`); $('go').onclick = () => { closeOverlay(); modal--; }; }
-  if (a === 'reset'&&Lisi.active){location.href='./';return;}
+  if (a === 'reset'&&(Lisi.active||Vake.preview)){location.href='./';return;}
   if (a === 'reset') { try { localStorage.removeItem(SAVE_KEY); } catch (e2) { } closePhone(); startScreen(); }
   if (a === 'tow') { if (PL.car === MYCAR) return log('Вы уже в своей машине'); if (S.money < 15) return log('Не хватает денег'); const nr = nearestRoad(PL.x, PL.y, 80); if (!nr) return log('Рядом нет дороги'); S.money -= 15; S.t += 20; MYCAR.x = nr.qx; MYCAR.y = nr.qy; MYCAR.a = Math.atan2(nr.dy, nr.dx); MYCAR.vx = MYCAR.vy = 0; if (!ent.cars.includes(MYCAR)) ent.cars.push(MYCAR); log('Prius подогнали к вам'); renderPhone('me'); }
   if (a === 'fixcar') { const c = Math.ceil((100 - MYCAR.hp) * .8); if (S.money < c) return log('Не хватает денег'); S.money -= c; MYCAR.hp = 100; log('Машина отремонтирована'); renderPhone('me'); }
@@ -1219,6 +1226,7 @@ function nearestInteract() {
       const lab = c === MYCAR ? 'Сесть в HOMES 369' : c.kind === 'scooter' ? `Самокат · ${usd(RENT.scooter.start)} + ${usd(RENT.scooter.min)}/мин · заряд ${c.bat}%` : c.share ? `Каршеринг · ${usd(RENT.share.start)} + ${usd(RENT.share.min)}/мин` : c.ai ? 'Попросить водителя и сесть за руль' : 'Сесть в машину';
       out.push([c === MYCAR && d < c.l * .5 + 1.6 ? -.1 : Math.max(.05, d - c.l * .5), lab, () => enterCar(c)]);
     }
+    const place=Vake.action();if(place)out.push(place);
     const ch = PLACES.chiti; if (hyp(ch.ex - p.x, ch.ey - p.y) < 4) out.push([0, 'Кафе Chiti', () => cafe()]);
     const sb = PLACES.stamba; if (hyp(sb.ex - p.x, sb.ey - p.y) < 4) out.push([0, 'Офис Homes in Georgia (Stamba)', () => office()]);
     for (const m of METRO) if (hyp(m.ex - p.x, m.ey - p.y) < 4) out.push([0, 'Метро «' + m.n + '»', () => metro(m)]);
@@ -1412,6 +1420,7 @@ addEventListener('cityfeed',()=>{
 });
 function markerList() {
   const m = [];
+  if(S.target?.vake)m.push({...S.target,lab:S.target.label,col:"#039e83",icon:"V",big:1});
   if(S.target?.liveId)m.push({...S.target,lab:S.target.label,col:'#18ac8b',icon:'$',big:1});
   if(Lisi.house&&!Lisi.auto)m.push({x:Lisi.origin[0]-21,y:Lisi.origin[1]+7,lab:'Пермцерта 111/1',col:'#e3172d',icon:'Л',small:1});
   if(S.campaign&&S.campaign.phase==='brief'){const c=campaignPlace();m.push({x:c.x,y:c.y,col:'#e8b765',lab:'Давид · наставник',icon:'Д',big:1});}
@@ -1461,6 +1470,12 @@ function drawMini() {
   g.save(); g.clearRect(0, 0, Wm, Wm); g.beginPath(); g.arc(Wm / 2, Wm / 2, Wm / 2, 0, TAU); g.clip(); g.fillStyle = '#26313b'; g.fillRect(0, 0, Wm, Wm);
   g.translate(Wm / 2, Wm / 2); g.scale(sc, sc); g.translate(-(p.x - B[0]) * MS, -(p.y - B[1]) * MS);
   g.drawImage(MINI, 0, 0);
+  for(const a of Vake.around(p.x,p.y,Math.min(420,Wm/(2*sc*MS)))){
+    if(!['bus','light','food'].includes(a.k))continue;
+    const x=(a.ex-B[0])*MS,y=(a.ey-B[1])*MS;
+    g.fillStyle=a.k==='bus'?'#439eff':a.k==='food'?'#f6ad55':({green:'#10db90',amber:'#ffcb43',red:'#ff375a'})[Vake.phase(a)];
+    g.fillRect(x-2/sc,y-2/sc,4/sc,4/sc);
+  }
   g.fillStyle='#36dec1';
   if(StreetListings.enabled)for(const q of Live.mapped)if(Math.abs(q.x-p.x)<600&&Math.abs(q.y-p.y)<600){
     g.beginPath();g.arc((q.x-B[0])*MS,(q.y-B[1])*MS,3.5/sc,0,TAU);g.fill();
@@ -1499,7 +1514,7 @@ function loop(t) {
     if (PARTY_ROOM) updPartyRoom(dt);
     else if (INT) updInterior(dt);
     else {
-      if(!Lisi.tick(dt))updPlayer(dt);
+      Vake.tick(dt);if(!Lisi.tick(dt))updPlayer(dt);
       if(!Lisi.auto){spawnTraffic(PL.x, PL.y); despawn(PL.x, PL.y); spawnRentals(PL.x, PL.y);}
       for (const c of ent.cars) { if (c === PL.car) continue; if (c.ai || c.chase) updateAICar(c, dt); else if (!c.rival) { c.vx *= Math.exp(-dt * 2); c.vy *= Math.exp(-dt * 2); c.x += c.vx * dt; c.y += c.vy * dt; c.v = 0; if (hyp(c.vx, c.vy) > .3) carWorldCollide(c, false); } }
       ent.cars = ent.cars.filter(c => !(c.ai && c.ai.dead && hyp(c.x - PL.x, c.y - PL.y) > 60));

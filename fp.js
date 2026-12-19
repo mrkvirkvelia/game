@@ -1,4 +1,5 @@
 /* Агент Тбилиси — вид от первого лица (Three.js). Мир строится из тех же данных OSM, что и вид сверху. */
+import {districtScene} from './vake-scene.mjs?v=va1';
 import * as THREE from 'three';
 import {westDetail} from './west-detail.mjs?v=west1';
 import {lisiHouse} from './lisi-house.mjs?v=west1';
@@ -1050,6 +1051,7 @@ FP.init = () => {
   bucket = new Map();
   for (let i = 0; i < W_.blds.length; i++) { const b = W_.blds[i];if(b.lisi||campaignLandmarkAt(b.cx,b.cy))continue;const k = Math.floor(b.cx / BCH) + ',' + Math.floor(b.cy / BCH); let a = bucket.get(k); if (!a) bucket.set(k, a = []); a.push(i); }
   ground.visible=false;flightGround=makeFlightTerrain(THREE,scene,FlightWorld,LITE);FP.flightGround=flightGround;flightGround.decorateRoofs(M.plain);FP.bridges=buildBridges(THREE,scene,FlightWorld);buildTrees();buildHills();
+  FP.district=districtScene(THREE,scene,FlightWorld,Vake);
   FP.westDetail=westDetail(THREE,scene,FlightWorld);
   if(Lisi.house)FP.lisi=lisiHouse(THREE,scene,Lisi.house);
   buildMergedOldTown();if(!hero)makeHero(); FP.ready = true; FP.warm = true; FP.yaw = PL.car ? PL.car.a : PL.a || 0;
@@ -1094,7 +1096,7 @@ FP.frame = dt => {
   if (FP.inside) { const fx=Math.cos(car.a),fz=Math.sin(car.a),vyaw=car.a+FP.look;
     ex=car.x+fx*.1+fz*.4;ez=car.y+fz*.1-fx*.4;ey=baseH+1.42;camera.position.set(ex,ey,ez);camera.lookAt(ex+Math.cos(vyaw),ey+Math.sin(FP.pitch)*.4+Math.tan(pose.pitch),ez+Math.sin(vyaw));
   }
-  FP.westDetail(tx,tz);
+  FP.district(tx,tz,dt);FP.westDetail(tx,tz);
   if(LITE&&FP.oldTown)FP.oldTown.visible=Math.hypot(tx-2300,tz-2200)<1700;
   if(FP.lisi)FP.lisi.visible=hyp(tx-Lisi.house.cx,tz-Lisi.house.cy)<(LITE?400:900);
   if(Lisi.auto&&!FP.inside)Lisi.camera(camera,baseH);

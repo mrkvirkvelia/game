@@ -1,0 +1,15 @@
+#vNearby,#vSignal{position:absolute;top:var(--homesTop);left:calc(var(--hx) + 134px);padding:0 12px;border-radius:15px;background:#056455;color:white;font:700 14px system-ui;height:36px}
+#vSignal{left:calc(var(--hx) + 230px);background:#071e36ea;line-height:36px;font-size:13px}
+#vSignal:before{content:'';display:inline-block;width:11px;height:11px;border-radius:50%;background:#18f082;margin-right:7px}
+#vSignal[data-color=red]:before{background:#ff223e}
+#vSignal[data-color=amber]:before{background:#ffc425}
+#vPanel{color:#082b54;font:500 15px system-ui;overflow:auto;max-height:78dvh;touch-action:pan-y}
+#vPanel header{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:white;padding:6px 0;z-index:1}
+#vPanel button,#vPanel input{background:#ecf3fa;border:none;font:650 14px system-ui;border-radius:10px;min-height:43px;padding:9px 12px;color:#082b54;margin:3px 0;touch-action:manipulation}
+#vPanel input,#vBody>button,#vRows button{display:block;width:100%;text-align:left}
+#vPanel input{font:16px system-ui;user-select:text}
+#vPanel .active,#vPanel header button,#vBody>button:not([data-v=back]){background:#064da8;color:white}
+#vPanel small{display:block;font-size:12px;opacity:.76;margin-top:3px}
+#vRows strong{float:right;color:#056455;margin-left:6px}
+.vFilters{display:flex;gap:4px;flex-wrap:wrap}
+@media(max-width:510px){#vSignal{left:auto;right:8px;top:calc(var(--homesTop) + 41px);font-size:11px}}

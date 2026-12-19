@@ -322,6 +322,7 @@ function updateAICar(c, dt) {
   const r = W_.roads[ai.r];
   const want = Math.atan2(ty - c.y, tx - c.x), da = angDiff(c.a, want);
   let target = SPEED[r.c] * (c.kind === 'bus' ? .7 : 1) * (Math.abs(da) > .6 ? .45 : 1);
+  if(typeof Vake!=='undefined')target=Vake.speed(c,target);
   const ob = obstacleAhead(c, 6 + c.v * 1.1 + c.l * .5);
   if (ob < 1e8) { target = Math.min(target, Math.max(0, (ob - c.l * .55 - 2) * .9)); if (ob < c.l * .6 + 2.5) target = 0; if (target < 1 && PL.car && hyp(PL.car.x - c.x, PL.car.y - c.y) < 12) c.horn += dt; }
   if (c.stop > 0) { c.stop -= dt; target = 0; }
