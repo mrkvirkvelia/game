@@ -2,11 +2,11 @@
 const StreetListings=(()=>{
   const root=document.createElement('div');
   root.id='streetHomes';
-  root.innerHTML=`<button type="button" id="homesSwitch" aria-pressed="false">Объекты <i></i></button>
+  root.innerHTML=`<button type="button" id="homesSwitch" aria-pressed="false">Listings <i></i></button>
     <svg id="homeWire" aria-hidden="true"><path fill="none" stroke="#fff" stroke-width="3"/><path fill="none" stroke="#1d3853" stroke-width="1"/></svg>
     <div id="homeDots"></div>
     <button id="nearHome" hidden type="button"><img referrerpolicy="no-referrer" alt=""><span><strong></strong><b></b><small></small></span></button>
-    <div id="homeEmpty" hidden>Впереди нет объектов</div>`;
+    <div id="homeEmpty" hidden>No listings ahead</div>`;
   document.body.append(root);
   const toggle=$('homesSwitch'),card=$('nearHome'),wire=$('homeWire'),dots=$('homeDots'),empty=$('homeEmpty');
   let on=false,spots=[],source,px=Infinity,py=Infinity,selected='',focus='',shown=null,last=0,cardBox,shownDistance;
@@ -21,7 +21,7 @@ const StreetListings=(()=>{
   }
   function switchMode(){
     toggle.setAttribute('aria-pressed',String(on));
-    toggle.title=on?'Скрыть объекты CRM':'Показать объекты CRM';
+    toggle.title=on?'Hide listings CRM':'Show listings CRM';
     if(!on)reset();
   }
   switchMode();
@@ -105,7 +105,7 @@ const StreetListings=(()=>{
     const dist=Math.round(target.d);
     if(shownDistance!==dist||card.dataset.total!==String(visible.length)){
       shownDistance=dist;card.dataset.total=visible.length;
-      card.querySelector('small').textContent=dist+' м · '+p.facts+(visible.length>1?' · ещё '+(visible.length-1)+' ›':'');
+      card.querySelector('small').textContent=dist+' m · '+p.facts+(visible.length>1?' · more '+(visible.length-1)+' ›':'');
     }
     // Leave the highlighted address visible as the camera passes it.
     if(W>660){

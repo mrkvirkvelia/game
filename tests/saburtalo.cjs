@@ -10,7 +10,7 @@ const west=JSON.parse(read('data/lisi111.json'));ctx.map.roads.push(...ctx.data.
 vm.runInNewContext([read('avenue.js'),read('engine.js'),'function entrance('+entrance+'\n}',read('vake.js'),`
 buildWorld(map,buildings);Vake.init(data);
 Object.assign(PL.car,{x:-3057,y:-1592,a:3.02});
-assert.equal(Vake.name(),'Сабуртало');
+assert.equal(Vake.name(),'Saburtalo');
 assert.equal(Vake.entries.length,19);
 assert.equal(new Set(Vake.entries.map(p=>p.n)).size,5);
 assert(!collide(PL.car.x,PL.car.y,1.3,false));

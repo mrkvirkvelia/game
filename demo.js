@@ -54,7 +54,7 @@ function demoStart(name) {
   modal++;
   overlay(`<h2>Миссия: первая сделка</h2>
   <p>Собственник <b>${esc(DEMO_DEAL.owner)}</b> согласилась работать с нами. Объект уже в CRM за вами:<br>
-  <b>Ваке, ${esc(L.addr)}</b> · ${beds(L)} · ${L.area} м² · ${money(lead.price)}/мес.</p>
+  <b>Vake, ${esc(L.addr)}</b> · ${beds(L)} · ${L.area} м² · ${money(lead.price)}/мес.</p>
   <div class="dsteps"><div><b>1</b> Доехать к ${fmtT(lead.appt)} и снять квартиру: все комнаты, минимум 9 фото</div>
   <div><b>2</b> Оператор пришлёт клиента — созвониться и договориться о показе</div>
   <div><b>3</b> Приехать вовремя и показать квартиру вместе с собственником</div>
@@ -66,9 +66,9 @@ function demoStart(name) {
 function demoMission() {
   const lead = S.leads.find(l => l.id === (S.campaign?.leadId||DEMO_ID)); if (!lead) return '';
   const L = LB(lead.id);
-  if (lead.st === 'agreed') return `Шаг 1/4 · Съёмка: Ваке, ${L.addr}, к ${fmtT(lead.appt % 1440)}. Внедорожник у кафе — садитесь и езжайте.`;
+  if (lead.st === 'agreed') return `Шаг 1/4 · Съёмка: Vake, ${L.addr}, к ${fmtT(lead.appt % 1440)}. Внедорожник у кафе — садитесь и езжайте.`;
   if (lead.st === 'published') return S.demo.opShown ? 'Шаг 2/4 · Свяжитесь с клиентом.' : 'Шаг 2/4 · Объект опубликован. Ждите сообщения оператора о клиенте.';
-  if (lead.st === 'showing') return `Шаг 3/4 · Показ в ${fmtT(lead.show % 1440)}: Ваке, ${L.addr}. Клиент и собственник будут у подъезда.`;
+  if (lead.st === 'showing') return `Шаг 3/4 · Показ в ${fmtT(lead.show % 1440)}: Vake, ${L.addr}. Клиент и собственник будут у подъезда.`;
   if (lead.st === 'won') return 'Миссия выполнена!';
   return '';
 }
@@ -200,7 +200,7 @@ function demoDealForm(lead) {
   return new Promise(res => {
     modal++;
     overlay(`<h2>CRM · Сделка</h2>
-    <div class="dform"><h4>Объект и стороны</h4>${row('Объект', `${esc(lead.id)} · ${esc(L.addr)}, Ваке`)}${row('Собственник', esc(D.owner))}${row('Клиент', `${esc(D.client)} ${esc(D.clientFrom)}`)}${row('Агент', esc(S.name))}
+    <div class="dform"><h4>Объект и стороны</h4>${row('Объект', `${esc(lead.id)} · ${esc(L.addr)}, Vake`)}${row('Собственник', esc(D.owner))}${row('Клиент', `${esc(D.client)} ${esc(D.clientFrom)}`)}${row('Агент', esc(S.name))}
     <h4>Процесс</h4>${row('Аренда с', D.from)}${row('Срок', D.months + ' месяцев')}${row('Повторная сдача', 'нет')}
     <h4>Деньги по сделке</h4>${row('Аренда', money(D.rent) + '/мес')}${row('Депозит', money(D.deposit))}${row('Клиент платит при подписании', money(D.rent + D.deposit))}${row('Комиссия собственника', `${money(comm)} (50% месяца)`)}${row('Комиссия клиента', '0% — клиент из канала')}</div>
     <div class="gfoot"><button class="big" id="go">Отправить оператору на подтверждение</button></div>`);

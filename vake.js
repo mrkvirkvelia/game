@@ -1,18 +1,18 @@
 // Neighbourhood simulation. OSM gives locations; schedules and prices are game rules.
 const Vake=(()=>{
- const names={metro:'Метро',food:'Кафе и еда',market:'Продукты',shop:'Магазин',pharmacy:'Аптека',bus:'Остановка',home:'Дом',light:'Светофор',cross:'Переход'};
+ const names={metro:'Metro',food:'Food & cafés',market:'Groceries',shop:'Shop',pharmacy:'Pharmacy',bus:'Bus stop',home:'Building',light:'Traffic signal',cross:'Crossing'};
  const points=[],signals=[],grid=new Map(),cell=(x,y)=>Math.floor(x/80)+','+Math.floor(y/80);
  let nearCrossing=false,elapsed=0,preview=false,last=0,near=[],filter='',open=false;
  const entries=[];
  let outline=null;
- const name=()=>outline&&inPoly(outline,me().x,me().y)?'Сабуртало':'Ваке';
+ const name=()=>outline&&inPoly(outline,me().x,me().y)?'Saburtalo':'Vake';
  function saburtalo(){
-   newState('Агент');preview=true;S.t=660;S.energy=75;S.nextLead=Infinity;S.leads=[];
+   newState('Agent');preview=true;S.t=660;S.energy=75;S.nextLead=Infinity;S.leads=[];
    const pos=[-3057,-1592];
    spawnWorld(pos,[...pos,3.02,100]);enterCar(MYCAR);
    if(window.FP)FP.on=true;
    MYCAR.pixelView='delisi';
-   toast('Сабуртало · Делиси','Рядом → Метро, магазины и адреса');
+   toast('Saburtalo · Delisi','Nearby → Metro, shops and addresses');
  }
  function init(data){
    const sab=!!data.outline;
@@ -21,7 +21,7 @@ const Vake=(()=>{
    const fronts=new Map((data.fronts||[]).map(([id,...p])=>[id,p]));
    for(const [id,[k,x,y,label,en]] of all.entries()){
      const r=nearestRoad(x,y,85,k==='bus'||k==='metro'?4:5)||nearestRoad(x,y,85);
-     const street=r?.r.ru||r?.r.en||(sab?'Сабуртало':'Ваке');
+     const street=r?.r.en||r?.r.ru||(sab?'Saburtalo':'Vake');
      const n=label||names[k]+' · '+street;
      const a={k,x,y,n,en,sab,key:[k,x,y].join('/'),front:fronts.get(id),street,id:points.length,ex:x,ey:y};
      if(r){
@@ -94,11 +94,11 @@ const Vake=(()=>{
  }
  const me=()=>PL.car||PL,dist=p=>hyp(p.ex-me().x,p.ey-me().y);
  function start(pixel=false,stop=false){
-   newState('Агент');preview=true;S.t=630;S.energy=65;S.nextLead=Infinity;S.leads=[];
+   newState('Agent');preview=true;S.t=630;S.energy=65;S.nextLead=Infinity;S.leads=[];
    const p=Avenue.lane(stop?-1063:pixel?-981:-2318,1,false);
    spawnWorld([p.x,p.y],[p.x,p.y,p.a,100]);enterCar(MYCAR);Avenue.spawn(p.x,p.y);
    if(stop||pixel){MYCAR.pixelView=stop?'bus':'pixel';if(window.FP)FP.on=true}
-   toast('Ваке · проспект Чавчавадзе','Нажмите «Рядом», чтобы выбрать адрес');
+   toast('Vake · Ilia Chavchavadze Avenue','Tap Nearby to choose a destination');
  }
  function tick(dt){
    elapsed+=dt;
@@ -125,18 +125,18 @@ const Vake=(()=>{
    }
    nearCrossing=!PL.car&&local.some(a=>a.k==='cross'&&dist(a)<a.width/2+2);
    near=local.filter(a=>!['cross','light'].includes(a.k)).sort((a,b)=>dist(a)-dist(b));
-   const buttonTitle=S.target?.vake&&hyp(S.target.x-me().x,S.target.y-me().y)<10&&!PL.car?'Открыть':'Рядом';
+   const buttonTitle=S.target?.vake&&hyp(S.target.x-me().x,S.target.y-me().y)<10&&!PL.car?'Open':'Nearby';
    if($('vNearby').textContent!==buttonTitle)$('vNearby').textContent=buttonTitle;
    const inside=(me().x>=-3590&&me().x<=40&&me().y>=-640&&me().y<=1240)||(outline&&inPoly(outline,me().x,me().y))||local.length>0;
    $('vNearby').hidden=!inside;
    const l=ahead(PL.car),el=$('vSignal');
    el.hidden=!l;
-   if(l){el.dataset.color=l.color;el.textContent=({green:'Можно ехать',amber:'Жёлтый',red:'Стоп'})[l.color]+' · '+Math.round(l.d)+' м'}
+   if(l){el.dataset.color=l.color;el.textContent=({green:'Go',amber:'Amber',red:'Stop'})[l.color]+' · '+Math.round(l.d)+' m'}
  }
  function action(){
-   if(S.target?.vake){const a=near.find(p=>p.n===S.target.label&&dist(p)<10);if(a)return [.1,'Открыть · '+a.n,()=>show(a)]}
+   if(S.target?.vake){const a=near.find(p=>p.n===S.target.label&&dist(p)<10);if(a)return [.1,'Open · '+a.n,()=>show(a)]}
    const a=near.find(p=>dist(p)<7);
-   if(a)return [1.8,'Открыть · '+a.n,()=>show(a)];
+   if(a)return [1.8,'Open · '+a.n,()=>show(a)];
  }
  function close(){
    if(!open)return;
@@ -144,7 +144,7 @@ const Vake=(()=>{
  }
  function route(a){
    close();if(Lisi.auto)Lisi.stop();
-   S.target={x:a.ex,y:a.ey,label:a.n,vake:true};routeT=0;routeFor='';updRoute(0);toast('Маршрут · '+(a.sab?'Сабуртало':'Ваке'),a.n);
+   S.target={x:a.ex,y:a.ey,label:a.n,vake:true};routeT=0;routeFor='';updRoute(0);toast('Route · '+(a.sab?'Saburtalo':'Vake'),a.n);
  }
  const btn=(key,label)=>'<button data-v="'+key+'">'+esc(label)+'</button>';
  function migrateNotes(){
@@ -163,42 +163,42 @@ const Vake=(()=>{
      open=true;modal++;touchMode();filter='';
    }
 
-   overlay('<section id="vPanel"><header><b>'+(p?(p.sab?'Сабуртало':'Ваке'):name())+' · '+(p?names[p.k]:'Рядом')+'</b>'+btn('close','Закрыть ×')+'</header><div id="vBody"></div></section>');
+   overlay('<section id="vPanel"><header><b>'+(p?(p.sab?'Saburtalo':'Vake'):name())+' · '+(p?names[p.k]:'Nearby')+'</b>'+btn('close','Close ×')+'</header><div id="vBody"></div></section>');
    const box=$('vBody');
    if(!p){
-     box.innerHTML='<input type="search" placeholder="Улица, номер дома или название" aria-label="Поиск в Ваке и Сабуртало"><div class="vFilters">'+[['','Все'],['metro','Метро'],['home','Дома'],['food','Еда'],['store','Магазины'],['bus','Остановки'],['saved','Мои места']].map(([k,t])=>btn('f'+k,t)).join('')+'</div><div id="vRows"></div><small>© OpenStreetMap contributors · игровые цены, маршруты и номера входов</small>';
+     box.innerHTML='<input type="search" placeholder="Street, house number or name" aria-label="Search Vake and Saburtalo"><div class="vFilters">'+[['','All'],['metro','Metro'],['home','Buildings'],['food','Food'],['store','Shops'],['bus','Bus stops'],['saved','Saved']].map(([k,t])=>btn('f'+k,t)).join('')+'</div><div id="vRows"></div><small>© OpenStreetMap contributors · In-game prices, routes and entrance numbers</small>';
      const input=box.querySelector('input');
      function list(){
        const q=input.value.toLowerCase().split(/[\s,]+/).filter(Boolean);
        const num=q.find(w=>/^\d+$/.test(w));
        const rank=a=>num&&a.n.split(', ').at(-1)===num?0:1;
-       const rows=points.filter(a=>a.k!=='light'&&a.k!=='cross'&&(!filter||(filter==='saved'?S.vNotes?.[a.key]:(filter==='store'?['market','shop','pharmacy'].includes(a.k):a.k===filter)))&&q.every(w=>(a.n+' '+a.street+' '+(a.en||'')+' '+(a.sab?'Сабуртало':'Ваке')).toLowerCase().includes(w))).sort((a,b)=>rank(a)-rank(b)||dist(a)-dist(b));
-       $('vRows').innerHTML=rows.slice(0,40).map(a=>'<button data-v="p'+a.id+'"><strong>'+Math.round(dist(a))+' м</strong>'+esc(a.n)+'<small>'+names[a.k]+(a.exit?' · вход '+a.exit:'')+(a.k==='home'?'':' · '+esc(a.street))+'</small></button>').join('')||'Попробуйте другой адрес';
+       const rows=points.filter(a=>a.k!=='light'&&a.k!=='cross'&&(!filter||(filter==='saved'?S.vNotes?.[a.key]:(filter==='store'?['market','shop','pharmacy'].includes(a.k):a.k===filter)))&&q.every(w=>(a.n+' '+a.street+' '+(a.en||'')+' '+(a.sab?'Saburtalo':'Vake')).toLowerCase().includes(w))).sort((a,b)=>rank(a)-rank(b)||dist(a)-dist(b));
+       $('vRows').innerHTML=rows.slice(0,40).map(a=>'<button data-v="p'+a.id+'"><strong>'+Math.round(dist(a))+' m</strong>'+esc(a.n)+'<small>'+names[a.k]+(a.exit?' · Entrance '+a.exit:'')+(a.k==='home'?'':' · '+esc(a.street))+'</small></button>').join('')||'Try another address';
        for(const el of box.querySelectorAll('.vFilters button'))el.classList.toggle('active',el.dataset.v==='f'+filter);
      }
      input.oninput=list;input.onkeydown=e=>e.stopPropagation();list();
      box.onclick=e=>{const k=e.target.closest('button')?.dataset.v;if(k?.startsWith('f')){filter=k.slice(1);list()}};
    }else{
-     let html=btn('back','‹ Рядом')+'<h2>'+esc(p.n)+(p.exit?' · вход '+p.exit:'')+'</h2><p>'+esc(p.street)+' · '+Math.round(dist(p))+' м по прямой</p>';
+     let html=btn('back','‹ Nearby')+'<h2>'+esc(p.n)+(p.exit?' · Entrance '+p.exit:'')+'</h2><p>'+esc(p.street)+' · '+Math.round(dist(p))+' m away</p>';
      if(PL.car||dist(p)>10){
-       html+=btn('route','Построить маршрут');
-       if(PL.car&&dist(p)<=10)html+=Math.abs(PL.car.v)<4?btn('exit','Выйти из машины'):'<p>Остановитесь и выйдите из машины</p>';
+       html+=btn('route','Get directions');
+       if(PL.car&&dist(p)<=10)html+=Math.abs(PL.car.v)<4?btn('exit','Exit car'):'<p>Stop and exit the car</p>';
      }else if(p.k==='metro'){
-       html+=btn('ride','Войти в метро · $0.30');
+       html+=btn('ride','Take the metro · $0.30');
      }else if(p.k==='bus'){
-       html+='<p>Городской автобус · игровая поездка за $0.40</p>';
+       html+='<p>City bus · Fare $0.40</p>';
        const stops=new Set([p.n]);
        for(const a of points.filter(t=>t.k==='bus'&&!collide(t.ex,t.ey,.45,false)).sort((a,b)=>dist(a)-dist(b))){
          if(stops.has(a.n)||dist(a)<100)continue;
-         stops.add(a.n);html+=btn('b'+a.id,a.n+' · '+minutes(a)+' мин');
+         stops.add(a.n);html+=btn('b'+a.id,a.n+' · '+minutes(a)+' min');
        }
      }else if(p.k==='home'){
        const flats=Live.mapped.filter(l=>hyp(l.x-p.x,l.y-p.y)<85).sort((a,b)=>hyp(a.x-p.x,a.y-p.y)-hyp(b.x-p.x,b.y-p.y));
-       html+='<p>Публичные объявления в радиусе 85 м · '+flats.length+'</p>'+flats.slice(0,8).map(l=>btn('l'+l.id,l.addr+' · '+l.priceLabel)).join('')+btn('note',S.vNotes?.[p.key]?'Убрать из моих мест':'Запомнить адрес');
+       html+='<p>Listings within 85 m · '+flats.length+'</p>'+flats.slice(0,8).map(l=>btn('l'+l.id,l.addr+' · '+l.priceLabel)).join('')+btn('note',S.vNotes?.[p.key]?'Remove from saved':'Save address');
      }else{
-       if(p.k==='shop')html+='<p>Местный бизнес · можно оставить визитку агентства.</p>'+btn('contact',S.vCards?.[p.id]?'Визитка уже оставлена':'Оставить визитку · 5 мин');
-       for(const [i,[label,cost,energy]] of goods(p).entries())html+=btn('g'+i,label+' · $'+cost+' · +'+energy+' энергии');
-       html+=btn('note',S.vNotes?.[p.key]?'Убрать из моих мест':'Запомнить место');
+       if(p.k==='shop')html+='<p>Local business · leave your business card.</p>'+btn('contact',S.vCards?.[p.id]?'Card already left':'Leave a card · 5 min');
+       for(const [i,[label,cost,energy]] of goods(p).entries())html+=btn('g'+i,label+' · $'+cost+' · +'+energy+' energy');
+       html+=btn('note',S.vNotes?.[p.key]?'Remove from saved':'Save place');
      }
      box.innerHTML=html;
    }
@@ -213,13 +213,13 @@ const Vake=(()=>{
      if(k==='ride'){close();metro(p);return}
      if(k==='contact'){
        S.vCards??={};
-       if(!S.vCards[p.id]){S.vCards[p.id]=true;S.t+=5;S.rep=Math.min(100,S.rep+1);close();toast('Визитка оставлена','Репутация +1')}
+       if(!S.vCards[p.id]){S.vCards[p.id]=true;S.t+=5;S.rep=Math.min(100,S.rep+1);close();toast('Card left','Reputation +1')}
        return;
      }
      if(k==='note'){
        S.vNotes??={};
-       if(S.vNotes[p.key]){delete S.vNotes[p.key];close();toast('Место удалено',p.n);return}
-       S.vNotes[p.key]=p.n;close();toast('Рядом → Мои места',p.n);return;
+       if(S.vNotes[p.key]){delete S.vNotes[p.key];close();toast('Place removed',p.n);return}
+       S.vNotes[p.key]=p.n;close();toast('Nearby → Saved',p.n);return;
      }
      if(k[0]==='l'){
        const a=Live.mapped.find(l=>l.id===k.slice(1));if(!a)return show(p);
@@ -227,21 +227,21 @@ const Vake=(()=>{
      }
      if(k[0]==='b'){
        const a=points[+k.slice(1)];if(!pay(.4))return;
-       S.t+=minutes(a);PL.x=cam.x=a.ex;PL.y=cam.y=a.ey;near=[];if(S.target?.vake)S.target=null;close();routeT=0;toast('Вы на остановке',a.n);return;
+       S.t+=minutes(a);PL.x=cam.x=a.ex;PL.y=cam.y=a.ey;near=[];if(S.target?.vake)S.target=null;close();routeT=0;toast('Bus stop',a.n);return;
      }
      if(k[0]==='g'){
        const [label,cost,energy]=goods(p)[+k.slice(1)];if(!pay(cost))return;
-       const old=S.energy;S.energy=Math.min(100,old+energy);S.t+=4;close();toast(label,'Баланс '+usd(S.money)+' · энергия '+Math.round(S.energy));return;
+       const old=S.energy;S.energy=Math.min(100,old+energy);S.t+=4;close();toast(label,'Balance '+usd(S.money)+' · energy '+Math.round(S.energy));return;
      }
    };
  }
  function goods(p){
-   return p.k==='food'?[['Кофе',3,25],['Обед',9,65]]:p.k==='market'?[['Вода',1,10],['Фрукты',3,25]]:p.k==='pharmacy'?[['Минеральная вода',1,10]]:[];
+   return p.k==='food'?[['Coffee',3,25],['Lunch',9,65]]:p.k==='market'?[['Water',1,10],['Fruit',3,25]]:p.k==='pharmacy'?[['Mineral water',1,10]]:[];
  }
- function pay(sum){if(S.money<sum){close();toast('Недостаточно денег');return false}S.money=Math.round((S.money-sum)*100)/100;return true}
+ function pay(sum){if(S.money<sum){close();toast('Insufficient funds');return false}S.money=Math.round((S.money-sum)*100)/100;return true}
  function minutes(a){return Math.ceil(dist(a)/250)+2}
  const bar=document.createElement('div');
- bar.innerHTML='<button hidden id="vNearby">Рядом</button><div id="vSignal" hidden></div>';
+ bar.innerHTML='<button hidden id="vNearby">Nearby</button><div id="vSignal" hidden></div>';
  $('streetHomes').append(bar);
  $('vNearby').onclick=()=>show(!PL.car&&S.target?.vake?near.find(p=>p.n===S.target.label&&dist(p)<10):null);
  addEventListener('keydown',e=>{if(open&&e.key==='Escape'){e.stopImmediatePropagation();close()}},true);

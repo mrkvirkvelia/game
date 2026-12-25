@@ -30,8 +30,8 @@ if sab:
   for a,b in zip(p,p[1:]):edges.add(tuple(sorted((a,b))))
  classes={'motorway':0,'trunk':0,'primary':1,'secondary':2,'tertiary':3,'residential':4,'living_street':4,'unclassified':4,'service':5,'pedestrian':6,'footway':6,'steps':6,'path':6}
  for way in load(sys.argv[4])['elements']:
-  t=way['tags'];name=t.get('name');ru=t.get('name:ru','');en=t.get('name:en','')
-  if name and (ru or en):names[name]=ru or en
+  t=way['tags'];name=t.get('name');ka=t.get('name:ka') or name or '';en=t.get('name:en','')
+  if name and (en or ka):names[name]=en or ka
   cls=classes.get(t['highway'].removesuffix('_link'))
   if cls is None or t.get('access')=='private' or t.get('area')=='yes' or t.get('tunnel')=='yes':continue
   p=[(round(x),round(y)) for x,y in coords(way)]
@@ -40,7 +40,7 @@ if sab:
   def emit():
    if len(run)<2:return
    lanes=t.get('lanes','')
-   more.append([cls,ru,en,int(t.get('bridge')=='yes'),int(t.get('oneway') in ('-1','yes')),int(lanes) if lanes.isdigit() else 0,[z for pt in run for z in pt]])
+   more.append([cls,ka,en,int(t.get('bridge')=='yes'),int(t.get('oneway') in ('-1','yes')),int(lanes) if lanes.isdigit() else 0,[z for pt in run for z in pt]])
   for a,b in zip(p,p[1:]):
    key=tuple(sorted((a,b)))
    if a==b:continue
@@ -117,14 +117,14 @@ data.update(fronts=fronts,extra=extra,relation=relation)
 if sab:
  data['roads']=more
  data['outline']=[round(v) for pt in area.simplify(4).exterior.coords for v in pt]
- stations={'Technical University':'Технический университет','Medical University':'Медицинский университет','Delisi':'Делиси','Vazha-Pshavela':'Важа-Пшавела','State University':'Государственный университет'}
+ stations=['Technical University','Medical University','Delisi','Vazha-Pshavela','State University']
  nodes=[e for e in roads['elements'] if e['type']=='node']
  centers={e['tags']['name:en']:Point(xy(e)) for e in nodes if e.get('tags',{}).get('railway')=='station' and e['tags'].get('name:en') in stations}
  entrances=[]
  for e in nodes:
   if e.get('tags',{}).get('railway')!='subway_entrance':continue
   q=Point(xy(e));k=min(centers,key=lambda k:centers[k].distance(q))
-  if centers[k].distance(q)<235:entrances.append([stations[k],q.x,q.y,k])
+  if centers[k].distance(q)<235:entrances.append([k,q.x,q.y,k])
  data['metro']=entrances
  print(len(more),collections.Counter(e[0] for e in entrances))
 print(area.bounds,len(polys),len(extra),collections.Counter(p[0] for p in data['points']),collections.Counter(data['points'][f[0]][0] for f in fronts))

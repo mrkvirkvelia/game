@@ -1,5 +1,5 @@
 'use strict';
-/* Агент Тбилиси — игровая логика: агент Homes in Georgia, стандарты MOLECULA, реальные объекты hge.ge. */
+/* Агент Tbilisi — игровая логика: агент Homes in Georgia, стандарты MOLECULA, реальные объекты hge.ge. */
 let LST = [], METRO = [], PPM = {};
 const S = {}; let PL = null; let MYCAR = null; let INT = null;
 const SAVE_KEY = 'hig-agent-tbilisi-v1';
@@ -9,13 +9,13 @@ let rival = null;
 
 const OWNER_FIRST_F = ['Нино', 'Тамар', 'Мака', 'Кетеван', 'Эка', 'Натия', 'Софо', 'Лиа', 'Манана', 'Ирма', 'Мариам', 'Нана'];
 const OWNER_FIRST_M = ['Гиорги', 'Леван', 'Зураб', 'Гела', 'Важа', 'Тенгиз', 'Бесик', 'Ника', 'Гоча', 'Мераб', 'Резо', 'Бадри'];
-const OWNER_LAST = ['Беридзе', 'Капанадзе', 'Гелашвили', 'Микадзе', 'Чхеидзе', 'Цинцадзе', 'Абашидзе', 'Джапаридзе', 'Кобахидзе', 'Гогичаишвили', 'Чиковани', 'Мачавариани', 'Ломидзе', 'Хуцишвили'];
+const OWNER_LAST = ['Беридзе', 'Капанадзе', 'Гелашвили', 'Микадзе', 'Чхеидзе', 'Цинцадзе', 'Abashidze', 'Джапаридзе', 'Кобахидзе', 'Гогичаишвили', 'Чиковани', 'Мачавариани', 'Ломидзе', 'Хуцишвили'];
 const CLIENTS = [['Анна', 'из Москвы'], ['Ави', 'из Тель-Авива'], ['Приya', 'из Бангалора'], ['Том', 'из Лондона'], ['Мариам', 'из Батуми'], ['Олег', 'из Киева'], ['Лукас', 'из Берлина'], ['Айгерим', 'из Алматы'], ['Сара', 'из Дубая'], ['Дмитрий', 'из Минска'], ['Эмма', 'из Варшавы'], ['Арам', 'из Еревана']];
 const TYPES = {
   pro: { n: 'Профи рынка', t0: 50 }, novice: { n: 'Новичок рынка', t0: 56 }, old: { n: '«Вылетевший на два года»', t0: 46 }, rude: { n: '«Хам»', t0: 36 }, unsure: { n: 'Неуверенный', t0: 50 }
 };
-const SOURCES = ['бот @georgia_aparts_bot', 'SS.ge', 'группа «Собственники Тбилиси»', 'MyHome.ge', 'Klumba', 'комментарий под Reels', 'расклейка у подъезда'];
-const DIST_EN = { 'Ваке': 'Vake', 'Вера': 'Vera', 'Сабуртало': 'Saburtalo', 'Мтацминда': 'Mtatsminda', 'Сололаки': 'Sololaki', 'Чугурети': 'Chugureti', 'Дидубе': 'Didube', 'Надзаладеви': 'Nadzaladevi', 'Авлабари': 'Avlabari', 'Старый Тбилиси': 'OldTbilisi', 'Исани': 'Isani', 'Крцаниси': 'Krtsanisi', 'Лиси': 'Lisi' };
+const SOURCES = ['бот @georgia_aparts_bot', 'SS.ge', 'группа «Собственники Tbilisi»', 'MyHome.ge', 'Klumba', 'комментарий под Reels', 'расклейка у подъезда'];
+const DIST_EN = { 'Ваке': 'Vake', 'Вера': 'Vera', 'Сабуртало': 'Saburtalo', 'Мтацминда': 'Mtatsminda', 'Сололаки': 'Sololaki', 'Чугурети': 'Chugureti', 'Дидубе': 'Didube', 'Надзаладеви': 'Nadzaladevi', 'Авлабари': 'Avlabari', 'Old Tbilisi': 'OldTbilisi', 'Исани': 'Isani', 'Крцаниси': 'Krtsanisi', 'Lisi': 'Lisi' };
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } return a; };
 const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c; };
@@ -29,8 +29,8 @@ function P(lat, lon) { const m = W_.meta; return [(lon - m.origin[1]) * m.kx, -(
 const PLACES = {};
 let ATENI_BOUNDS = null;
 function initPlaces() {
-  const [cx0, cy0] = P(41.7085906, 44.7775842); PLACES.chiti = { x: cx0, y: cy0, name: 'Кафе Chiti', sub: 'ул. Такаишвили, Вера · 10:00–21:00', col: '#2e9e5b' };
-  const [sx, sy] = P(41.70552, 44.78655); PLACES.stamba = { x: sx, y: sy, name: 'Офис Homes in Georgia', sub: 'Stamba, ул. Костава 14', col: '#032D6A' };
+  const [cx0, cy0] = P(41.7085906, 44.7775842); PLACES.chiti = { x: cx0, y: cy0, name: 'Chiti Café', sub: 'Takaishvili Street, Vera · 10:00–21:00', col: '#2e9e5b' };
+  const [sx, sy] = P(41.70552, 44.78655); PLACES.stamba = { x: sx, y: sy, name: 'Homes in Georgia Office', sub: 'Stamba, 14 Kostava Street', col: '#032D6A' };
   for (const k of ['chiti', 'stamba']) { const p = PLACES[k]; const e = entrance(p.x, p.y); p.ex = e[0]; p.ey = e[1]; }
 }
 function entrance(x, y) {
@@ -68,18 +68,18 @@ async function fetchJSON(url, w0, w1) {
   const rd = r.body && r.body.getReader ? r.body.getReader() : null;
   if (!rd) return r.json();
   const parts = []; let got = 0;
-  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; $('lmsg').textContent = `Загружаю город… ${(got / 1048576).toFixed(1)} МБ`; $('lpb').style.width = (w0 + Math.min(1, got / 2.2e6) * (w1 - w0)) + '%'; }
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; $('lmsg').textContent = `Loading city… ${(got / 1048576).toFixed(1)} MB`; $('lpb').style.width = (w0 + Math.min(1, got / 2.2e6) * (w1 - w0)) + '%'; }
   const all = new Uint8Array(got); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
   return JSON.parse(new TextDecoder().decode(all));
 }
 async function boot() {
   try {
-    const [MAP, LS] = await Promise.all([fetchJSON('data/map.json', 0, 30), fetchJSON('data/listings.json', 30, 35)]);
+    const [MAP, LS] = await Promise.all([fetchJSON('data/map.json?v=names1', 0, 30), fetchJSON('data/listings.json?v=names1', 30, 35)]);
     const BLD = await fetchJSON('data/buildings.json', 35, 85);
-    $('lmsg').textContent = 'Строю Тбилиси: улицы, дома, мосты…'; $('lpb').style.width = '90%';
+    $('lmsg').textContent = 'Building Tbilisi streets, homes and bridges…'; $('lpb').style.width = '90%';
     await new Promise(r => setTimeout(r, 30));
     const [district,sab]=await Promise.all(['vake','saburtalo'].map(name=>
-      fetch('data/'+name+'.json?v=sab1').then(r=>r.json()).catch(err=>{console.warn(name,err);return null})));
+      fetch('data/'+name+'.json?v=names1').then(r=>r.json()).catch(err=>{console.warn(name,err);return null})));
     if(sab){MAP.roads.push(...sab.roads);BLD.push(...sab.extra)}
     if(district?.extra)BLD.push(...district.extra);
     try{await Lisi.extend(MAP,BLD);}catch(err){console.warn(err);}
@@ -93,7 +93,7 @@ async function boot() {
     const acc = {};
     for (const l of LST) if (l.svc === 'rent' && l.area > 15) { (acc[l.dist] = acc[l.dist] || []).push(l.price / l.area); }
     for (const k in acc) { const a = acc[k].sort((x, y) => x - y); PPM[k] = a[Math.floor(a.length / 2)]; }
-    for (const l of LST) { const e = entrance(l.x, l.y); l.ex = e[0]; l.ey = e[1]; const r = nearestRoad(l.ex, l.ey, 80); l.street = r ? (r.r.ru || r.r.en) : ''; l.streetEn = r ? (r.r.en || '') : ''; }
+    for (const l of LST) { const e = entrance(l.x, l.y); l.ex = e[0]; l.ey = e[1]; const r = nearestRoad(l.ex, l.ey, 80); l.street = r ? (r.r.en || r.r.ru) : ''; l.streetEn = r ? (r.r.en || '') : ''; }
     for (const m of METRO) { const e = entrance(m.x, m.y); m.ex = e[0]; m.ey = e[1]; }
     if(sab){
       METRO=METRO.filter(m=>!Vake.entries.some(p=>hyp(m.x-p.x,m.y-p.y)<245));
@@ -113,7 +113,7 @@ async function boot() {
     else if(Lisi.path&&new URLSearchParams(location.search).get('district')==='lisi')Lisi.district();
     else startScreen();
     requestAnimationFrame(loop);
-  } catch (e) { $('lmsg').textContent = 'Не удалось загрузить карту: ' + e.message; console.error(e); }
+  } catch (e) { $('lmsg').textContent = 'Map unavailable: ' + e.message; console.error(e); }
 }
 
 /* ---------- start / save ---------- */
@@ -122,15 +122,15 @@ function startScreen() {
   let saved = null; try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { }
   modal++;
   overlay(`<div class="wm" style="text-align:left;padding:0">HOMES<span>IN <svg viewBox="0 0 10 10"><path fill="#E3172D" d="M4 0h2v4h4v2H6v4H4V6H0V4h4z"/></svg> GEORGIA</span></div>
-  <div class="camp-kicker">HOMES IN GEORGIA · ИСТОРИЯ АГЕНТА</div><h1>Зажги город</h1>
+  <div class="camp-kicker">HOMES IN GEORGIA · AGENT STORY</div><h1>Light Up the City</h1>
   ${installHTML()}
-  <p>Начните в Старом Тбилиси с наставником Давидом. Пройдите десять учебных сделок, зажигайте окна города и приезжайте всей командой в Joys.</p>
-  <p><input class="t" id="nm" maxlength="24" placeholder="Имя агента" value="${esc(saved ? saved.name : (TG && TG.initDataUnsafe && TG.initDataUnsafe.user ? TG.initDataUnsafe.user.first_name || '' : ''))}"></p>
-  <details><summary style="cursor:pointer;min-height:36px;font-weight:700">Как играть</summary>${ctrlHelp()}</details>
-  <p class="mut">Собственники, клиенты и телефоны в игре вымышлены. Адреса, цены, площади и фото — публичные объявления hge.ge. Правила — стандарты Homes in Georgia из MOLECULA.</p>
-  <div class="mpick"><button class="big" id="campaign"><b>Обучение с Давидом</b><small>Начать историю в Старом городе</small></button>${CAMPAIGN_PROGRESS.snapshot?'<button class="big" id="campaignContinue"><b>Продолжить с Давидом</b><small>Сохранённый этап кампании</small></button>':''}<button id="campaignJournal">Задания Давида · ${CAMPAIGN_PROGRESS.completed.length}/10 · главы и результаты</button><button class="big" id="demo"><b>Миссия 1 · Первая сделка</b><small>Съёмка, показ и подписание договора</small></button>
-  <button class="big" id="corp" style="background:#7a3fb0"${window.corpStart ? '' : ' disabled'}><b>Миссия 2 · Корпоратив</b><small>${window.corpStart ? 'Joys · к 18:00 · встреча и бильярд' : 'скоро'}</small></button></div>
-  <details><summary style="cursor:pointer;min-height:36px">Другие режимы</summary><button class="big" id="go" style="background:#4A5A75">Свободная игра</button> ${saved ? `<button class="big" id="cont" style="background:#032D6A">Продолжить: день ${saved.day}, ${money(saved.money)}</button>` : ''}</details>`);
+  <p>Start in Old Tbilisi with David. Close ten training deals, light up the city and meet the team at Joys.</p>
+  <p><input class="t" id="nm" maxlength="24" placeholder="Agent name" value="${esc(saved ? saved.name : (TG && TG.initDataUnsafe && TG.initDataUnsafe.user ? TG.initDataUnsafe.user.first_name || '' : ''))}"></p>
+  <details><summary style="cursor:pointer;min-height:36px;font-weight:700">How to play</summary>${ctrlHelp()}</details>
+  <p class="mut">Owners, clients and phone numbers are fictional. Listing details and photos come from hge.ge. Training follows the Homes in Georgia standards in MOLECULA.</p>
+  <div class="mpick"><button class="big" id="campaign"><b>Train with David</b><small>Start in Old Tbilisi</small></button>${CAMPAIGN_PROGRESS.snapshot?'<button class="big" id="campaignContinue"><b>Continue with David</b><small>Saved campaign</small></button>':''}<button id="campaignJournal">David’s missions · ${CAMPAIGN_PROGRESS.completed.length}/10 · chapters and results</button><button class="big" id="demo"><b>Mission 1 · First deal</b><small>Take photos, show the apartment and sign the agreement</small></button>
+  <button class="big" id="corp" style="background:#7a3fb0"${window.corpStart ? '' : ' disabled'}><b>Mission 2 · Team night</b><small>${window.corpStart ? 'Joys · 18:00 · Meet the team and play pool' : 'Coming soon'}</small></button></div>
+  <details><summary style="cursor:pointer;min-height:36px">Other modes</summary><button class="big" id="go" style="background:#4A5A75">Free play</button> ${saved ? `<button class="big" id="cont" style="background:#032D6A">Continue · Day ${saved.day}, ${money(saved.money)}</button>` : ''}</details>`);
   const nm = () => $('nm').value.trim() || 'Агент';
   const go = () => { audioInit(); newState(nm()); S.demo = null; spawnWorld(); closeOverlay(); modal--; tutorial(); };
   $('campaign').onclick=()=>{audioInit();const n=$('nm').value.trim()||'Сандро';closeOverlay();modal--;campaignStart(n);};
@@ -139,7 +139,7 @@ function startScreen() {
   $('demo').onclick = () => { audioInit(); const n = nm(); closeOverlay(); modal--; demoStart(n); };
   if (window.corpStart) $('corp').onclick = () => { audioInit(); const n = nm(); closeOverlay(); modal--; corpStart(n); };
   $('go').onclick = go; if ($('inst')) $('inst').onclick = () => { installEv && installEv.prompt(); installEv = null; $('inst').remove(); };
-  if (saved) $('cont').onclick = () => { audioInit(); loadState(saved); closeOverlay(); modal--; toast(`День ${S.day}`, fmtT(S.t)); };
+  if (saved) $('cont').onclick = () => { audioInit(); loadState(saved); closeOverlay(); modal--; toast(`Day ${S.day}`, fmtT(S.t)); };
 }
 function saveGame(silent) {
   if(Lisi.active||Vake.preview)return;
@@ -156,6 +156,10 @@ function saveGame(silent) {
 function loadState(d) {
   for (const k in S) delete S[k]; Object.assign(S, d);
   S.leads = S.leads.filter(l => LB(l.id));
+  if(S.target&&/[\u0400-\u052f]/.test(S.target.label)){
+    const t=S.target;
+    t.label=Vake.around(t.x,t.y,3).find(p=>p.k!=='cross'&&p.k!=='light')?.n||LST.find(l=>l.id===t.id)?.street||'Destination';
+  }
   spawnWorld(d.pos, d.car);
 }
 function spawnWorld(pos, car) {
@@ -291,9 +295,9 @@ function goFull() {
 const shareIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="#0a84ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
 function installHTML() {
   if (APP) return '';
-  if (IOS) return `<h2>Играть на весь экран, как в приложении</h2><p class="mut">В Safari сверху и снизу всегда видны вкладки и адрес. Установите игру на экран «Домой» — откроется без браузера, на весь экран.</p>
-  <div class="inst"><div><i>${shareIcon}</i>1. Нажмите «Поделиться» в Safari</div><div><i>＋</i>2. Выберите «На экран Домой» → «Добавить»</div><div><i><img src="icon-192.png" style="width:44px;border-radius:12px"></i>3. Запускайте игру с иконки</div></div>`;
-  if (installEv) return `<h2>Установить как приложение</h2><p class="mut">Откроется на весь экран, без вкладок браузера.</p><button class="big" id="inst" style="background:#032D6A">Установить игру</button>`;
+  if (IOS) return `<h2>Play fullscreen</h2><p class="mut">Add the game to your home screen for fullscreen play.</p>
+  <div class="inst"><div><i>${shareIcon}</i>1. Tap Share in Safari</div><div><i>＋</i>2. Choose Add to Home Screen → Add</div><div><i><img src="icon-192.png" style="width:44px;border-radius:12px"></i>3. Launch the game from its icon</div></div>`;
+  if (installEv) return `<h2>Install app</h2><p class="mut">Play fullscreen without browser tabs.</p><button class="big" id="inst" style="background:#032D6A">Install game</button>`;
   return '';
 }
 async function pauseMenu() {
@@ -301,27 +305,27 @@ async function pauseMenu() {
   if (phoneOn) closePhone();
   modal++;
   const canFS = TG ? TG.isVersionAtLeast('8.0') && !TG.isFullscreen : (document.fullscreenEnabled || document.webkitFullscreenEnabled) && !APP;
-  overlay(`<h2>Пауза</h2><div class="mgrid">
-  <button class="mbtn g" data-m="back"><b>▶</b>Продолжить</button>
-  <button class="mbtn" data-m="flight"><b>🌍</b>Карта Flight · обзор Тбилиси</button><button class="mbtn" data-m="satellite"><b>🛰</b>Спутник / схема города</button><button class="mbtn" data-m="route"><b>➜</b>Маршрут к задаче</button>
-  <button class="mbtn" data-m="view"><b>◎</b>${window.FP && FP.on ? 'Вид сверху (карта)' : 'Камера за героем (3D)'}</button>
-  <button class="mbtn" data-m="gfx"><b>✦</b>Графика: ${window.FP && FP.q && !FP.q.hi ? 'экономная — включить высокую' : 'высокая — включить экономную'}</button>
-  <button class="mbtn" data-m="mute"><b>${muted ? '🔇' : '🔊'}</b>${muted ? 'Включить звук' : 'Выключить звук'}</button>
-  ${canFS ? '<button class="mbtn" data-m="fs"><b>⛶</b>Полный экран</button>' : ''}
-  ${!APP && (IOS || installEv) ? '<button class="mbtn" data-m="inst"><b>📲</b>Установить как приложение</button>' : ''}
-  <button class="mbtn" data-m="help"><b>❔</b>Управление</button>
-  ${!S.demo && !S.party && !Vake.preview ? '<button class="mbtn" data-m="save"><b>💾</b>Сохранить игру</button>' : '<button class="mbtn" data-m="restart"><b>↺</b>В меню миссий</button>'}</div>`);
+  overlay(`<h2>Paused</h2><div class="mgrid">
+  <button class="mbtn g" data-m="back"><b>▶</b>Resume</button>
+  <button class="mbtn" data-m="flight"><b>🌍</b>Flight · Tbilisi map</button><button class="mbtn" data-m="satellite"><b>🛰</b>Satellite / street map</button><button class="mbtn" data-m="route"><b>➜</b>Route to objective</button>
+  <button class="mbtn" data-m="view"><b>◎</b>${window.FP && FP.on ? 'Top view' : 'Follow camera (3D)'}</button>
+  <button class="mbtn" data-m="gfx"><b>✦</b>Graphics: ${window.FP && FP.q && !FP.q.hi ? 'Low · switch to high' : 'High · switch to low'}</button>
+  <button class="mbtn" data-m="mute"><b>${muted ? '🔇' : '🔊'}</b>${muted ? 'Unmute' : 'Mute'}</button>
+  ${canFS ? '<button class="mbtn" data-m="fs"><b>⛶</b>Fullscreen</button>' : ''}
+  ${!APP && (IOS || installEv) ? '<button class="mbtn" data-m="inst"><b>📲</b>Install app</button>' : ''}
+  <button class="mbtn" data-m="help"><b>❔</b>Controls</button>
+  ${!S.demo && !S.party && !Vake.preview ? '<button class="mbtn" data-m="save"><b>💾</b>Save game</button>' : '<button class="mbtn" data-m="restart"><b>↺</b>Missions</button>'}</div>`);
   const m = await new Promise(res => $('ovbox').querySelectorAll('.mbtn').forEach(b => b.onclick = () => res(b.dataset.m)));
   closeOverlay(); modal--;
   if(m==='flight')openFlightMap();
   else if(m==='satellite')FlightWorld.toggle();
   else if (m === 'route') routeToTask();
   else if (m === 'view') window.FP && FP.toggle && FP.toggle();
-  else if (m === 'gfx') { if (window.FP && FP.setGfx) { FP.setGfx(!FP.q.hi); toast('Графика', FP.q.hi ? 'высокая' : 'экономная'); } }
+  else if (m === 'gfx') { if (window.FP && FP.setGfx) { FP.setGfx(!FP.q.hi); toast('Graphics', FP.q.hi ? 'высокая' : 'экономная'); } }
   else if (m === 'mute') { muted = !muted; toast(muted ? 'Звук выключен' : 'Звук включён'); }
   else if (m === 'fs') goFull();
   else if (m === 'inst') { if (installEv) { installEv.prompt(); installEv = null; } else { modal++; overlay(installHTML() + '<button class="big" id="ok">Понятно</button>'); $('ok').onclick = () => { closeOverlay(); modal--; }; } }
-  else if (m === 'help') { modal++; overlay(`<h2>Управление</h2>${ctrlHelp()}<button class="big" id="ok">Понятно</button>`); $('ok').onclick = () => { closeOverlay(); modal--; }; }
+  else if (m === 'help') { modal++; overlay(`<h2>Controls</h2>${ctrlHelp()}<button class="big" id="ok">Понятно</button>`); $('ok').onclick = () => { closeOverlay(); modal--; }; }
   else if (m === 'save') { saveGame(); }
   else if (m === 'restart') location.href='./';
 }
@@ -336,8 +340,10 @@ function touchMode() {
   if (md === 'busy') { touch.gas = touch.brk = 0; touch.x = touch.y = 0; for (const k of ['w', 'a', 's', 'd', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' ', 'e', 'f']) keys[k] = false; document.querySelectorAll('.tb.dn').forEach(b => b.classList.remove('dn')); }
 }
 function ctrlHelp() {
-  if (document.body.classList.contains('tc')) return `<div class="keys"><div><kbd>Левый палец</kbd>джойстик — идти; дотянуть до края — бежать; в машине — руль</div><div><kbd>Правый палец</kbd>водить по экрану — камера; щипок — ближе / дальше</div><div><kbd>Красная кнопка</kbd>появляется сама: сесть, выйти, войти, поговорить</div><div><kbd>◉ ФОТО</kbd>снять экстерьер дома</div><div><kbd>Машина</kbd>▲ ГАЗ, ▼ ТОРМОЗ (держать — назад), Ⓟ РУЧНИК</div><div><kbd>Задача</kbd>тап по ней вверху — маршрут</div><div><kbd>☎</kbd>телефон: CRM, звонки, пост · <kbd>☰</kbd>пауза и настройки</div><div><kbd>Квартира</kbd>▲ ▼ ходить, белая кнопка — фото, ☰ Меню — собственник, видео, выход</div></div>`;
-  return `<div class="keys"><div><kbd>WASD</kbd>идти / газ, тормоз, руль</div><div><kbd>Shift</kbd>бежать</div><div><kbd>E</kbd>сесть / выйти, действие</div><div><kbd>Пробел</kbd>ручник · снять фото</div><div><kbd>Esc</kbd>меню в квартире: собственник, видео, выход</div><div><kbd>Tab</kbd>телефон (CRM, звонки)</div><div><kbd>G</kbd>маршрут к задаче</div><div><kbd>2 пальца</kbd>по трекпаду — камера (или зажать и тянуть)</div><div><kbd>Щипок</kbd>ближе / дальше, объектив в квартире</div><div><kbd>V</kbd>камера сзади / вид сверху</div><div><kbd>H</kbd>сигнал · <kbd>M</kbd>звук</div><div><kbd>1–3</kbd>варианты ответа</div><div><kbd>Esc</kbd>закрыть</div></div>`;
+  const rows=document.body.classList.contains('tc')?
+   [['Left thumb','Walk or steer. Push to the edge to run.'],['Right thumb','Drag to look around. Pinch to zoom.'],['Red button','Enter, exit or talk.'],['Photo','Capture the exterior.'],['Car','Gas, brake, hold to reverse, park.'],['Task','Tap for directions.'],['CRM','Calls and listings.'],['Apartment','Use the arrows to move and the shutter to shoot. Open Menu for video, owner or exit.']]:
+   [['WASD','Walk or drive'],['Shift','Run'],['E','Enter, exit or interact'],['Space','Handbrake or photo'],['Tab','CRM and calls'],['G','Directions'],['Drag','Look around'],['Pinch','Zoom'],['V','Camera view'],['H / M','Horn / mute'],['1–3','Choose reply'],['Esc','Close or open apartment menu']];
+  return '<div class="keys">'+rows.map(([k,t])=>'<div><kbd>'+k+'</kbd>'+t+'</div>').join('')+'</div>';
 }
 
 /* ---------- HUD helpers ---------- */
@@ -354,11 +360,11 @@ function agentShare(excl) {
   if (excl && S.excl >= 10) return [0.7, 'уровень 70 (10+ эксклюзивов)'];
   return [0.5, 'базовый уровень 50%'];
 }
-function levelName() { const n = S.deals; if (n < 5) return 'Новичок · 25%'; if (n < 10) return 'Агент 5+5 · 50%'; if (S.excl >= 100) return 'Агент 90'; if (S.excl >= 10) return 'Агент 70'; return 'Агент 50'; }
+function levelName() { const n = S.deals; if (n < 5) return 'Rookie · 25%'; if (n < 10) return 'Agent 5+5 · 50%'; if (S.excl >= 100) return 'Agent 90'; if (S.excl >= 10) return 'Agent 70'; return 'Agent 50'; }
 function updHUD() {
   $('money').textContent = money(S.money);
-  $('clock').textContent = `День ${S.day} · ${fmtT(S.t)}`;
-  $('lvl').textContent = `${levelName()} · сделок ${S.deals} · экскл. ${S.excl}`;
+  $('clock').textContent = `Day ${S.day} · ${fmtT(S.t)}`;
+  $('lvl').textContent = `${levelName()} · deals ${S.deals} · exclusive ${S.excl}`;
 
   $('en').firstElementChild.style.width = S.energy + '%'; $('en').firstElementChild.style.background = S.energy < 20 ? '#E3172D' : '#7CF29A';
   $('rep').firstElementChild.style.width = S.rep + '%'; $('tP').classList.toggle('ring', !!S.ring);
@@ -376,22 +382,22 @@ function routeToTask() {
   if (S.party && S.party.phase === 'drive') { corpRoute(); return; }
   const p = PL.car || PL; const pick = S.leads.filter(l => l.st === 'agreed' || l.st === 'showing').sort((a, b) => (a.st === 'agreed' ? a.appt : a.show) - (b.st === 'agreed' ? b.appt : b.show))[0];
   if (pick) { const L = LB(pick.id); S.target = { x: L.ex, y: L.ey, label: L.street, id: pick.id }; toast('Маршрут', (pick.st === 'agreed' ? 'Съёмка · ' : 'Показ · ') + L.street); }
-  else { const c = PLACES.chiti; S.target = { x: c.ex, y: c.ey, label: 'Кафе Chiti' }; toast('Маршрут', 'Кафе Chiti — обзванивать собственников'); }
+  else { const c = PLACES.chiti; S.target = { x: c.ex, y: c.ey, label: 'Chiti Café' }; toast('Маршрут', 'Chiti Café — обзванивать собственников'); }
   routeFor = '';
 }
 function missionText() {
   if(Vake.preview||S.target?.vake){
-    if(S.target){const d=hyp(PL.x-S.target.x,PL.y-S.target.y);return S.target.label+' · '+(d<10?'Вы на месте · Рядом':Math.round(d)+' м по прямой')}
-    return Vake.name()+' · откройте «Рядом» и выберите место';
+    if(S.target){const d=hyp(PL.x-S.target.x,PL.y-S.target.y);return S.target.label+' · '+(d<10?'Arrived · Nearby':Math.round(d)+' m away')}
+    return Vake.name()+' · Tap Nearby to choose a destination';
   }
   if(Lisi.catalogue&&!S.target?.liveId)return 'Откройте объекты CRM и выберите адрес';
   if(Lisi.active&&S.target?.liveId){
     const d=hyp(PL.x-S.target.x,PL.y-S.target.y);
-    return (d<40?'Вы рядом · ':Math.round(d)+' м по прямой · ')+S.target.label;
+    return (d<40?'Вы рядом · ':Math.round(d)+' m away · ')+S.target.label;
   }
-  if(Lisi.active&&S.target&&S.target.label==='Лиси · Пермцерта 111/1'){const d=hyp(PL.x-S.target.x,PL.y-S.target.y);return d<45?'Лиси · вы у дома 111/1 · откройте квартиру':'До Пермцерта 111/1 · '+Math.round(d)+' м по прямой';}
+  if(Lisi.active&&S.target&&S.target.label==='Lisi · Пермцерта 111/1'){const d=hyp(PL.x-S.target.x,PL.y-S.target.y);return d<45?'Lisi · вы у дома 111/1 · откройте квартиру':'До Пермцерта 111/1 · '+Math.round(d)+' m away';}
   if(Lisi.active&&West.key)return West.task();
-  if(Lisi.active)return Lisi.auto?'Пермцерта 111/1 · дом слева · автопроезд':'Лиси · Пермцерта 111/1 · управление вручную';
+  if(Lisi.active)return Lisi.auto?'Пермцерта 111/1 · дом слева · автопроезд':'Lisi · Пермцерта 111/1 · управление вручную';
   const L = S.leads;
   const live = L.find(l => l.st === 'showing') || L.find(l => l.st === 'agreed') || L.find(l => l.st === 'shot') || L.find(l => l.st === 'registered') || L.find(l => l.st === 'published' && l.client) || L.find(l => l.st === 'new');
   if (INT) return `Съёмка: ${INT.shots.length} фото. Нужны все комнаты, экстерьер и минимум 9 кадров. Выход — у входной двери (E).`;
@@ -566,7 +572,7 @@ function updRival(dt) {
   if (!rival) return; const R = rival.rival; const lead = S.leads.find(l => l.id === R.lead);
   if (!lead || lead.st !== 'agreed') { ent.cars = ent.cars.filter(c => c !== rival); rival = null; return; }
   const p = R.pts[R.i]; if (!p) { // arrived
-    lead.st = 'lost'; lead.lostWhy = 'Конкурент приехал первым'; toast('Конкурент успел раньше', 'Горячие лиды решает скорость'); S.rep = clamp(S.rep - 2, 0, 100);
+    lead.st = 'lost'; lead.lostWhy = 'Конкурент приехал первым'; toast('Конкурент успел раньше', 'Горячие лиды решает Coming soonсть'); S.rep = clamp(S.rep - 2, 0, 100);
     ent.cars = ent.cars.filter(c => c !== rival); rival = null; S.target = null; return;
   }
   const dx = p[0] - rival.x, dy = p[1] - rival.y, d = hyp(dx, dy); const v = R.sp;
@@ -898,7 +904,7 @@ async function aptMenu() {
   <button class="mbtn" data-m="rec"><b>${I.rec ? '■' : '🎥'}</b>${I.rec ? 'Остановить видео' : 'Снять видео-обход (по желанию)'}</button>
   <button class="mbtn ${nd.ok ? 'g' : ''}" data-m="exit"><b>🚪</b>${nd.ok ? 'Завершить съёмку и выложить в канал' : 'Выйти из квартиры'}</button>
   <button class="mbtn" data-m="help"><b>❔</b>Как сделать хороший кадр</button>
-  <button class="mbtn" data-m="back"><b>▶</b>Продолжить съёмку</button></div>`);
+  <button class="mbtn" data-m="back"><b>▶</b>Resume съёмку</button></div>`);
   const m = await new Promise(res => $('ovbox').querySelectorAll('.mbtn').forEach(b => b.onclick = () => res(b.dataset.m)));
   closeOverlay(); modal--;
   if (m === 'talk') ownerInPerson();
@@ -1059,7 +1065,7 @@ function drawInterior() {
 function addrVariants(L) {
   const num = (L.addr.match(/\d+[a-zA-Z]?/) || [String(5 + Math.floor(Math.random() * 60))])[0];
   const en = L.streetEn ? L.streetEn.replace(/^(\d+\s)/, '') : 'Irakli Abashidze Street';
-  const ru = (L.street || 'Абашидзе').replace(/ улица| ул\.|улица /, '').trim();
+  const ru = (L.street || 'Abashidze').replace(/ улица| ул\.|улица /, '').trim();
   return shuffle([{ t: `${num} ${en}`, g: 1 }, { t: `${ru} ${num}`, g: 0 }, { t: `${en.replace(/ Street| Avenue/, ' St')} ${num}`, g: 0 }]);
 }
 function postNow(lead) {
@@ -1111,7 +1117,7 @@ async function publish(lead) {
   const pf = lead.price > L.price * 1.15 ? 2.2 : 1;
   lead.clientT = now() + (20 + Math.random() * 30) * (1.6 - lead.q / 100) * pf * (lead.excl ? .8 : 1);
   S.posts.unshift({ id: lead.id, h: headline(L, lead.price), t: now() });
-  say('Канал', 'Опубликовано. Ждём откликов.');
+  say('Channel', 'Опубликовано. Ждём откликов.');
   await choose([{ t: 'Посмотреть пост' }]); dlgClose(); openPhone('post:' + lead.id);
 }
 
@@ -1127,7 +1133,7 @@ function renderPhone(view) {
   if (view === 'home') {
     const n = S.leads.filter(needAct).length;
     h = top + `<div class="wm">HOMES<span>IN <svg viewBox="0 0 10 10"><path fill="#E3172D" d="M4 0h2v4h4v2H6v4H4V6H0V4h4z"/></svg> GEORGIA</span></div><div class="apps">
-    ${[['crm', 'CRM', '#032D6A', n], ['tg', 'Канал', '#2a9fd6', 0], ['map', 'Карта', '#2e9e5b', 0], ['std', 'Стандарты', '#E3172D', 0], ['me', 'Профиль', '#4A5A75', 0], ['set', 'Меню', '#0B1B33', 0]].map(([v, t, c, b]) => `<button class="app" data-v="${v}"><i style="background:${c}">${t[0]}${b ? `<em>${b}</em>` : ''}</i>${t}</button>`).join('')}</div>
+    ${[['crm', 'CRM', '#032D6A', n], ['tg', 'Channel', '#2a9fd6', 0], ['map', 'Map', '#2e9e5b', 0], ['std', 'Standards', '#E3172D', 0], ['me', 'Profile', '#4A5A75', 0], ['set', 'Меню', '#0B1B33', 0]].map(([v, t, c, b]) => `<button class="app" data-v="${v}"><i style="background:${c}">${t[0]}${b ? `<em>${b}</em>` : ''}</i>${t}</button>`).join('')}</div>
     <div class="pbody"><div class="card"><h4>Сегодня</h4><p>Звонков ${S.dayStats.calls} · фото ${S.dayStats.photos} · постов ${S.dayStats.posts} · показов ${S.dayStats.shows} · сделок ${S.dayStats.deals}</p><p>Заработано за день: <b>${money(S.dayStats.earned)}</b></p></div></div>`;
   } else if (view === 'ring') {
     const lead = S.leads.find(l => l.id === S.ring.lead), C = lead.client, L = LB(lead.id);
@@ -1155,18 +1161,18 @@ function renderPhone(view) {
     const ids = view === 'tg' ? S.posts.map(p => p.id) : [view.slice(5)];
     h = top + head(view === 'tg' ? 'Rent in Tbilisi · канал' : 'Пост опубликован', view === 'tg' ? 'home' : 'crm') + '<div class="pbody">' + (ids.length ? ids.map(id => { const L = LB(id), lead = S.leads.find(l => l.id === id); if (!L || !lead) return ''; const own = (lead.shots || []).filter(x => x.img).sort((a, b) => b.q - a.q).map(x => x.img), imgs = own.length >= 3 ? own.slice(0, 6) : L.ph ? Array.from({ length: Math.min(L.ph, 6) }, (_, i) => `photos/${L.id}_${i}.jpg`) : []; return `<div class="post">${imgs.length ? `<div class="gal">${imgs.map(s => `<img src="${s}" alt="" loading="lazy">`).join('')}</div>` : `<div style="aspect-ratio:4/3;background:linear-gradient(135deg,#E6ECF7,#c9d6ee);display:grid;place-items:center;color:#032D6A;font:800 14px Montserrat">${lead.shots.length} фото</div>`}<div class="pt"><b>${esc(headline(L, lead.price))}</b>\n\n${esc(postText(L, lead))}</div></div>${L.ph ? '<p class="mut">Фото — реальные снимки объекта с hge.ge.</p>' : ''}`; }).join('') : '<p class="mut">Пока нет публикаций.</p>') + '</div>';
   } else if (view === 'map') {
-    h = top + head('Карта') + `<div class="pbody" style="padding:6px"><button class="btn" data-a="flight">🌍 Flight · настоящая 3D-карта Тбилиси</button><canvas id="bigmap" width="600" height="760" style="width:100%;border-radius:12px;background:#26313b;touch-action:none"></canvas><p class="mut">Нажмите на точку объекта, метро или места, чтобы проложить маршрут.</p></div>`;
+    h = top + head('Map') + `<div class="pbody" style="padding:6px"><button class="btn" data-a="flight">🌍 Flight · Tbilisi 3D map</button><canvas id="bigmap" width="600" height="760" style="width:100%;border-radius:12px;background:#26313b;touch-action:none"></canvas><p class="mut">Нажмите на точку объекта, метро или места, чтобы проложить маршрут.</p></div>`;
   } else if (view === 'std') {
-    h = top + head('Стандарты HIG') + `<div class="pbody std">${STANDARDS.map(([a, t, p]) => `<div class="card"><span class="chip">${a}</span><h4>${t}</h4><p>${p}</p></div>`).join('')}<p class="mut">Источник: «Книги и стандарты» в MOLECULA.</p></div>`;
+    h = top + head('Standards HIG') + `<div class="pbody std">${STANDARDS.map(([a, t, p]) => `<div class="card"><span class="chip">${a}</span><h4>${t}</h4><p>${p}</p></div>`).join('')}<p class="mut">Источник: «Книги и стандарты» в MOLECULA.</p></div>`;
   } else if (view === 'me') {
     const [sh, why] = agentShare(true);
-    h = top + head('Профиль') + `<div class="pbody"><div class="card"><h4>${esc(S.name)}</h4><p>${esc(levelName())}</p><p>Деньги: <b>${money(S.money)}</b> · Репутация ${Math.round(S.rep)}/100</p><p>Сделок: ${S.deals} · эксклюзивов: ${S.excl}</p><p>Следующая сделка: ${Math.round(sh * 100)}% (${esc(why)})</p></div>
+    h = top + head('Profile') + `<div class="pbody"><div class="card"><h4>${esc(S.name)}</h4><p>${esc(levelName())}</p><p>Деньги: <b>${money(S.money)}</b> · Репутация ${Math.round(S.rep)}/100</p><p>Сделок: ${S.deals} · эксклюзивов: ${S.excl}</p><p>Следующая сделка: ${Math.round(sh * 100)}% (${esc(why)})</p></div>
     <div class="card"><h4>Лестница</h4><p>Сделки 1–5: 25% · 6–10: 50% (правило 5+5)</p><p>Дальше 50%. 10 подтверждённых эксклюзивов — 70%, 100 — 90%. Уровень ≠ ставка каждой сделки: 70/90 только на эксклюзив.</p></div>
     <div class="card"><h4>Всего</h4><p>Звонков ${S.stats.calls} · фото ${S.stats.photos} · постов ${S.stats.posts} · показов ${S.stats.shows}</p></div>
     <div class="card"><h4>Моя машина</h4><p>HOMES 369 · внедорожник · состояние ${Math.round(MYCAR.hp)}%</p><button class="btn" data-a="tow">Подогнать к себе ($15)</button>${MYCAR.hp < 100 ? `<button class="btn s" data-a="fixcar">Ремонт ($${Math.ceil((100 - MYCAR.hp) * .8)})</button>` : ''}</div></div>`;
   } else if (view === 'set') {
-    h = top + head('Меню') + `<div class="pbody"><div class="card"><h4>Игра</h4><button class="btn" data-a="save">Сохранить</button><button class="btn s" data-a="mute">${muted ? 'Включить звук' : 'Выключить звук'}</button><button class="btn s" data-a="help">Управление</button></div>
-    <div class="card"><h4>Об игре</h4><p>Карта: © участники OpenStreetMap (ODbL). Объекты, цены и фото: публичные объявления hge.ge. Собственники, клиенты и телефоны вымышлены.</p></div>
+    h = top + head('Меню') + `<div class="pbody"><div class="card"><h4>Игра</h4><button class="btn" data-a="save">Сохранить</button><button class="btn s" data-a="mute">${muted ? 'Unmute' : 'Mute'}</button><button class="btn s" data-a="help">Controls</button></div>
+    <div class="card"><h4>Об игре</h4><p>Map: © участники OpenStreetMap (ODbL). Объекты, цены и фото: публичные объявления hge.ge. Собственники, клиенты и телефоны вымышлены.</p></div>
     <div class="card"><h4>Новая игра</h4><p>Прогресс текущей игры будет потерян.</p><button class="btn r" data-a="reset">Начать заново</button></div></div>`;
   }
   scr.innerHTML = h;
@@ -1186,7 +1192,7 @@ $('scr').addEventListener('click', e => {
   if (a === 'decline') { const l = S.leads.find(q => q.id === S.ring.lead); l.client = null; l.clientT = now() + 40; S.ring = null; renderPhone('home'); }
   if (a === 'save') saveGame();
   if (a === 'mute') { muted = !muted; renderPhone('set'); }
-  if (a === 'help') { closePhone(); modal++; overlay(`<h2>Управление</h2>${ctrlHelp()}<p class="mut">Сесть можно в любую машину (E). Самокаты и каршеринг — поминутно. Метро — красные «M»: быстрые поездки по городу. Маршрут к ближайшей задаче — <kbd>G</kbd>.</p><button class="big" id="go">Ок</button>`); $('go').onclick = () => { closeOverlay(); modal--; }; }
+  if (a === 'help') { closePhone(); modal++; overlay(`<h2>Controls</h2>${ctrlHelp()}<p class="mut">Сесть можно в любую машину (E). Самокаты и каршеринг — поминутно. Метро — красные «M»: быстрые поездки по городу. Маршрут к ближайшей задаче — <kbd>G</kbd>.</p><button class="big" id="go">Ок</button>`); $('go').onclick = () => { closeOverlay(); modal--; }; }
   if (a === 'reset'&&(Lisi.active||Vake.preview)){location.href='./';return;}
   if (a === 'reset') { try { localStorage.removeItem(SAVE_KEY); } catch (e2) { } closePhone(); startScreen(); }
   if (a === 'tow') { if (PL.car === MYCAR) return log('Вы уже в своей машине'); if (S.money < 15) return log('Не хватает денег'); const nr = nearestRoad(PL.x, PL.y, 80); if (!nr) return log('Рядом нет дороги'); S.money -= 15; S.t += 20; MYCAR.x = nr.qx; MYCAR.y = nr.qy; MYCAR.a = Math.atan2(nr.dy, nr.dx); MYCAR.vx = MYCAR.vy = 0; if (!ent.cars.includes(MYCAR)) ent.cars.push(MYCAR); log('Prius подогнали к вам'); renderPhone('me'); }
@@ -1220,7 +1226,7 @@ const STANDARDS = [
   ['2.1.7', 'Адреса', 'Только как в Google Maps, на английском: «23 Shota Rustaveli Avenue».'],
   ['2.2.2', 'Телефон собственника', 'Без «+» и «=», с 995 подряд.'],
   ['2.2.1', 'Эксклюзив', 'Собственник присылает подтверждение по шаблону: адрес, кадастровый код, право работать эксклюзивно, разрешение на фото и видео, просьба снять другие объявления.'],
-  ['1.2.2', 'Голос бренда', 'Коротко, по фактам, без восклицаний. Начинаем с района и сути: «Ваке · 2 спальни · 78 м² · $850/мес».'],
+  ['1.2.2', 'Голос бренда', 'Коротко, по фактам, без восклицаний. Начинаем с района и сути: «Vake · 2 спальни · 78 м² · $850/мес».'],
   ['2.5.7', 'Ответственность', 'Не обещать за собственника или поставщика. Фиксировать, что обещал агент, кто уточняет и что подписано.']
 ];
 
@@ -1233,31 +1239,31 @@ function nearestInteract() {
   if (!p.car) {
     for (const c of ent.cars) {
       if (c.rival || c.chase) continue; const d = hyp(c.x - p.x, c.y - p.y); if (d > c.l * .5 + 2.4) continue;
-      const lab = c === MYCAR ? 'Сесть в HOMES 369' : c.kind === 'scooter' ? `Самокат · ${usd(RENT.scooter.start)} + ${usd(RENT.scooter.min)}/мин · заряд ${c.bat}%` : c.share ? `Каршеринг · ${usd(RENT.share.start)} + ${usd(RENT.share.min)}/мин` : c.ai ? 'Попросить водителя и сесть за руль' : 'Сесть в машину';
+      const lab = c === MYCAR ? 'Enter HOMES 369' : c.kind === 'scooter' ? `Scooter · ${usd(RENT.scooter.start)} + ${usd(RENT.scooter.min)}/min · battery ${c.bat}%` : c.share ? `Car share · ${usd(RENT.share.start)} + ${usd(RENT.share.min)}/min` : c.ai ? 'Ask to drive' : 'Enter car';
       out.push([c === MYCAR && d < c.l * .5 + 1.6 ? -.1 : Math.max(.05, d - c.l * .5), lab, () => enterCar(c)]);
     }
     const place=Vake.action();if(place)out.push(place);
-    const ch = PLACES.chiti; if (hyp(ch.ex - p.x, ch.ey - p.y) < 4) out.push([0, 'Кафе Chiti', () => cafe()]);
-    const sb = PLACES.stamba; if (hyp(sb.ex - p.x, sb.ey - p.y) < 4) out.push([0, 'Офис Homes in Georgia (Stamba)', () => office()]);
-    for (const m of METRO) if (hyp(m.ex - p.x, m.ey - p.y) < 4) out.push([0, 'Метро «' + m.n + '»', () => metro(m)]);
+    const ch = PLACES.chiti; if (hyp(ch.ex - p.x, ch.ey - p.y) < 4) out.push([0, 'Chiti Café', () => cafe()]);
+    const sb = PLACES.stamba; if (hyp(sb.ex - p.x, sb.ey - p.y) < 4) out.push([0, 'Homes in Georgia Office (Stamba)', () => office()]);
+    for (const m of METRO) if (hyp(m.ex - p.x, m.ey - p.y) < 4) out.push([0, 'Metro · «' + m.n + '»', () => metro(m)]);
     for (const lead of S.leads) {
       const L = LB(lead.id); const d = hyp(L.ex - p.x, L.ey - p.y); if (d > 4) continue;
-      if (lead.st === 'agreed' && (now() >= lead.appt - 15 || lead.hot)) out.push([0, 'Войти в квартиру · ' + lead.owner.name, () => enterInterior(lead)]);
-      else if (lead.st === 'agreed') out.push([0, `Подождать собственника до ${fmtT(lead.appt % 1440)}`, () => { S.t = Math.max(S.t, lead.appt - 15 - (S.day - 1) * 1440); log('Вы подождали у подъезда'); }]);
-      if (lead.st === 'showing') out.push([0, now() >= lead.show - (S.demo ? 0 : 10) ? `Начать показ · ${lead.client.name}` : `Подождать клиента до ${fmtT(lead.show % 1440)}`, () => { if (now() < lead.show - (S.demo ? 0 : 10)) { S.t = Math.max(S.t, lead.show - (S.demo ? 0 : 10) - (S.day - 1) * 1440); log('Вы подождали клиента'); } else doShowing(lead); }]);
+      if (lead.st === 'agreed' && (now() >= lead.appt - 15 || lead.hot)) out.push([0, 'Enter apartment · ' + lead.owner.name, () => enterInterior(lead)]);
+      else if (lead.st === 'agreed') out.push([0, `Wait for owner until ${fmtT(lead.appt % 1440)}`, () => { S.t = Math.max(S.t, lead.appt - 15 - (S.day - 1) * 1440); log('Вы подождали у подъезда'); }]);
+      if (lead.st === 'showing') out.push([0, now() >= lead.show - (S.demo ? 0 : 10) ? `Start showing · ${lead.client.name}` : `Wait for client until ${fmtT(lead.show % 1440)}`, () => { if (now() < lead.show - (S.demo ? 0 : 10)) { S.t = Math.max(S.t, lead.show - (S.demo ? 0 : 10) - (S.day - 1) * 1440); log('Вы подождали клиента'); } else doShowing(lead); }]);
     }
-  } else out.push([0, PL.car.kind === 'scooter' ? 'Слезть с самоката и завершить аренду' : PL.car.share ? 'Завершить аренду машины' : 'Выйти из машины', () => exitCar()]);
+  } else out.push([0, PL.car.kind === 'scooter' ? 'Return scooter' : PL.car.share ? 'Return car' : 'Exit car', () => exitCar()]);
   out.sort((a, b) => a[0] - b[0]); return out[0];
 }
 const RENT = { scooter: { start: .5, min: .04 }, share: { start: 1, min: .12 } };
 function enterCar(c) {
   const plan = c.kind === 'scooter' ? RENT.scooter : c.share ? RENT.share : null;
   if (plan) {
-    if (c.kind === 'scooter' && c.bat < 5) return log('Самокат разряжен — найдите другой');
-    if (S.money < plan.start + 1) return log('Не хватает денег на аренду');
+    if (c.kind === 'scooter' && c.bat < 5) return log('Scooter battery empty. Find another scooter.');
+    if (S.money < plan.start + 1) return log('Insufficient funds for rental');
     S.money -= plan.start; c.rent = { t: S.t, plan }; c.keep = true;
     PL.car = c; PL.x = c.x; PL.y = c.y; PL.a = c.a; c.driver = true; c.v = 0; c.vx = c.vy = 0; beep(880, .08, 'sine', .05); setTimeout(() => beep(1320, .08, 'sine', .05), 90);
-    log(c.kind === 'scooter' ? `Самокат разблокирован · ${usd(plan.start)} старт` : `Каршеринг открыт · ${usd(plan.start)} старт`);
+    log(c.kind === 'scooter' ? `Scooter unlocked · ${usd(plan.start)} start` : `Car unlocked · ${usd(plan.start)} start`);
     return;
   }
   if (c !== MYCAR) {
@@ -1268,35 +1274,35 @@ function enterCar(c) {
 }
 function endRent(c) {
   if (!c.rent) return; const mins = Math.max(1, Math.round(S.t - c.rent.t)); const cost = Math.round((mins * c.rent.plan.min) * 100) / 100;
-  S.money -= cost; log(`Аренда завершена · ${mins} мин · ${usd(cost)}`); c.rent = null; c.keep = false;
+  S.money -= cost; log(`Rental ended · ${mins} мин · ${usd(cost)}`); c.rent = null; c.keep = false;
 }
 function exitCar() {
-  const c = PL.car; if (Math.abs(c.v) > (c.kind === 'scooter' ? 3 : 4)) return log('Сначала остановитесь');
+  const c = PL.car; if (Math.abs(c.v) > (c.kind === 'scooter' ? 3 : 4)) return log('Stop first');
   PL.car = null; c.driver = false; c.vx = c.vy = 0; c.v = 0; endRent(c);
   let ex = c.x + Math.cos(c.a - 1.57) * 1.7, ey = c.y + Math.sin(c.a - 1.57) * 1.7; if (collide(ex, ey, .35, false)) { ex = c.x + Math.cos(c.a + 1.57) * 1.7; ey = c.y + Math.sin(c.a + 1.57) * 1.7; }
   PL.x = ex; PL.y = ey;
 }
 async function cafe() {
   if (S.t < 10 * 60 || S.t > 21 * 60) return log('Chiti работает с 10:00 до 21:00');
-  dlgOpen('Кафе Chiti', 'ул. Такаишвили · кофе и завтраки', '#2e9e5b', 'C', null);
+  dlgOpen('Chiti Café', 'ул. Такаишвили · кофе и завтраки', '#2e9e5b', 'C', null);
   say('Бариста', 'Гамарджоба! Что будете?');
-  const c = await choose([{ t: 'Флэт уайт — $3 (+40 энергии)', e: 40, p: 3 }, { t: 'Хачапури и кофе — $9 (+75 энергии)', e: 75, p: 9 }, { t: 'Сесть за столик и обзванивать собственников (+10 к доверию в звонках)', call: 1 }, { t: 'Сохранить игру и выйти', save: 1 }]);
+  const c = await choose([{ t: 'Флэт уайт — $3 (+40 энергии)', e: 40, p: 3 }, { t: 'Хачапури и кофе — $9 (+75 энергии)', e: 75, p: 9 }, { t: 'Сесть за столик и обзванивать собственников (+10 к доверию в звонках)', call: 1 }, { t: 'Save game и выйти', save: 1 }]);
   dlgClose();
   if (c.e) { if (S.money < c.p) return log('Не хватает денег'); S.money -= c.p; S.energy = clamp(S.energy + c.e, 0, 100); S.t += 10; log('Энергия восстановлена'); beep(700, .08, 'sine', .05); }
   if (c.call) openPhone('crm');
   if (c.save) saveGame();
 }
 async function office() {
-  dlgOpen('Офис Homes in Georgia', 'Stamba, ул. Костава 14', '#032D6A', 'H', null);
+  dlgOpen('Homes in Georgia Office', 'Stamba, 14 Kostava Street', '#032D6A', 'H', null);
   say('Наставник', `${S.name}, как день? Помни: процент — это объём ответственности, а не награда.`);
-  const c = await choose([{ t: 'Закончить день (до 09:00)', end: 1 }, { t: 'Открыть стандарты', std: 1 }, { t: 'Сохранить игру', save: 1 }, { t: 'Уйти' }]);
+  const c = await choose([{ t: 'Закончить день (до 09:00)', end: 1 }, { t: 'Открыть стандарты', std: 1 }, { t: 'Save game', save: 1 }, { t: 'Уйти' }]);
   dlgClose();
   if (c.end) endDay(); if (c.std) openPhone('std'); if (c.save) saveGame();
 }
 function metro(m) {
   modal++;
-  overlay(`<h2>Метро «${esc(m.n)}»</h2><p class="mut">Проезд $0.30 · около 15 минут. Машина останется здесь — её можно подогнать из профиля.</p><div>${METRO.filter(q => q.n !== m.n).map((q, i) => `<button class="btn" data-i="${METRO.indexOf(q)}">${esc(q.n)}</button>`).join('')}</div><button class="big" id="go" style="background:#4A5A75">Отмена</button>`);
-  $('ovbox').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const q = METRO[+b.dataset.i]; if(S.money<.3)return toast("Недостаточно средств");if(S.target?.vake)S.target=null; S.money -= .3; S.t += 15; PL.x = q.ex; PL.y = q.ey; cam.x = q.ex; cam.y = q.ey; ent.cars = ent.cars.filter(c => !c.ai); ent.peds = []; closeOverlay(); modal--; $('ovbox').onclick = null; toast('м. ' + q.n); };
+  overlay(`<h2>Metro · «${esc(m.n)}»</h2><p class="mut">Fare $0.30 · 15 minutes. The car stays here. Retrieve it from your profile.</p><div>${METRO.filter(q => q.n !== m.n).map((q, i) => `<button class="btn" data-i="${METRO.indexOf(q)}">${esc(q.n)}</button>`).join('')}</div><button class="big" id="go" style="background:#4A5A75">Cancel</button>`);
+  $('ovbox').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const q = METRO[+b.dataset.i]; if(S.money<.3)return toast("Insufficient funds");if(S.target?.vake)S.target=null; S.money -= .3; S.t += 15; PL.x = q.ex; PL.y = q.ey; cam.x = q.ex; cam.y = q.ey; ent.cars = ent.cars.filter(c => !c.ai); ent.peds = []; closeOverlay(); modal--; $('ovbox').onclick = null; toast('Metro · ' + q.n); };
   $('go').onclick = () => { closeOverlay(); modal--; $('ovbox').onclick = null; };
 }
 function endDay() {
@@ -1305,7 +1311,7 @@ function endDay() {
   $('go').onclick = () => {
     closeOverlay(); modal--; S.day++; S.t = 9 * 60; S.energy = 100; S.wanted = 0; S.dayStats = { calls: 0, photos: 0, posts: 0, shows: 0, deals: 0, earned: 0 }; S.nextLead = now() + 5;
     for (const l of S.leads) { if (l.st === 'agreed' && !l.hot) { l.st = 'new'; } if (l.st === 'showing') { l.st = 'published'; l.client = null; l.clientT = now() + 30; } }
-    ent.cars = ent.cars.filter(c => !c.chase); saveGame(true); toast(`День ${S.day}`, '09:00 · Тбилиси');
+    ent.cars = ent.cars.filter(c => !c.chase); saveGame(true); toast(`Day ${S.day}`, '09:00 · Tbilisi');
   };
 }
 function addWanted() { /* полиции в игре нет */ }
@@ -1372,7 +1378,7 @@ function finishPlayer() {
   if (pressed.e && it) it[2]();
 }
 function updScooter(c, thr, steer, hb, dt) {
-  const p = PL; const vmax = 7.5 * (c.bat > 0 ? 1 : .25); // ~27 км/ч
+  const p = PL; const vmax = 7.5 * (c.bat > 0 ? 1 : .25); // ~27 km/h
   let v = c.v;
   if (thr > 0 && c.bat > 0) v += 3.6 * thr * (1 - v / vmax) * dt;
   else if (thr < 0) v -= (v > .2 ? 7 : 1.2) * -thr * dt;
@@ -1385,7 +1391,7 @@ function updScooter(c, thr, steer, hb, dt) {
   const imp = carWorldCollide(c, false); if (imp > 3.5) onCrash(imp, null);
   if (!PL.car) return;
   p.x = c.x; p.y = c.y; p.a = c.a; p.ph = 0;
-  for (const q of ent.peds.concat(npcs)) { if (q.st === 'down') continue; const d = hyp(q.x - c.x, q.y - c.y); if (d < .8 && Math.abs(v) > 2) { q.st = 'flee'; q.t = 3; c.v *= .4; S.rep = clamp(S.rep - 1, 0, 100); beep(600, .1, 'square', .04); if (!S.tips.scoot) { S.tips.scoot = 1; log('Пешеходы на тротуаре важнее — сбавьте скорость'); } } }
+  for (const q of ent.peds.concat(npcs)) { if (q.st === 'down') continue; const d = hyp(q.x - c.x, q.y - c.y); if (d < .8 && Math.abs(v) > 2) { q.st = 'flee'; q.t = 3; c.v *= .4; S.rep = clamp(S.rep - 1, 0, 100); beep(600, .1, 'square', .04); if (!S.tips.scoot) { S.tips.scoot = 1; log('Пешеходы на тротуаре важнее — сбавьте Coming soonсть'); } } }
   if (pressed.h) { beep(1800, .05, 'sine', .05); setTimeout(() => beep(1800, .05, 'sine', .05), 90); }
   if (eng) eng.g.gain.value = 0;
 }
@@ -1434,14 +1440,14 @@ function markerList() {
   if(S.target?.liveId)m.push({...S.target,lab:S.target.label,col:'#18ac8b',icon:'$',big:1});
   if(Lisi.house&&!Lisi.auto)m.push({x:Lisi.origin[0]-21,y:Lisi.origin[1]+7,lab:'Пермцерта 111/1',col:'#e3172d',icon:'Л',small:1});
   if(S.campaign&&S.campaign.phase==='brief'){const c=campaignPlace();m.push({x:c.x,y:c.y,col:'#e8b765',lab:'Давид · наставник',icon:'Д',big:1});}
-  if (S.party && S.party.phase === 'drive') m.push({ x: S.party.ex, y: S.party.ey, col: '#b267e6', lab: 'Joys · 15 декабря · 18:00', icon: 'J', big: 1 });
+  if (S.party && S.party.phase === 'drive') m.push({ x: S.party.ex, y: S.party.ey, col: '#b267e6', lab: 'Joys · 15 December · 18:00', icon: 'J', big: 1 });
   for (const k of ['chiti', 'stamba']) { const p = PLACES[k]; m.push({ x: p.ex, y: p.ey, col: p.col, lab: p.name, icon: k === 'chiti' ? 'C' : 'H' }); }
-  for (const q of METRO) m.push({ x: q.ex, y: q.ey, col: '#E3172D', lab: 'м. ' + q.n, icon: 'M', small: 1 });
+  for (const q of METRO) m.push({ x: q.ex, y: q.ey, col: '#E3172D', lab: 'Metro · ' + q.n, icon: 'M', small: 1 });
   for (const lead of S.leads) {
     const L = LB(lead.id);
-    if (lead.st === 'agreed') m.push({ x: L.ex, y: L.ey, col: '#E3172D', lab: lead.hot ? 'Съёмка — срочно!' : `Съёмка ${fmtT(lead.appt % 1440)}`, icon: '◉', big: 1 });
-    else if (lead.st === 'showing') m.push({ x: L.ex, y: L.ey, col: '#d8a21c', lab: `Показ ${fmtT(lead.show % 1440)}`, icon: '★', big: 1 });
-    else if (lead.st === 'new' || lead.st === 'published') m.push({ x: L.ex, y: L.ey, col: lead.st === 'new' ? '#ffd34d' : '#2a9fd6', lab: lead.st === 'new' ? 'Новый собственник' : 'В канале', icon: '$', small: 1 });
+    if (lead.st === 'agreed') m.push({ x: L.ex, y: L.ey, col: '#E3172D', lab: lead.hot ? 'Urgent shoot' : `Shoot ${fmtT(lead.appt % 1440)}`, icon: '◉', big: 1 });
+    else if (lead.st === 'showing') m.push({ x: L.ex, y: L.ey, col: '#d8a21c', lab: `Showing ${fmtT(lead.show % 1440)}`, icon: '★', big: 1 });
+    else if (lead.st === 'new' || lead.st === 'published') m.push({ x: L.ex, y: L.ey, col: lead.st === 'new' ? '#ffd34d' : '#2a9fd6', lab: lead.st === 'new' ? 'New owner' : 'Published', icon: '$', small: 1 });
   }
   return m;
 }
@@ -1502,9 +1508,9 @@ function drawMini() {
 /* ---------- main loop ---------- */
 let streetT = 0, lastStreet = '';
 function updStreet(dt, p) {
-  streetT -= dt; if (streetT <= 0) { streetT = .5; const r = nearestRoad(p.x, p.y, 30); const nm = r ? (r.r.ru || r.r.en) : ''; const d = districtAt(p.x, p.y); const s = `${esc(nm)}${PL.car ? `<small>${esc(d)} · ${Math.round(Math.abs(PL.car.v) * 3.6)} км/ч${PL.car.kind === 'scooter' ? ' · заряд ' + PL.car.bat + '%' + (PL.car.rent ? ' · ' + usd(PL.car.rent.plan.start + Math.max(1, Math.round(S.t - PL.car.rent.t)) * PL.car.rent.plan.min) : '') : PL.car.share ? ' · каршеринг ' + usd(PL.car.rent.plan.start + Math.max(1, Math.round(S.t - PL.car.rent.t)) * PL.car.rent.plan.min) : PL.car.hp < 100 ? ' · машина ' + Math.round(PL.car.hp) + '%' : ''}</small>` : `<small>${esc(d)}</small>`}`; if (s !== lastStreet) { $('street').innerHTML = s; lastStreet = s; } }
+  streetT -= dt; if (streetT <= 0) { streetT = .5; const r = nearestRoad(p.x, p.y, 30); const nm = r ? (r.r.en || r.r.ru) : ''; const d = districtAt(p.x, p.y); const s = `${esc(nm)}${PL.car ? `<small>${esc(d)} · ${Math.round(Math.abs(PL.car.v) * 3.6)} km/h${PL.car.kind === 'scooter' ? ' · battery ' + PL.car.bat + '%' + (PL.car.rent ? ' · ' + usd(PL.car.rent.plan.start + Math.max(1, Math.round(S.t - PL.car.rent.t)) * PL.car.rent.plan.min) : '') : PL.car.share ? ' · car share ' + usd(PL.car.rent.plan.start + Math.max(1, Math.round(S.t - PL.car.rent.t)) * PL.car.rent.plan.min) : PL.car.hp < 100 ? ' · car ' + Math.round(PL.car.hp) + '%' : ''}</small>` : `<small>${esc(d)}</small>`}`; if (s !== lastStreet) { $('street').innerHTML = s; lastStreet = s; } }
 }
-function districtAt(x, y) { if(Lisi.path&&hyp(x-Lisi.origin[0],y-Lisi.origin[1])<1700)return 'Лиси'; let best = null, bd = 1e12; for (const l of LST) { const d = (l.x - x) ** 2 + (l.y - y) ** 2; if (d < bd && /^[А-Я]/.test(l.dist)) { bd = d; best = l.dist; } } return best || ''; }
+function districtAt(x, y) { if(Lisi.path&&hyp(x-Lisi.origin[0],y-Lisi.origin[1])<1700)return 'Lisi'; let best = null, bd = 1e12; for (const l of LST) { const d = (l.x - x) ** 2 + (l.y - y) ** 2; if (d < bd && l.dist) { bd = d; best = l.dist; } } return best || ''; }
 function loop(t) {
   const dt = Math.min(.05, (t - lastT) / 1000 || .016); lastT = t;
   if (!PL || $('flightPanel') || $('atlas')) { requestAnimationFrame(loop); return; }

@@ -1,22 +1,22 @@
 // Public HGE catalogue points. Positions denote the complex, not a private entrance.
 const West={
  entries:[
-  ['o15372','Авто Варази, 64',-6441,-3187,41,5,5],
-  ['o5293','Авто Варази, 99д',-6147,-3295,65,4,5],
-  ['o10188','Авто Варази, 97',-5874,-3104,160,2,null],
-  ['o15049','Авто Варази, 28а',-5277,-2813,70,2,9],
-  ['o6048','Ильи Чавчавадзе, 39',-2265,-120,150,11,14],
-  ['o16175','Пермцерта, 111/1',-5117,-3111,51,3,5]
- ].map(([id,addr,x,y,area,floor,floors])=>({id,addr,x,y,area,floor,floors,dist:id==='o6048'?'Ваке':'Лиси'})),
+  ['o15372','Avto Varazi, 64',-6441,-3187,41,5,5],
+  ['o5293','Avto Varazi, 99d',-6147,-3295,65,4,5],
+  ['o10188','Avto Varazi, 97',-5874,-3104,160,2,null],
+  ['o15049','Avto Varazi, 28a',-5277,-2813,70,2,9],
+  ['o6048','Ilia Chavchavadze, 39',-2265,-120,150,11,14],
+  ['o16175','Permtserta, 111/1',-5117,-3111,51,3,5]
+ ].map(([id,addr,x,y,area,floor,floors])=>({id,addr,x,y,area,floor,floors,dist:id==='o6048'?'Vake':'Lisi'})),
  options:[
-  ['west','Авто Варази → Ваке','Вся поездка · от дома 64 до Чавчавадзе'],
-  ['varazi','Авто Варази, 28а','Короткий проезд вдоль фасада'],
-  ['vake','Ваке · Чавчавадзе, 39','Старт на проспекте'],
-  ['111','Пермцерта, 111/1','Проезд мимо Archtour Lisi']
+  ['west','Avto Varazi → Vake','Full drive · from No. 64 to Chavchavadze'],
+  ['varazi','Avto Varazi, 28a','Drive past the building'],
+  ['vake','Vake · Chavchavadze, 39','Start on the avenue'],
+  ['111','Permtserta, 111/1','Drive past Archtour Lisi']
  ],
  menu(){
    modal++;
-   overlay('<div style="display:flex;align-items:center;justify-content:space-between"><b>Лиси · Сабуртало · Ваке</b><button id="westBack" style="min-height:44px">К миссиям</button></div><div class="mpick">'+this.options.map(([k,a,b])=>'<button class="big" data-trip="'+k+'" style="background:#032d6a;color:white"><b>'+a+'</b><small>'+b+'</small></button>').join('')+'</div><button id="westPlan" class="big">Карта · от Делиси до Пермцерта</button>');
+   overlay('<div style="display:flex;align-items:center;justify-content:space-between"><b>Lisi · Saburtalo · Vake</b><button id="westBack" style="min-height:44px">Missions</button></div><div class="mpick">'+this.options.map(([k,a,b])=>'<button class="big" data-trip="'+k+'" style="background:#032d6a;color:white"><b>'+a+'</b><small>'+b+'</small></button>').join('')+'</div><button id="westPlan" class="big">Map · from Delisi to Permtserta</button>');
    const close=()=>{closeOverlay();modal--;};
    $('westBack').onclick=()=>{close();if(PL)location.href='./?v=david1';else startScreen();};
    $('westPlan').onclick=()=>{close();if(PL)location.href='./?district=lisi';else Lisi.district();};
@@ -26,7 +26,7 @@ const West={
    const points=[[-6449,-3200],[-4871,-2388],[-2361,-100]],out=[];
    for(let i=1;i<points.length;i++){
      const p=astar(nearestNode(...points[i-1],true),nearestNode(...points[i],true),true);
-     if(!p)throw Error('Нет маршрута в Ваке');
+     if(!p)throw Error('No route to Vake');
      for(let j=p.length-2;j>=0;j-=2)if(!out.length||out.at(-1)[0]!==p[j]||out.at(-1)[1]!==p[j+1])out.push([p[j],p[j+1]]);
    }
    return out;
@@ -52,18 +52,18 @@ const West={
    const c=PL.car||PL;
    const dist=l=>hyp(l.x-c.x,l.y-c.y);
    this.flat=this.key==='varazi'?this.entries[3]:this.key==='vake'?this.entries[4]:this.key==='west'?this.entries.reduce((a,b)=>dist(a)<dist(b)?a:b):this.entries[5];
-   const label='Квартира · '+this.flat.addr.split(', ')[1];
+   const label='Apartment · '+this.flat.addr.split(', ')[1];
    if($('lisiFlat').textContent!==label)$('lisiFlat').textContent=label;
  },
  task(){
    const l=this.flat;
-   if(!Lisi.auto&&S.target)return S.target.label+' · '+Math.round(hyp(PL.x-S.target.x,PL.y-S.target.y))+' м по прямой';
-   if(!Lisi.auto)return l.dist+' · '+l.addr+' · за рулём';
+   if(!Lisi.auto&&S.target)return S.target.label+' · '+Math.round(hyp(PL.x-S.target.x,PL.y-S.target.y))+' m away';
+   if(!Lisi.auto)return l.dist+' · '+l.addr+' · Driving';
    if(this.key==='west'){
      const c=MYCAR,r=nearestRoad(c.x,c.y,24);
-     return (r?.r.ru||'Авто Варази → Ваке')+' · до Ваке '+((Lisi.length-Lisi.distance)/1000).toFixed(1)+' км';
+     return (r?.r.en||r?.r.ru||'Avto Varazi → Vake')+' · to Vake '+((Lisi.length-Lisi.distance)/1000).toFixed(1)+' km';
    }
-   return l.dist+' · '+l.addr+' · автопроезд';
+   return l.dist+' · '+l.addr+' · Auto drive';
  },
  camera(cam,h){
    const c=MYCAR,side=this.key==='varazi';
@@ -78,7 +78,7 @@ const West={
  addresses(){
    if(modal||phoneOn)return;
    modal++;
-   overlay('<div style="display:flex;justify-content:space-between;align-items:center"><b>Тбилиси · квартиры Homes in Georgia</b><button id="westClose" style="min-height:44px">Закрыть ×</button></div><div class="mpick">'+this.entries.map((l,i)=>'<button class="big" data-flat="'+i+'" style="background:#032d6a;color:white"><b>'+l.addr+'</b><small>'+l.dist+' · '+l.area+' м² · этаж '+l.floor+'</small></button>').join('')+'</div>');
+   overlay('<div style="display:flex;justify-content:space-between;align-items:center"><b>Tbilisi · Apartments Homes in Georgia</b><button id="westClose" style="min-height:44px">Close ×</button></div><div class="mpick">'+this.entries.map((l,i)=>'<button class="big" data-flat="'+i+'" style="background:#032d6a;color:white"><b>'+l.addr+'</b><small>'+l.dist+' · '+l.area+' m² · floor '+l.floor+'</small></button>').join('')+'</div>');
    const close=()=>{closeOverlay();modal--;touchMode();};
    $('westClose').onclick=close;
    for(const b of $('ovbox').querySelectorAll('[data-flat]'))b.onclick=()=>{close();Lisi.gallery(this.entries[+b.dataset.flat]);};
@@ -86,7 +86,7 @@ const West={
  flight(){
    return this.entries.slice(0,5).map(l=>{
      const ll=FlightWorld.toLatLon(l.x,l.y);
-     return {id:l.id,x:ll.lon,y:ll.lat,t:l.addr,d:l.dist,photos:Array.from({length:9},(_,i)=>new URL('photos/'+l.id+'_'+i+'.jpg',location.href).href),approx:true,priceLabel:l.dist,facts:l.area+' м² · этаж '+l.floor,location:'Тбилиси, Грузия'};
+     return {id:l.id,x:ll.lon,y:ll.lat,t:l.addr,d:l.dist,photos:Array.from({length:9},(_,i)=>new URL('photos/'+l.id+'_'+i+'.jpg',location.href).href),approx:true,priceLabel:l.dist,facts:l.area+' m² · floor '+l.floor,location:'Tbilisi, Georgia'};
    });
  }
 };

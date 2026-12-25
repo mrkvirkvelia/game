@@ -2,16 +2,17 @@
 const Live = (() => {
   const key='city-properties-v1', url='https://raw.githubusercontent.com/mrkvirkvelia/game/refs/heads/codex/live-data/listings.json';
   let rows=[], mapped=[], checked=0, offline=true, inflight, last=0;
-  const types={rent:'Аренда',sale:'Продажа',commercial:'Коммерция',daily:'Посуточно',new:'Новостройка'};
+  const areas={"Ваке": "Vake", "Сабуртало": "Saburtalo", "Делиси": "Delisi", "Tbilisi": "Tbilisi", "Вера": "Vera", "Мтацминда": "Mtatsminda", "Чугурети": "Chugureti", "Сололаки": "Sololaki", "Дидубе": "Didube", "Надзаладеви": "Nadzaladevi", "Авлабари": "Avlabari", "Лиси": "Lisi", "Авто Варази": "Avto Varazi", "Пермцерта": "Permtserta", "Чавчавадзе": "Chavchavadze", "Старый Tbilisi": "Old Tbilisi", "Руставели": "Rustaveli", "Воронцово": "Vorontsov", "Вашлиджвари": "Vashlijvari", "Цкнети": "Tskneti", "Цхнети": "Tskneti", "Нуцубидзе": "Nutsubidze", "Исани": "Isani", "Диди Дигоми": "Didi Dighomi", "Сагурамо": "Saguramo", "Самгори": "Samgori", "За городом": "Outside Tbilisi", "Без района": "Other", "Багеби": "Bagebi", "Дигомский массив": "Dighomi Massive", "Крцаниси": "Krtsanisi", "Абанотубани": "Abanotubani", "Дигоми": "Dighomi", "Глдани": "Gldani", "Ортачала": "Ortachala", "проспект Ильи Чавчавадзе": "Ilia Chavchavadze Avenue", "проспект Чавчавадзе": "Ilia Chavchavadze Avenue"};
+  const types={rent:'Rent',sale:'Sale',commercial:'Commercial',daily:'Daily',new:'New build'};
   function apply(data,remote){
     if(data.version!==1||!Array.isArray(data.rows)||!Number.isFinite(Date.parse(data.checked)))throw Error('Invalid feed');
     if(Date.parse(data.checked)<checked)return;
     const next=data.rows.map(p=>{
       if(!/^o\d+$/.test(p.id)||!Object.hasOwn(types,p.svc)||typeof p.addr!=='string'||typeof p.dist!=='string')throw Error('Invalid property');
       const geo=Number.isFinite(p.lon)&&Number.isFinite(p.lat)&&p.lon>=39&&p.lon<=47&&p.lat>=40&&p.lat<=44;
-      return {...p,geo,x:geo?(p.lon-44.7815)*83101.54368:null,y:geo?(41.711-p.lat)*110574:null,
-        priceLabel:p.price>0?'$'+Number(p.price).toLocaleString('ru-RU')+({rent:' / мес.',daily:' / сутки'}[p.svc]||''):'Цена по запросу',
-        facts:[types[p.svc],p.area>0?Number(p.area)+' м²':'',p.approx&&geo?'Примерная точка':''].filter(Boolean).join(' · ')};
+      return {...p,dist:areas[p.dist]||(/[\u0400-\u052f]/.test(p.dist)?'Other':p.dist),addr:/[\u0400-\u052f]/.test(p.addr)?(areas[p.dist]||'Property')+' · '+p.id:p.addr,geo,x:geo?(p.lon-44.7815)*83101.54368:null,y:geo?(41.711-p.lat)*110574:null,
+        priceLabel:p.price>0?'$'+Number(p.price).toLocaleString('en-US')+({rent:' / month',daily:' / day'}[p.svc]||''):'Price on request',
+        facts:[types[p.svc],p.area>0?Number(p.area)+' m²':'',p.approx&&geo?'Approximate location':''].filter(Boolean).join(' · ')};
     });
     const changed=checked!==Date.parse(data.checked);
     if(changed){rows=next;mapped=rows.filter(p=>p.geo);checked=Date.parse(data.checked)}
@@ -70,8 +71,8 @@ const Live = (() => {
     return {x,y,label:p.addr,liveId:p.id};
   }
   function status(){
-    if(!checked)return 'Каталог недоступен';
-    return (offline||Date.now()-checked>3600000?'Копия · ':'CRM · ')+new Date(checked).toLocaleString('ru-RU',{timeZone:'Asia/Tbilisi',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' Тбилиси';
+    if(!checked)return 'Listings unavailable';
+    return (offline||Date.now()-checked>3600000?'Snapshot · ':'CRM · ')+new Date(checked).toLocaleString('en-US',{timeZone:'Asia/Tbilisi',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' Tbilisi';
   }
   return {get rows(){return rows},get mapped(){return mapped},ready,flight,destination,accessNode,refresh,status};
 })();

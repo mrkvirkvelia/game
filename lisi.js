@@ -2,8 +2,8 @@
 const Lisi={
   active:false,auto:false,
   async extend(map,bld){
-    const response=await fetch('data/lisi111.json?v=west1');
-    if(!response.ok)throw Error('Лиси недоступен');
+    const response=await fetch('data/lisi111.json?v=names1');
+    if(!response.ok)throw Error('Lisi unavailable');
     const data=await response.json();
     this.origin=data.origin;
     map.roads.push(...data.roads);map.areas.push(...data.areas);
@@ -21,12 +21,12 @@ const Lisi={
     });
   },
   delisi:[-3062,-1592.7,Math.atan2(2,-23)],
-  target(){return {x:this.origin[0]-36,y:this.origin[1]+9,label:'Лиси · Пермцерта 111/1'};},
+  target(){return {x:this.origin[0]-36,y:this.origin[1]+9,label:'Lisi · Permtserta 111/1'};},
   navigate(){
     if(!this.origin)return;
     if(this.auto)this.stop();
     S.target=this.target();routeFor='';routeT=0;
-    if(!this.active)toast('Лиси · Пермцерта 111/1','Следуйте по красной линии');
+    if(!this.active)toast('Lisi · Permtserta 111/1','Follow the red line');
   },
   fromDelisi(){
     this.start(false);
@@ -37,10 +37,10 @@ const Lisi={
   },
   district(){
     modal++;
-    overlay(`<section id="lisiPlan"><div style="display:flex;align-items:center;justify-content:space-between"><b>Сабуртало → Лиси</b><button id="lisiHome">Миссии и обучение</button></div>
+    overlay(`<section id="lisiPlan"><div style="display:flex;align-items:center;justify-content:space-between"><b>Saburtalo → Lisi</b><button id="lisiHome">Missions and training</button></div>
     <canvas id="lisiPlanMap" width="1140" height="550" style="display:block;width:100%;height:auto;max-height:48dvh;object-fit:contain;background:#26313b;border-radius:12px;margin:7px auto"></canvas>
-    <div style="display:flex;gap:6px"><button id="lisiPass" style="background:#cf1734">Проехать мимо дома</button><button id="lisiGo">Старт от Делиси</button></div>
-    <small>Пермцерта 111/1 · 3,78 км от Делиси · © OpenStreetMap</small></section>`);
+    <div style="display:flex;gap:6px"><button id="lisiPass" style="background:#cf1734">Drive past the house</button><button id="lisiGo">Start at Delisi</button></div>
+    <small>Permtserta 111/1 · 3,78 km from Delisi · © OpenStreetMap</small></section>`);
     for(const b of $('lisiPlan').querySelectorAll('button'))b.style.cssText+=';border:none;border-radius:12px;padding:9px 13px;min-height:44px;color:white;font:700 14px system-ui;'+(b.id==='lisiPass'?'flex:1':'background:#032d6a');
     const c=$('lisiPlanMap'),g=c.getContext('2d'),[x,y]=this.delisi,t=this.target();
     const path=astar(nearestNode(x,y,true),nearestNode(t.x,t.y,true),true)||[];
@@ -58,7 +58,7 @@ const Lisi={
       g.font='bold 32px system-ui';const w=g.measureText(s).width+36,l=right?x-w-28:x+28;
       g.beginPath();g.roundRect(l,y-32,w,64,15);g.fill();g.fillStyle='white';g.fillText(s,l+18,y+11);
     }
-    pin(x,y,'Сабуртало · м. Делиси',true);pin(t.x,t.y,'Лиси · Пермцерта 111/1',false);
+    pin(x,y,'Saburtalo · m. Delisi',true);pin(t.x,t.y,'Lisi · Permtserta 111/1',false);
     const close=()=>{closeOverlay();modal--;};
     $('lisiHome').onclick=()=>{close();startScreen();};
     $('lisiPass').onclick=()=>{audioInit();close();this.start(true);};
@@ -68,11 +68,11 @@ const Lisi={
   start(auto){
     if(!this.path)return;
     if(!this.active){
-      this.active=true;newState('Агент');S.leads=[];S.nextLead=Infinity;S.t=960;
+      this.active=true;newState('Agent');S.leads=[];S.nextLead=Infinity;S.t=960;
       spawnWorld(this.path[0],[...this.path[0],this.segments[0].a,100]);
       const bar=document.createElement('div');bar.id='lisiBar';
       bar.style.cssText='position:fixed;z-index:22;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:6px';
-      bar.innerHTML='<button id="westTrips">Миссии</button><button id="lisiRide"></button><button id="lisiFlat">Квартира</button>';
+      bar.innerHTML='<button id="westTrips">Missions</button><button id="lisiRide"></button><button id="lisiFlat">Apartment</button>';
       for(const b of bar.children)b.style.cssText='border-radius:24px;background:#032d6aeb;border:1px solid #ffffff70;color:white;min-height:44px;padding:0 9px;font:600 13px system-ui;white-space:nowrap';
       const missions=bar.firstElementChild;
       document.body.append(missions,bar);
@@ -88,7 +88,7 @@ const Lisi={
     if(window.FP){FP.on=true;FP.cabin=false;FP.cy=MYCAR.a;FP.look=FP.pitch=0;FP.camD=null;}
     touchMode();
   },
-  label(){$('lisiRide').textContent=this.auto?'За руль':'Автопроезд';},
+  label(){$('lisiRide').textContent=this.auto?'Drive':'Auto drive';},
   place(speed){
     const index=this.segments.findIndex(v=>v.end>=this.distance);
     const s=this.segments[index]||this.segments.at(-1);
@@ -130,7 +130,7 @@ const Lisi={
   gallery(selected){
     if(modal||phoneOn)return;
     const flat=selected||West.flat||West.entries[5];modal++;let i=0;
-    overlay('<div style="display:flex;align-items:center;justify-content:space-between"><b>Тбилиси · '+flat.dist+' · '+flat.addr+' · '+flat.area+' м² · этаж '+flat.floor+(flat.floors?'/'+flat.floors:'')+'</b><button id="lisiClose">Закрыть ✕</button></div><img id="lisiImg" style="width:100%;height:49dvh;object-fit:contain"><div style="display:flex;align-items:center;justify-content:space-between"><button id="lisiList">Адреса</button><button id="lisiPrev">←</button><span id="lisiCount"></span><button id="lisiNext">→</button><a style="color:inherit" href="https://hge.ge/listing/'+flat.id+'" target="_blank" rel="noopener">Объявление ↗</a></div>');
+    overlay('<div style="display:flex;align-items:center;justify-content:space-between"><b>Tbilisi · '+flat.dist+' · '+flat.addr+' · '+flat.area+' m² · floor '+flat.floor+(flat.floors?'/'+flat.floors:'')+'</b><button id="lisiClose">Close ✕</button></div><img id="lisiImg" style="width:100%;height:49dvh;object-fit:contain"><div style="display:flex;align-items:center;justify-content:space-between"><button id="lisiList">Addresses</button><button id="lisiPrev">←</button><span id="lisiCount"></span><button id="lisiNext">→</button><a style="color:inherit" href="https://hge.ge/listing/'+flat.id+'" target="_blank" rel="noopener">Listing ↗</a></div>');
     for(const b of $('ovbox').querySelectorAll('button'))b.style.cssText='min-height:44px;min-width:48px;border:0;border-radius:10px;background:#032d6a;color:white;font:600 16px system-ui';
     const show=n=>{i=(n+9)%9;$('lisiImg').src='photos/'+flat.id+'_'+i+'.jpg';$('lisiCount').textContent=(i+1)+' / 9';};
     $('lisiList').onclick=()=>{closeOverlay();modal--;West.addresses();};

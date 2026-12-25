@@ -1,11 +1,11 @@
 /* Агент Тбилиси — вид от первого лица (Three.js). Мир строится из тех же данных OSM, что и вид сверху. */
-import {pixelBlock} from './pixel.mjs?v=sab1';
-import {districtScene} from './vake-scene.mjs?v=sab1';
+import {pixelBlock} from './pixel.mjs?v=names1';
+import {districtScene} from './vake-scene.mjs?v=names1';
 import * as THREE from 'three';
-import {westDetail} from './west-detail.mjs?v=sab1';
+import {westDetail} from './west-detail.mjs?v=names1';
 import {lisiHouse} from './lisi-house.mjs?v=west1';
-import { makeFlightTerrain } from './flight-terrain.mjs?v=sab1';
-import { streetDetails } from './street-detail.mjs?v=sab1';
+import { makeFlightTerrain } from './flight-terrain.mjs?v=names1';
+import { streetDetails } from './street-detail.mjs?v=names1';
 import { buildBridges } from './bridges.mjs?v=roads2';
 import { makeCabin } from './cabin.mjs';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -1061,9 +1061,9 @@ FP.toggle = () => {
   FP.on = !FP.on; localStorage.setItem('hig-view', FP.on ? 'fp' : 'top');
   if (!FP.on && locked) document.exitPointerLock();
   if (FP.on) { FP.yaw = PL.car ? PL.car.a : PL.a || 0; FP.hello(); }
-  toast(FP.on ? 'Камера за героем' : 'Вид сверху', 'V — переключить вид');
+  toast(FP.on ? 'Follow camera' : 'Top view', 'V to switch views');
 };
-FP.hello = () => { if (!S.tips) S.tips = {}; if (S.tips.fp) return; S.tips.fp = 1; log('Камера сзади героя: WASD — идти; трекпад двумя пальцами или зажать и тянуть — камера; щипок — ближе/дальше. V — вид сверху'); };
+FP.hello = () => { if (!S.tips) S.tips = {}; if (S.tips.fp) return; S.tips.fp = 1; log('WASD to move. Drag to look around, pinch to zoom. V for top view.'); };
 FP.show = on => {
   canvas.style.display = on ? 'block' : 'none'; document.getElementById('c').style.display = on ? 'none' : 'block';
   cross.style.display = on && locked ? 'block' : 'none'; osm.style.display = on ? 'block' : 'none';
@@ -1127,7 +1127,7 @@ FP.frame = dt => {
   if(LITE&&FP.oldTown)FP.oldTown.visible=Math.hypot(tx-2300,tz-2200)<1700;
   if(FP.lisi)FP.lisi.visible=hyp(tx-Lisi.house.cx,tz-Lisi.house.cy)<(LITE?400:900);
   if(Lisi.auto&&!FP.inside)Lisi.camera(camera,baseH);
-  const cabButton=document.getElementById('tCab');if(cabButton) cabButton.textContent=FP.inside?'Снаружи':'В салон';
+  const cabButton=document.getElementById('tCab');if(cabButton) cabButton.textContent=FP.inside?'Outside':'Cabin';
   // the hero
   hero.visible = !car || car.kind === 'scooter';
   if (hero.visible) {

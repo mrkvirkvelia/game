@@ -20,7 +20,7 @@ assert.equal(Vake.phase(s),'red');
 assert.equal(Vake.speed(car,10),0);
 Vake.tick(10);
 assert.equal(Vake.speed(car,10),10);
-const home=Vake.points.find(p=>p.n==='проспект Ильи Чавчавадзе, 39');
+const home=Vake.points.find(p=>p.n==='Ilia Chavchavadze Avenue, 39');
 assert(home&&!collide(home.ex,home.ey,.35,false));
 assert(astar(nearestNode(PL.x,PL.y,true),nearestNode(home.ex,home.ey,false),false));
 const bus=Vake.points.filter(p=>p.k==='bus'&&!collide(p.ex,p.ey,.45,false));

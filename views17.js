@@ -214,16 +214,16 @@ function cityProjTick() { if (!PJ.U) return; const tx = driving ? CAR.x : P.x, t
 function cityViews() {
   const find = (re, k) => CITY.P.find(p => re.test(p.n) && (!k || p.k === k)) || CITY.A.map(a => ({n: cityName(a.n), x: a.p[0], z: a.p[1]})).find(a => re.test(a.n)) || CITY.R.map(r => ({n: cityName(r.n), x: r.p[0], z: r.p[1]})).find(r => re.test(r.n));
   const at = (re, k) => { const f = find(re, k); return f ? [f.x, 6, f.z] : null; };
-  const L = [['Метехи', /Метехи|მეტეხ/i, 'church', 80], ['мост Метехи', /мост Метехи/i, null, 90], ['Рике', /Рике|რიყ/i, null, 150], ['Площадь Европы', /Европ/i, null, 130], ['Авлабари', /Авлабар/i, 'metro', 160], ['Площадь Свободы', /Свобод|Freedom/i, null, 150], ['Руставели', /Руставели/i, null, 180], ['Метро Руставели', /^Руставели$/, 'metro', 120], ['Мост Мира', /Мост Мира/i, null, 110], ['Сухой мост', /Сухой мост/i, null, 120]];
-  const out = [{n: 'Нарикала', t: [-25, cityH(-25, 250) + 4, 250], yaw: 0, pit: .3, dist: 170}, {n: 'Мать Картли', t: [-318, cityH(-318, 290) + 22, 290], yaw: .4, pit: .2, dist: 70}, {n: 'Горгасали', t: [122, 9, -84], yaw: -1.9, pit: .3, dist: 45}, {n: 'Канатная дорога', t: [10, 25, -150], yaw: -1.2, pit: .3, dist: 120}];
+  const L = [['Metekhi', /Метехи|მეტეხ/i, 'church', 80], ['Metekhi Bridge', /мост Метехи/i, null, 90], ['Rike', /Рике|რიყ/i, null, 150], ['Europe Square', /Европ/i, null, 130], ['Avlabari', /Авлабар/i, 'metro', 160], ['Liberty Square', /Свобод|Freedom/i, null, 150], ['Rustaveli', /Руставели/i, null, 180], ['Rustaveli Metro', /^Руставели$/, 'metro', 120], ['Bridge of Peace', /Мост Мира/i, null, 110], ['Dry Bridge', /Сухой мост/i, null, 120]];
+  const out = [{n: 'Narikala', t: [-25, cityH(-25, 250) + 4, 250], yaw: 0, pit: .3, dist: 170}, {n: 'Mother of Georgia', t: [-318, cityH(-318, 290) + 22, 290], yaw: .4, pit: .2, dist: 70}, {n: 'Gorgasali', t: [122, 9, -84], yaw: -1.9, pit: .3, dist: 45}, {n: 'Cable car', t: [10, 25, -150], yaw: -1.2, pit: .3, dist: 120}];
   for (const [n, re, k, dist] of L) { const t = at(re, k); if (t) out.push({n, t, yaw: 2.4, pit: .5, dist}); }
-  out.push({n: 'Весь город', t: [-300, 10, -200], yaw: 2.2, pit: .7, dist: 820});
+  out.push({n: 'Full city', t: [-300, 10, -200], yaw: 2.2, pit: .7, dist: 820});
   /* the opening film asks for these by name */
   const F = (n, t, dist, yaw, pit) => { if (t && !out.find(v => v.n === n)) out.push({n, t, yaw: yaw || 2.4, pit: pit || .45, dist}); };
-  F('Весь Старый город', [-40, 10, -60], 520, 2.6, .55); F('Нарикала', at(/Нарикал|ნარიყალ/i) || [-60, 20, 160], 160); F('Метехи', at(/Метех/i, 'church') || at(/Метех/i), 90); F('Метехский мост', at(/мост Метехи/i), 90);
-  F('Канатная дорога', at(/Рике|რიყ/i), 150); F('Площадь Европы', at(/Европ/i), 130); F('Котэ Апхази', [-110, 2, -21], 60, -1.2, .35); F('Мейдан', [-18, 2, -7], 55, 2.2, .45);
+  F('Old Town', [-40, 10, -60], 520, 2.6, .55); F('Narikala', at(/Нарикал|ნარიყალ/i) || [-60, 20, 160], 160); F('Metekhi', at(/Метех/i, 'church') || at(/Метех/i), 90); F('Metekhi Bridge', at(/мост Метехи/i), 90);
+  F('Cable car', at(/Рике|რიყ/i), 150); F('Europe Square', at(/Европ/i), 130); F('Kote Abkhazi', [-110, 2, -21], 60, -1.2, .35); F('Meidan', [-18, 2, -7], 55, 2.2, .45);
   /* the most asked-for places first; the buttons are rebuilt from the same list, so a name always shows its own place */
-  const ORD = ['Весь Старый город', 'Мейдан', 'Котэ Апхази', 'Нарикала', 'Мать Картли', 'Метехи', 'Горгасали', 'Канатная дорога', 'Мост Мира', 'Площадь Свободы', 'Руставели', 'Рике', 'Площадь Европы'];
+  const ORD = ['Old Town', 'Meidan', 'Kote Abkhazi', 'Narikala', 'Mother of Georgia', 'Metekhi', 'Gorgasali', 'Cable car', 'Bridge of Peace', 'Liberty Square', 'Rustaveli', 'Rike', 'Europe Square'];
   out.sort((a, b) => (ORD.indexOf(a.n) + 1 || 99) - (ORD.indexOf(b.n) + 1 || 99));
   if (out.length) { VIEWS.length = 0; VIEWS.push(...out); } viewChipsSync();
   /* «Весь город» from inside a flat: the first press used to show the flat's plan until a second press — the view now settles in one */
@@ -319,7 +319,7 @@ function drawTown(g, f, sc, rot) {
   const minSc = {metro: .25, mus: 2.2, art: 2.2, church: 2.6, statue: 3.5, hotel: 5};
   for (const p of CITY.P) { if (!p.n || !(p.k in minSc) || sc < minSc[p.k]) continue; pin(p.x, p.z, p.n, KC[p.k], p.k === 'metro'); }
   if (sc > .9) for (const a of CITY.A) if (a.n >= 0 && (a.k === 1 || a.k === 3)) { const n = cityName(a.n); let cx = 0, cz = 0; for (let i = 0; i < a.p.length; i += 2) { cx += a.p[i]; cz += a.p[i + 1]; } cx /= a.p.length / 2; cz /= a.p.length / 2; if (Math.abs(polyArea(a.p)) * sc * sc > 9000) txt(n, cx, cz, -rot, 10, a.k === 1 ? '#188038' : '#5f6368', 600); }
-  pin(-17, -6, 'Мейдан', '#5f6368');
+  pin(-17, -6, 'Meidan', '#5f6368');
 }
 /* the big map: drag to move, pinch or wheel or +/− to zoom, ⌖ to come back to yourself; north is up */
 const BM = {cx: 0, cz: 0, sc: 3, on: false, force: false};
@@ -792,17 +792,17 @@ function townEnv(inside) {
 /* ---------- street trees: slim, at the curb, crowns above head height; they fade when they stand between you and Sandro ---------- */
 const TREES = [];
 const VIEWS = [
-  {n: 'Весь Старый город', t: [-8, 6, -10], yaw: .95, pit: .78, dist: 260},
-  {n: 'Мейдан', t: [-17, 4, -1], yaw: 1.95, pit: .3, dist: 64},
-  {n: 'Котэ Апхази', t: [-110, 4, -16], yaw: -.35, pit: .42, dist: 95},
-  {n: 'Нарикала', t: [-58, 38, 44], yaw: 2.55, pit: .34, dist: 82},
-  {n: 'Метехи', t: [68, 12, 8], yaw: -1.2, pit: .16, dist: 62},
-  {n: 'Метехский мост', t: [34, 4, -14], yaw: Math.PI + .12, pit: .18, dist: 48},
-  {n: 'Парк Рике', t: [70, 2, -84], yaw: -1.9, pit: .34, dist: 64},
-  {n: 'Площадь Европы', t: [70, 2, -31], yaw: -2.5, pit: .32, dist: 44},
-  {n: 'Бетлеми', t: [-76, 5, 6], yaw: Math.PI - .13, pit: .2, dist: 30},
-  {n: 'Подъём к Авлабару', t: [110, 10, -20], yaw: -2.6, pit: .36, dist: 58},
-  {n: 'Канатная дорога', t: [16, 26, -8], yaw: 2.0, pit: .22, dist: 82}];
+  {n: 'Old Town', t: [-8, 6, -10], yaw: .95, pit: .78, dist: 260},
+  {n: 'Meidan', t: [-17, 4, -1], yaw: 1.95, pit: .3, dist: 64},
+  {n: 'Kote Abkhazi', t: [-110, 4, -16], yaw: -.35, pit: .42, dist: 95},
+  {n: 'Narikala', t: [-58, 38, 44], yaw: 2.55, pit: .34, dist: 82},
+  {n: 'Metekhi', t: [68, 12, 8], yaw: -1.2, pit: .16, dist: 62},
+  {n: 'Metekhi Bridge', t: [34, 4, -14], yaw: Math.PI + .12, pit: .18, dist: 48},
+  {n: 'Rike Park', t: [70, 2, -84], yaw: -1.9, pit: .34, dist: 64},
+  {n: 'Europe Square', t: [70, 2, -31], yaw: -2.5, pit: .32, dist: 44},
+  {n: 'Betlemi', t: [-76, 5, 6], yaw: Math.PI - .13, pit: .2, dist: 30},
+  {n: 'Avlabari Hill', t: [110, 10, -20], yaw: -2.6, pit: .36, dist: 58},
+  {n: 'Cable car', t: [16, 26, -8], yaw: 2.0, pit: .22, dist: 82}];
 const VIEW = {on: false, t: new THREE.Vector3(), yaw: 0, pit: .4, dist: 60, tw: null, auto: true, last: 0, i: 0};
 function viewGo(i) { const v = VIEWS[i]; VIEW.i = i; const a = {t: VIEW.on ? VIEW.t.clone() : cam.position.clone(), yaw: VIEW.yaw, pit: VIEW.pit, dist: VIEW.on ? VIEW.dist : 1};
   if (!VIEW.on) { const d = cam.position.clone().sub(camCur.look); a.t.copy(camCur.look); a.dist = d.length(); a.yaw = Math.atan2(d.x, d.z); a.pit = Math.asin(clamp(d.y / Math.max(.01, a.dist), -1, 1)); }

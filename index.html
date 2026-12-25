@@ -1,18 +1,18 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Зажги город">
+<meta name="apple-mobile-web-app-title" content="Light Up the City">
 <meta name="theme-color" content="#021F4A">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
-<title>Зажги город</title>
-<meta name="claude:search" content="Агент Тбилиси — мобильная 3D-демоигра Homes in Georgia. Миссия «Первая сделка»: доехать, снять квартиру, согласовать показ через оператора и клиента, провести показ и подписать учебную сделку. Миссия «Корпоратив»: 15 декабря к 18:00 доехать в Joys, встретиться с командой и сыграть в бильярд. Игра открывается в браузере и Telegram.">
+<title>Light Up the City</title>
+<meta name="description" content="Light Up the City · Explore Tbilisi as a Homes in Georgia agent.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700;800;900&family=Noto+Sans+Georgian:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -154,7 +154,7 @@ body{--L:max(14px,env(safe-area-inset-left));--R:max(14px,env(safe-area-inset-ri
 .tc #money{font-size:21px}.tc #clock{font-size:12.5px}.tc #lvl,.tc #stars{display:none}.tc .bar{width:86px;height:5px;margin-top:3px}
 .tc #mission{top:var(--T);left:calc(var(--L) + 104px);right:calc(var(--R) + 224px);max-width:none;width:auto;padding:6px 10px 7px;font-size:12px;line-height:1.35;pointer-events:auto;border-radius:10px}
 .tc #mission b{font-size:9.5px;display:flex;justify-content:space-between}
-.tc #mission b::after{content:'➜ МАРШРУТ';color:#fff;background:#E3172D;border-radius:5px;padding:0 6px;font-size:9px}
+.tc #mission b::after{content:'➜ ROUTE';color:#fff;background:#E3172D;border-radius:5px;padding:0 6px;font-size:9px}
 .tc #mtext{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tc #log{left:var(--L);top:calc(var(--T) + 102px);bottom:auto;max-width:34vw;font-size:11.5px}
 .tc #log div:nth-last-child(n+3){display:none}
@@ -380,12 +380,12 @@ body:not(.tc) #log{bottom:257px}
 #flightClose,#flightLink,#cityLink{touch-action:manipulation}
 #flightClose{position:absolute;top:calc(8px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));height:44px;border-radius:18px;padding:0 16px;background:#06274bef;border:1px solid #ffffff88;color:white;font:bold 15px system-ui;cursor:pointer}
 @media(max-width:550px){#homeExtra{display:grid;grid-template-columns:1fr 1fr}}
-</style><link rel="stylesheet" href="street-listings.css?v=offers1"><link rel="stylesheet" href="vake.css?v=sab1"></head>
+</style><link rel="stylesheet" href="street-listings.css?v=names1"><link rel="stylesheet" href="vake.css?v=names1"></head>
 <body>
-<div id="load"><div class="wm">HOMES<span>IN <svg viewBox="0 0 10 10"><path fill="#E3172D" d="M4 0h2v4h4v2H6v4H4V6H0V4h4z"/></svg> GEORGIA</span></div><div>Зажги город</div><div class="pb"><i id="lpb"></i></div><div id="lmsg">Загружаю город…</div></div>
+<div id="load"><div class="wm">HOMES<span>IN <svg viewBox="0 0 10 10"><path fill="#E3172D" d="M4 0h2v4h4v2H6v4H4V6H0V4h4z"/></svg> GEORGIA</span></div><div>Light Up the City</div><div class="pb"><i id="lpb"></i></div><div id="lmsg">Loading city…</div></div>
 <canvas id="c"></canvas>
-<div class="hud" id="mission"><b>ЗАДАЧА</b><span id="mtext">—</span></div>
-<div class="hud" id="stats"><div id="money" class="num">$0</div><div id="clock" class="num">09:00</div><div id="lvl"></div><div id="stars"></div><div class="bar" id="en" title="Энергия"><i></i></div><div class="bar" id="rep" title="Репутация"><i></i></div></div>
+<div class="hud" id="mission"><b>TASK</b><span id="mtext">—</span></div>
+<div class="hud" id="stats"><div id="money" class="num">$0</div><div id="clock" class="num">09:00</div><div id="lvl"></div><div id="stars"></div><div class="bar" id="en" title="Energy"><i></i></div><div class="bar" id="rep" title="Reputation"><i></i></div></div>
 <div class="hud" id="street"></div>
 <div class="hud" id="toast"></div>
 <div class="hud" id="hint"></div>
@@ -394,39 +394,39 @@ body:not(.tc) #log{bottom:257px}
 <div id="phone"><div id="scr"></div></div>
 <div id="dlg"><div class="dh"><div class="av" id="dav"></div><div><b id="dname"></b><small id="dsub"></small></div></div><div class="trust"><i id="dtrust"></i></div><div class="dt" id="dtext"></div><div class="dop" id="dopts"></div></div>
 <div id="shot"></div>
-<div id="ihud"><div id="icheck"></div><button id="imenu">☰ Меню</button><div id="irec">● REC <span></span> · стоп в меню</div></div>
-<div id="rot"><div><b>⟲</b>Поверните телефон горизонтально</div></div>
+<div id="ihud"><div id="icheck"></div><button id="imenu">☰ Menu</button><div id="irec">● REC <span></span> · stop in menu</div></div>
+<div id="rot"><div><b>⟲</b>Rotate your phone to landscape</div></div>
 <div class="ov" id="ov"><div class="box" id="ovbox"></div></div>
 <div id="touch"><div id="jzone"></div><div id="joy"><i></i></div>
 <button class="tb" id="tE"></button>
-<button class="tb" id="tF"><b>◉</b><small>ФОТО</small></button>
-<button class="tb" id="tGas"><b>▲</b><small>ГАЗ</small></button>
-<button class="tb" id="tBrk"><b>▼</b><small>ТОРМОЗ<br>назад</small></button>
-<button class="tb" id="tHb"><b>Ⓟ</b><small>РУЧНИК</small></button>
-<button class="tb ar" id="tUp">▲<small>вперёд</small></button><button class="tb ar" id="tDn">▼<small>назад</small></button>
-<div id="tbar"><button class="ti" id="tCab" aria-label="Вид из салона">В салон</button><button class="ti" id="tP" aria-label="Телефон CRM">☎<em>!</em></button><button class="ti" id="tM" aria-label="Меню">☰</button></div></div>
+<button class="tb" id="tF"><b>◉</b><small>PHOTO</small></button>
+<button class="tb" id="tGas"><b>▲</b><small>GAS</small></button>
+<button class="tb" id="tBrk"><b>▼</b><small>BRAKE<br>reverse</small></button>
+<button class="tb" id="tHb"><b>Ⓟ</b><small>PARK</small></button>
+<button class="tb ar" id="tUp">▲<small>forward</small></button><button class="tb ar" id="tDn">▼<small>reverse</small></button>
+<div id="tbar"><button class="ti" id="tCab" aria-label="Cabin view">Cabin</button><button class="ti" id="tP" aria-label="Phone CRM">☎<em>!</em></button><button class="ti" id="tM" aria-label="Menu">☰</button></div></div>
 <script src="https://telegram.org/js/telegram-web-app.js?59"></script>
-<script src="avenue.js?v=sab1"></script>
-<script src="engine.js?v=sab1"></script>
-<script src="live-listings.js?v=live1"></script>
-<script src="flight-world.js?v=sab1"></script>
-<script src="west.js?v=david1"></script>
-<script src="lisi.js?v=david1"></script>
-<script src="game.js?v=sab1"></script>
-<script src="street-listings.js?v=offers1"></script>
-<script src="vake.js?v=sab1"></script>
+<script src="avenue.js?v=names1"></script>
+<script src="engine.js?v=names1"></script>
+<script src="live-listings.js?v=names1"></script>
+<script src="flight-world.js?v=names2"></script>
+<script src="west.js?v=names1"></script>
+<script src="lisi.js?v=names1"></script>
+<script src="game.js?v=names1"></script>
+<script src="street-listings.js?v=names1"></script>
+<script src="vake.js?v=names1"></script>
 <script src="joys-prizes.js?v=2"></script>
-<script src="demo.js?v=roads-20261218-2"></script>
-<script src="campaign.js?v=david1"></script>
+<script src="demo.js?v=names1"></script>
+<script src="campaign.js?v=names1"></script>
 <script src="party-games.js?v=roads-20261218-2"></script>
 <script src="joys-camera.js?v=album1"></script>
 <script src="corporate-story.js?v=roads-20261218-2"></script>
 <script>
 (()=>{
 const spots=[
- ['Рике',2392,1992,'Парк Рике','На левом берегу Куры. Отсюда мост Мира ведёт в Старый город.', 'Авлабари'],
- ['Метехи',2470,2306,'Храм Метехи','Церковь на скале у Метехского моста. На противоположном берегу — квартал Абанотубани.','Авлабари'],
- ['Нарикала',2215,2565,'Крепость Нарикала','Крепостные стены на склоне над Старым Тбилиси. К северу — река и парк Рике.','Старый Тбилиси']]
+ ['Rike',2392,1992,'Rike Park','On the left bank of the Mtkvari. The Bridge of Peace leads to the Old Town.', 'Avlabari'],
+ ['Metekhi',2470,2306,'Metekhi Church','Church on the cliff by Metekhi Bridge. Across the river lies — Abanotubani.','Avlabari'],
+ ['Narikala',2215,2565,'Narikala Fortress','Fortress above Old Tbilisi. To the north — the river and Rike Park.','Old Tbilisi']]
 let data
 async function load(){
  if(!data)data=Promise.all(['map','buildings','lisi111'].map(async k=>{const r=await fetch('./data/'+k+'.json');if(!r.ok)throw Error(k);return r.json()})).then(([m,b,west])=>{
@@ -444,10 +444,10 @@ async function load(){
 }
 function city({stage,items,player,point,close,route,escape:esc}){
 const root=document.createElement('div');root.id='atlas'
-root.innerHTML='<header><b>Тбилиси</b><button data-a="all">Весь город</button>'+spots.map(([n],i)=>'<button data-a="s'+i+'">'+n+'</button>').join('')+'<button class="close" data-a="exit" aria-label="Закрыть карту">Закрыть ×</button></header><main><aside><input id="findHome" type="search" placeholder="Адрес, район или ID" aria-label="Поиск объекта"><div class="head"></div><div class="rows"></div></aside><section><canvas></canvas><div class="credit">© OpenStreetMap contributors</div><div class="info">Загружаю карту…</div><nav><button data-a="tilt">3D</button><button aria-label="Приблизить" data-a="plus">+</button><button aria-label="Отдалить" data-a="minus">−</button><button data-a="turn" aria-label="Повернуть карту на 90 градусов">↻</button></nav>'+(player?'<button class="where" data-a="me">◎ Где я</button>':'')+'</section></main>'
+root.innerHTML='<header><b>Tbilisi</b><button data-a="all">Full city</button>'+spots.map(([n],i)=>'<button data-a="s'+i+'">'+n+'</button>').join('')+'<button class="close" data-a="exit" aria-label="Close map">Close ×</button></header><main><aside><input id="findHome" type="search" placeholder="Address, district or ID" aria-label="Find listing"><div class="head"></div><div class="rows"></div></aside><section><canvas></canvas><div class="credit">© OpenStreetMap contributors</div><div class="info">Loading map…</div><nav><button data-a="tilt">3D</button><button aria-label="Zoom in" data-a="plus">+</button><button aria-label="Zoom out" data-a="minus">−</button><button data-a="turn" aria-label="Rotate map by 90 degrees">↻</button></nav>'+(player?'<button class="where" data-a="me">◎ Locate me</button>':'')+'</section></main>'
 stage.appendChild(root)
 let $=q=>root.querySelector(q),cv=$('canvas'),g=cv.getContext('2d'),head=$('.head'),rows=$('.rows'),map,w,h,dpr,z,cx=0,cy=0,angle=0,active='all',district='',sel=null,filter='',hits=[],anim,raf,closed=false
-const labels={Rustaveli:'Руставели',Vorontsov:'Воронцово'},name=d=>labels[d]||d
+const labels={Rustaveli:'Rustaveli',Vorontsov:'Vorontsov'},name=d=>labels[d]||d
 const group=()=>[...new Set(items.map(p=>p.dist))].map(d=>{let a=items.filter(p=>p.dist===d),avg=k=>a.reduce((s,p)=>s+p[k],0)/a.length;return {d,a,x:avg('x'),y:avg('y')}}).sort((a,b)=>b.a.length-a.a.length)
 let districts=group()
 const search=$('#findHome'),missing=()=>Live.rows.filter(p=>!p.geo)
@@ -565,7 +565,7 @@ if(active==='all'){
  if(sel){let [x,y]=project(sel.x,sel.y);dot(x,y,'#de2344',8);pin(x,y,price(sel),'p'+sel.id,'#c11939')}
 }
 if(z>.17&&!active.startsWith('s'))spots.forEach(([n,x,y],i)=>{[x,y]=project(x,y);if(x>0&&x<w&&y>0&&y<h){dot(x,y,'#a0442a',5);pin(x,y,n,'s'+i,active==='s'+i?'#d64c22':'#743923')}})
-if(player&&!active.startsWith("s")){let [x,y]=project(player.x,player.y);dot(x,y,'#1463f0',7);if(active==='me')pin(x,y,'Вы здесь','me','#1261cc')}
+if(player&&!active.startsWith("s")){let [x,y]=project(player.x,player.y);dot(x,y,'#1463f0',7);if(active==='me')pin(x,y,'You are here','me','#1261cc')}
 $('nav button').textContent=current17||angle>.3?'2D':'3D'
 }
 function filtered(){return items.filter(p=>p.dist===district&&(!filter||filter===p.svc))}
@@ -575,58 +575,58 @@ function panel(reset=true){
  root.querySelectorAll('header button').forEach(el=>el.classList.toggle('active',el.dataset.a===active))
  if(active==='all'){
  const q=search.value.trim().toLowerCase(),list=Live.rows.filter(p=>[p.addr,p.dist,p.id].join(' ').toLowerCase().includes(q))
- head.innerHTML='<small>'+Live.status()+'</small><b>'+(q?'Найдено · '+list.length:'На карте · '+items.length)+'</b>'+(!q&&missing().length?btn('missing','Без координат · '+missing().length):'')
+ head.innerHTML='<small>'+Live.status()+'</small><b>'+(q?'Found · '+list.length:'On map · '+items.length)+'</b>'+(!q&&missing().length?btn('missing','Unmapped · '+missing().length):'')
  rows.innerHTML=q?list.map(card).join(''):districts.map(({d,a},i)=>btn('d'+i,'<span>'+a.length+'</span>'+esc(name(d)))).join('')
  }else if(active==='missing'){
- head.innerHTML=btn('all','‹ Районы')+'<b>Без координат</b>'
+ head.innerHTML=btn('all','‹ Districts')+'<b>Unmapped</b>'
  rows.innerHTML=missing().map(card).join('')
  }else if(active.startsWith('s')){
  let [,,,n,desc,d]=spots[+active[1]]
- head.innerHTML='<small>Тбилиси · Вид сверху</small><b>'+n+'</b>'
- rows.innerHTML='<p>'+desc+'</p>'+btn('d'+districts.findIndex(t=>t.d===d),'Объекты · '+d+' →')+items.slice().sort((a,b)=>distance(a)-distance(b)).slice(0,5).map(card).join('')
+ head.innerHTML='<small>Tbilisi · Top view</small><b>'+n+'</b>'
+ rows.innerHTML='<p>'+desc+'</p>'+btn('d'+districts.findIndex(t=>t.d===d),'Listings · '+d+' →')+items.slice().sort((a,b)=>distance(a)-distance(b)).slice(0,5).map(card).join('')
  }else{
  let a=filtered()
- head.innerHTML=btn('all','‹ Районы')+'<b>'+esc(name(district))+' · '+a.length+'</b>'+['Все','Аренда','Продажа'].map((n,i)=>btn('f'+i,n,filter===['','rent','sale'][i]?'go':'')).join('')+(sel?((Live.destination(sel)?(route?btn('route',player?'Проложить маршрут':'Поехать от Делиси','go'):''):'<small>Вне игровой дорожной сети</small>')+publicLink(sel)+'<a href="flight-preview.html?id='+sel.id+'" target="_blank" rel="noopener">Flight ↗</a>'):'')
- rows.innerHTML=a.map(card).join('')||'<p>Нет объектов по фильтру</p>'
+ head.innerHTML=btn('all','‹ Districts')+'<b>'+esc(name(district))+' · '+a.length+'</b>'+['All','Rent','Sale'].map((n,i)=>btn('f'+i,n,filter===['','rent','sale'][i]?'go':'')).join('')+(sel?((Live.destination(sel)?(route?btn('route',player?'Get directions':'Drive from Delisi','go'):''):'<small>Outside the road network</small>')+publicLink(sel)+'<a href="flight-preview.html?id='+sel.id+'" target="_blank" rel="noopener">Flight ↗</a>'):'')
+ rows.innerHTML=a.map(card).join('')||'<p>No matches</p>'
  }
  if(reset)rows.scrollTop=0
  if(sel){let el=rows.querySelector('.sel');if(el)rows.scrollTop=el.offsetTop-rows.offsetTop}
 }
 function distance(p){let [,x,y]=spots[+active[1]];return (p.x-x)**2+(p.y-y)**2}
-function publicLink(p){return '<a href="https://hge.ge/listing/'+p.id+'" target="_blank" rel="noopener noreferrer">На hge.ge ↗</a>'}
+function publicLink(p){return '<a href="https://hge.ge/listing/'+p.id+'" target="_blank" rel="noopener noreferrer">View on hge.ge ↗</a>'}
 function card(p){
  const title=esc(p.addr)+'<small>'+p.id+' · '+price(p)+' · '+p.facts+'</small>'
- return p.geo?btn('p'+p.id,title,p===sel?'sel':''):'<div style="padding:10px">'+title+'<small>Без координат</small>'+publicLink(p)+'</div>'
+ return p.geo?btn('p'+p.id,title,p===sel?'sel':''):'<div style="padding:10px">'+title+'<small>Unmapped</small>'+publicLink(p)+'</div>'
 }
 const scene17=document.createElement('canvas')
 scene17.hidden=true;scene17.className='n17';cv.after(scene17)
 const chooser=document.createElement('select')
-chooser.className='views17';chooser.ariaLabel='Обзор города'
+chooser.className='views17';chooser.ariaLabel='City tour'
 $('section').append(chooser)
 let tour,loading17,current17='',failed17=false
 function options17(list){
- chooser.replaceChildren(new Option('Обзор 3D',''))
+ chooser.replaceChildren(new Option('Tour 3D',''))
  for(const n of list)chooser.add(new Option(n,n))
  chooser.value=current17
 }
-options17(['Весь Старый город','Весь город','Мейдан','Котэ Апхази','Рике','Метехи','Нарикала','Нарикала со стороны реки','Канатная дорога','Мать Картли','Горгасали','Мост Мира','Площадь Свободы','Руставели','Площадь Европы','мост Метехи','Авлабари','Метро Руставели','Сухой мост','Метехский мост'])
+options17(['Old Town','Full city','Meidan','Kote Abkhazi','Rike','Metekhi','Narikala','Narikala from the river','Cable car','Mother of Georgia','Gorgasali','Bridge of Peace','Liberty Square','Rustaveli','Europe Square','Metekhi Bridge','Avlabari','Rustaveli Metro','Dry Bridge','Metekhi Bridge'])
 function hide17(){
  current17='';scene17.hidden=true;chooser.value='';root.classList.remove('mode17');$('.wait17').hidden=true
 }
 const notice=document.createElement('div');notice.className='wait17';notice.hidden=true;$('section').append(notice)
 function fallback17(e){
- console.error(e);failed17=true;hide17();chooser.hidden=true;notice.hidden=false;notice.textContent='Обзор недоступен · Упрощённая карта';invalidate()
+ console.error(e);failed17=true;hide17();chooser.hidden=true;notice.hidden=false;notice.textContent='Tour unavailable · Basic map';invalidate()
 }
 function open17(n){
  if(failed17||closed)return
- current17=n;chooser.value=n;notice.textContent='Загружаю 3D-обзор…';notice.hidden=false
+ current17=n;chooser.value=n;notice.textContent='Loading 3D tour…';notice.hidden=false
  root.classList.add('mode17');$('nav button').textContent='2D'
  if(tour){tour.go(n);near17(n);return}
- if(!loading17)loading17=import('./views17.js').then(({overview})=>{
+ if(!loading17)loading17=import('./views17.js?v=names1').then(({overview})=>{
  if(closed||!current17){loading17=null;return}
  tour=overview(scene17,(name,soft)=>{
  if(!current17)return
- notice.hidden=true;scene17.setAttribute('aria-label','3D · '+name+(soft?' · без WebGL':''))
+ notice.hidden=true;scene17.setAttribute('aria-label','3D · '+name+(soft?' · without WebGL':''))
  },fallback17)
  options17(tour.names);tour.go(current17);near17(current17)
  }).catch(fallback17)
@@ -639,12 +639,12 @@ chooser.onchange=()=>{
  act('all');open17(n)
 }
 function near17(n){
- if(active!=='all'||n==='Весь город'||!items.length)return
+ if(active!=='all'||n==='Full city'||!items.length)return
  const t=tour.focus(n);if(!t)return
  const dist=p=>Math.hypot(p.x-(2325+t[0]),p.y-(2397+t[2]))
  const near=items.slice().sort((a,b)=>dist(a)-dist(b)),d=near[0].dist
- head.innerHTML='<small>Обзор 3D · Тбилиси</small><b>'+esc(n)+'</b>'
- rows.innerHTML=btn('d'+districts.findIndex(t=>t.d===d),'Объекты · '+esc(name(d))+' →')+near.slice(0,8).map(card).join('')
+ head.innerHTML='<small>Tour 3D · Tbilisi</small><b>'+esc(n)+'</b>'
+ rows.innerHTML=btn('d'+districts.findIndex(t=>t.d===d),'Listings · '+esc(name(d))+' →')+near.slice(0,8).map(card).join('')
  rows.scrollTop=0
 }
 
@@ -653,7 +653,7 @@ function act(k){
  tour?.delta(k==='turn'?Math.PI/2:0,0,k==='plus'?.72:k==='minus'?1.39:1);return
  }
  if(k==='tilt'&&current17){hide17();if(anim){cx=anim.x;cy=anim.y;z=anim.scale}anim=null;angle=0;invalidate();return}
- if(k==='tilt'&&angle<.3&&!failed17&&(active==='all'||active.startsWith('s'))){open17(active==='all'?'Весь город':spots[+active[1]][0]);return}
+ if(k==='tilt'&&angle<.3&&!failed17&&(active==='all'||active.startsWith('s'))){open17(active==='all'?'Full city':spots[+active[1]][0]);return}
  if(k==='exit')tour?.dispose()
  if(!k.startsWith('s'))hide17()
 
@@ -693,7 +693,7 @@ cv.onpointermove=e=>{
 cv.onpointercancel=e=>{moved=true;fingers.delete(e.pointerId)}
 cv.onpointerup=e=>{fingers.delete(e.pointerId);if(moved)return;let [x,y]=pos(e);let hit=hits.slice().reverse().find(([a,b,c,d])=>x>=a&&x<=c&&y>=b&&y<=d);if(hit)act(hit[4])}
 cv.onwheel=e=>{e.preventDefault();anim=null;zoom(Math.exp(-e.deltaY*.002),...pos(e));invalidate()}
-function init(){load().then(m=>{map=m;$('.info').textContent='';invalidate()}).catch(()=>{$('.info').innerHTML=btn('retry','Повторить загрузку');$('.info button').onclick=e=>{e.stopPropagation();init()}})}
+function init(){load().then(m=>{map=m;$('.info').textContent='';invalidate()}).catch(()=>{$('.info').innerHTML=btn('retry','Retry');$('.info button').onclick=e=>{e.stopPropagation();init()}})}
 init();panel();invalidate()
 return ()=>act('exit')
 }
@@ -777,10 +777,10 @@ function avenueMap(){
  if(phoneOn)closePhone()
  reset();modal++
  const layer=document.createElement('div'),frame=document.createElement('iframe')
- const back=button('avenueBack','‹ В игру',()=>close())
+ const back=button('avenueBack','‹ Back to game',()=>close())
  layer.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;background:#10243c;padding-top:env(safe-area-inset-top)'
  back.style.cssText='align-self:flex-start;background:#10243c;color:white;border:0;padding:6px 18px;margin-left:env(safe-area-inset-left);font:600 14px system-ui;cursor:pointer'
- frame.title='Ваке · проспект Ильи Чавчавадзе'
+ frame.title='Vake · Ilia Chavchavadze Avenue'
  frame.style.cssText='width:100%;flex:1;min-height:0;border:0'
  function close(){
    if(dismiss!==close)return
@@ -789,7 +789,7 @@ function avenueMap(){
  function target(p){
    if(INT||PARTY_ROOM||!PL||p.approximate||!Number.isFinite(p.lat)||!Number.isFinite(p.lon))return null
    const m=W_.meta
-   const dest=Live.destination({geo:true,x:(p.lon-m.origin[1])*m.kx,y:(m.origin[0]-p.lat)*m.ky,addr:'Чавчавадзе, '+p.address+' · '+p.name})
+   const dest=Live.destination({geo:true,x:(p.lon-m.origin[1])*m.kx,y:(m.origin[0]-p.lat)*m.ky,addr:'Chavchavadze, '+p.address+' · '+p.name})
    return dest?{x:dest.x,y:dest.y,label:dest.label}:null
  }
  frame.onload=()=>{
@@ -803,12 +803,12 @@ function avenueMap(){
        if(dismiss!==close)return
        close()
        if(Lisi.auto)Lisi.stop()
-       S.target=dest;routeFor='';routeT=0;updRoute(0);toast('Маршрут · Ваке',dest.label)
+       S.target=dest;routeFor='';routeT=0;updRoute(0);toast('Route · Vake',dest.label)
      }
    }
  }
  dismiss=close
- frame.src='chavchavadze.html?v=1'
+ frame.src='chavchavadze.html?v=names1'
  layer.append(back,frame);document.body.append(layer)
 }
 const button=(id,title,fn)=>{const el=document.createElement('button');el.type='button';el.id=id;el.textContent=title;el.onclick=fn;return el}
@@ -828,9 +828,9 @@ function atlas(start='all',preview=false){
  route:INT||PARTY_ROOM||(preview&&!Lisi.path)?null:l=>{
    if(preview){
      audioInit();closeOverlay();modal--;Lisi.fromDelisi();Lisi.catalogue=true;
-     $('lisiRide').hidden=true;$('lisiFlat').textContent='Объекты CRM';$('lisiFlat').onclick=()=>atlas();
+     $('lisiRide').hidden=true;$('lisiFlat').textContent='Listings CRM';$('lisiFlat').onclick=()=>atlas();
    }
-   if(Lisi.auto)Lisi.stop();S.target=Live.destination(l);routeFor='';routeT=0;updRoute(0);toast('Маршрут',l.addr)},
+   if(Lisi.auto)Lisi.stop();S.target=Live.destination(l);routeFor='';routeT=0;updRoute(0);toast('Route',l.addr)},
  close(){dismiss=null;modal--;reset();lastT=performance.now()}
  })
  const el=$('atlas')
@@ -845,8 +845,8 @@ function showProperty(id){
  if(field){field.value=id;field.dispatchEvent(new Event('input'));document.querySelector('#atlas [data-a="p'+id+'"]')?.click()}
 }
 mini.onclick=()=>openFlightMap()
-mini.title='Открыть карту Тбилиси'
-const link=button('cityLink','Карта',()=>atlas())
+mini.title='Open Tbilisi map'
+const link=button('cityLink','Map',()=>atlas())
 const flyLink=button('flightLink','Flight',()=>openFlightMap())
 mini.after(link,flyLink)
 const previousStart=startScreen
@@ -858,15 +858,15 @@ startScreen=function(){
  const name=$('nm'),tools=name.parentElement
  name.value=CAMPAIGN_PROGRESS.name||name.value||JoysPrizes.last()||''
  tools.className='homeTools'
- if(Vake.entries.length)tools.append(button('exploreSab','Исследовать Сабуртало',()=>{audioInit();closeOverlay();modal--;Vake.saburtalo()}))
- if(Vake.points.length)tools.append(button('exploreVake','Исследовать Ваке',()=>{audioInit();closeOverlay();modal--;Vake.start()}))
+ if(Vake.entries.length)tools.append(button('exploreSab','Explore Saburtalo',()=>{audioInit();closeOverlay();modal--;Vake.saburtalo()}))
+ if(Vake.points.length)tools.append(button('exploreVake','Explore Vake',()=>{audioInit();closeOverlay();modal--;Vake.start()}))
  if($('campaignContinue'))home.prepend($('campaignContinue'))
  const journal=$('campaignJournal')
  journal.className='big'
- journal.innerHTML='<b>Задания Давида</b><small>Пройдено '+CAMPAIGN_PROGRESS.completed.length+' из 10 · главы и результаты</small>'
+ journal.innerHTML='<b>David’s missions</b><small>Completed '+CAMPAIGN_PROGRESS.completed.length+' of 10 · chapters and results</small>'
  const extra=document.createElement('div')
  extra.id='homeExtra'
- extra.append(button('startFlight','Карта Flight',()=>openFlightMap(showProperty)),button('startMap','Карта · CRM',()=>atlas('all',true)),button('quickReal','Камера Joys',realCorporateCamera),button('startPrizes','Награды Joys',()=>JoysPrizes.open('list',name.value.trim()||'Агент')))
+ extra.append(button('startFlight','Map Flight',()=>openFlightMap(showProperty)),button('startMap','Map · CRM',()=>atlas('all',true)),button('quickReal','Camera Joys',realCorporateCamera),button('startPrizes','Rewards Joys',()=>JoysPrizes.open('list',name.value.trim()||'Agent')))
  $('ovbox').querySelector('h1').after(home,tools,extra)
  $('ovbox').scrollTop=0
 
@@ -876,8 +876,8 @@ renderPhone=function(view){
  nativeRender(view)
  const b=$('scr').querySelector('.pbody')
  if(view==='me'&&b)JoysPrizes.profile(b)
- if(view==='map'&&b)b.prepend(button('phoneAvenue','Ваке · Чавчавадзе',avenueMap),button('phoneCity','Схема районов и объекты',()=>atlas()))
- if(view==='set'&&b)b.prepend(button('phoneMenu','Все функции игры',()=>{closePhone();INT?aptMenu():pauseMenu()}))
+ if(view==='map'&&b)b.prepend(button('phoneAvenue','Vake · Chavchavadze',avenueMap),button('phoneCity','Districts and listings',()=>atlas()))
+ if(view==='set'&&b)b.prepend(button('phoneMenu','All features',()=>{closePhone();INT?aptMenu():pauseMenu()}))
 }
 const oldOverlay=overlay
 overlay=function(html){
@@ -887,50 +887,50 @@ overlay=function(html){
  const apt=!!INT,party=!!PARTY_ROOM
  box.scrollTop=0
  const bar=document.createElement('div');bar.className='menuTitle'
- const title=box.querySelector('h2');title.before(bar);bar.append(title,button('hideMenu','Закрыть ×',()=>back.click()))
- title.textContent=apt?'В квартире':'Меню'
+ const title=box.querySelector('h2');title.before(bar);bar.append(title,button('hideMenu','Close ×',()=>back.click()))
+ title.textContent=apt?'In the apartment':'Menu'
  const actions=[]
- function item(text,fn,priority=false,section="Игра"){
+ function item(text,fn,priority=false,section="Game"){
  const b=button('',text,()=>{back.click();queueMicrotask(()=>{reset();fn()})});b.className='menuOption'+(priority?' priority':'');b.dataset.section=section;actions.push(b)
  }
- item('Карта Flight · Тбилиси',openFlightMap,true,'Карта')
- item('Мои награды',()=>JoysPrizes.open('wallet'),false,'Игра')
- item('Камера телефона · Joys',realCorporateCamera,true,'Камера')
- item('Соревнования',()=>JoysPrizes.open(),false,'Игра')
- item('Ваке · Чавчавадзе',avenueMap,true,'Карта')
- item('Весь Тбилиси',()=>atlas(),true,'Карта')
- if(S.campaign&&!party)item('Давид · помощь',campaignHelp,true)
+ item('Map Flight · Tbilisi',openFlightMap,true,'Map')
+ item('My rewards',()=>JoysPrizes.open('wallet'),false,'Game')
+ item('Phone camera · Joys',realCorporateCamera,true,'Camera')
+ item('Challenges',()=>JoysPrizes.open(),false,'Game')
+ item('Vake · Chavchavadze',avenueMap,true,'Map')
+ item('All Tbilisi',()=>atlas(),true,'Map')
+ if(S.campaign&&!party)item('David · help',campaignHelp,true)
  if(!apt&&!party){
- for(let [i,place] of spots.entries())item(place[0],()=>atlas('s'+i),false,'Карта')
- item('Где я',()=>atlas('me'),false,'Карта')
- if(S.target)item('Убрать маршрут',()=>{S.target=null;routePath=null;routeFor=''},false,'Карта')
- if(PL.car?.mine&&window.FP)item(FP.cabin?'Внешняя камера':'В салон',()=>{if(!FP.on)FP.toggle();FP.cabin=!FP.cabin},false,'Камера')
+ for(let [i,place] of spots.entries())item(place[0],()=>atlas('s'+i),false,'Map')
+ item('Locate me',()=>atlas('me'),false,'Map')
+ if(S.target)item('Clear route',()=>{S.target=null;routePath=null;routeFor=''},false,'Map')
+ if(PL.car?.mine&&window.FP)item(FP.cabin?'Outside view':'Cabin',()=>{if(!FP.on)FP.toggle();FP.cabin=!FP.cabin},false,'Camera')
  }
  if(!party){
- for(const [v,t] of [['home','Телефон'],['crm','CRM'],['tg','Канал'],['map','Карта заданий'],['std','Стандарты'],['me','Профиль'],['set','Настройки телефона']])item(t,()=>openPhone(v),false,v==='map'?'Карта':v==='set'?'Настройки':'Работа')
- if(!PL.car)item('Сделать фото',()=>{pressed.f=true},false,apt?'Съёмка':'Камера')
- if(!apt)item('Действие рядом',activateAction,false,'Управление')
+ for(const [v,t] of [['home','Phone'],['crm','CRM'],['tg','Channel'],['map','Missions'],['std','Standards'],['me','Profile'],['set','Phone settings']])item(t,()=>openPhone(v),false,v==='map'?'Map':v==='set'?'Settings':'Work')
+ if(!PL.car)item('Take a photo',()=>{pressed.f=true},false,apt?'Shoot':'Camera')
+ if(!apt)item('Interact',activateAction,false,'Controls')
  }
  if(window.FP){
- for(const [label,k] of [['↶ Камера влево',-1],['↷ Камера вправо',1],['Сбросить камеру',0]])item(label,()=>{
+ for(const [label,k] of [['↶ Look left',-1],['↷ Look right',1],['Reset camera',0]])item(label,()=>{
  if(!FP.on&&!apt&&!party)FP.toggle()
  if(!k){FP.pitch=FP.look=0;FP.yaw=INT?.yaw0??PL.car?.a??PL.a??0}
  else if(PL.car&&!party&&!apt){FP.look=k*Math.PI/2;FP.lookT=3}
  else FP.yaw+=k*Math.PI/2
- },false,'Камера')
+ },false,'Camera')
  }
- if(!apt&&!party)item('Обучение · Главы',campaignJournal)
- if(party)item('Занятия в Joys',partyActivities,false,'Joys')
- if(S.party){item('Вечер команды',partyStory,false,'Joys');item('Альбом',partyAlbum,false,'Joys');item('Камера телефона',realCorporateCamera,false,'Joys')}
- if(party)item('Выйти на улицу',leavePartyRoom,false,'Joys')
+ if(!apt&&!party)item('Training · Chapters',campaignJournal)
+ if(party)item('Activities at Joys',partyActivities,false,'Joys')
+ if(S.party){item('Team night',partyStory,false,'Joys');item('Album',partyAlbum,false,'Joys');item('Phone camera',realCorporateCamera,false,'Joys')}
+ if(party)item('Exit to street',leavePartyRoom,false,'Joys')
  if(!apt){
- if(TG?.isFullscreen||document.fullscreenElement||document.webkitFullscreenElement)item('Свернуть экран',()=>{if(TG)TG.exitFullscreen();else (document.exitFullscreen||document.webkitExitFullscreen)?.call(document)},false,'Настройки')
- if(TG?.isVersionAtLeast('8.0'))item(TG.isOrientationLocked?'Разрешить поворот':'Закрепить экран',()=>TG.isOrientationLocked?TG.unlockOrientation():TG.lockOrientation(),false,'Управление')
- if(!grid.querySelector('[data-m="restart"]'))item('Главное меню',()=>{saveGame(true);location.reload()})
+ if(TG?.isFullscreen||document.fullscreenElement||document.webkitFullscreenElement)item('Exit fullscreen',()=>{if(TG)TG.exitFullscreen();else (document.exitFullscreen||document.webkitExitFullscreen)?.call(document)},false,'Settings')
+ if(TG?.isVersionAtLeast('8.0'))item(TG.isOrientationLocked?'Allow rotation':'Lock rotation',()=>TG.isOrientationLocked?TG.unlockOrientation():TG.lockOrientation(),false,'Controls')
+ if(!grid.querySelector('[data-m="restart"]'))item('Main menu',()=>{saveGame(true);location.reload()})
  }
  const view=grid.querySelector('[data-m="view"]')
  if(view&&(!window.FP||party))view.remove()
- if(view&&window.FP)view.textContent=FP.on?'Вид сверху · Играть':'Камера за героем'
+ if(view&&window.FP)view.textContent=FP.on?'Top view · Play':'Follow camera'
  const first=apt?grid.querySelector('[data-m="exit"]'):grid.querySelector('[data-m="route"]')
  first.after(...actions)
  const tabs=document.createElement('div')
@@ -938,30 +938,30 @@ overlay=function(html){
  const wrap=document.createElement('div');wrap.className='higHeader'
  bar.before(wrap);wrap.append(bar,tabs)
  const pages=new Map()
- const names={back:'Игра',save:'Игра',restart:'Игра',route:'Карта',flight:'Карта',satellite:'Карта',view:'Камера',help:'Управление',mute:'Настройки',gfx:'Настройки',inst:'Настройки',fs:'Настройки',talk:'Съёмка',rec:'Съёмка',exit:'Съёмка'}
- const sections=['Игра','Карта','Управление','Камера','Работа','Съёмка','Joys','Настройки']
+ const names={back:'Game',save:'Game',restart:'Game',route:'Map',flight:'Map',satellite:'Map',view:'Camera',help:'Controls',mute:'Settings',gfx:'Settings',inst:'Settings',fs:'Settings',talk:'Shoot',rec:'Shoot',exit:'Shoot'}
+ const sections=['Game','Map','Controls','Camera','Work','Shoot','Joys','Settings']
  const guide=document.createElement('div');guide.className='higHelp'
  grid.after(guide)
  guide.innerHTML=ctrlHelp()
- if(apt&&!grid.querySelector('[data-m="view"]'))names.help='Съёмка'
- if(apt){const help=button('moveHelp','Управление',()=>select('Управление'));help.className='menuOption';help.dataset.section='Управление';grid.append(help)}
+ if(apt&&!grid.querySelector('[data-m="view"]'))names.help='Shoot'
+ if(apt){const help=button('moveHelp','Controls',()=>select('Controls'));help.className='menuOption';help.dataset.section='Controls';grid.append(help)}
  for(let b of grid.querySelectorAll('button')){
-  let page=b.dataset.section||names[b.dataset.m]||'Игра'
+  let page=b.dataset.section||names[b.dataset.m]||'Game'
   if(!pages.has(page))pages.set(page,[])
   pages.get(page).push(b)
  }
  function select(page){
    for(let tab of tabs.children)tab.setAttribute('aria-selected',String(tab.textContent===page))
    for(let [name,list] of pages)for(let b of list)b.hidden=page!==name||b.id==='moveHelp'
-   guide.hidden=page!=='Управление'
-   if(apt){let summary=box.querySelector('p.mut');if(summary)summary.hidden=page!=='Съёмка'}
+   guide.hidden=page!=='Controls'
+   if(apt){let summary=box.querySelector('p.mut');if(summary)summary.hidden=page!=='Shoot'}
    box.scrollTop=0
  }
  for(const page of sections)if(pages.has(page)){
   const b=button('',page,()=>select(page))
   b.setAttribute('role','tab');tabs.append(b)
  }
- select(apt?'Съёмка':party?'Joys':'Игра')
+ select(apt?'Shoot':party?'Joys':'Game')
 
 }
 const oldLoop=loop
@@ -971,7 +971,7 @@ addEventListener('keydown',e=>{
  if(e.key==='Escape'&&$('ov').classList.contains('on')&&$('hideMenu')){e.stopImmediatePropagation();$('hideMenu').click()}
 },true)
 $('ov').addEventListener('click',e=>{if(e.target===$('ov'))$('hideMenu')?.click()})
-$('tM').textContent='Меню'
+$('tM').textContent='Menu'
 $('tP').firstChild.textContent='CRM'
 $('tM').addEventListener('click',e=>{if(!modal)pauseMenu()})
 const originalMode=touchMode
@@ -981,14 +981,14 @@ touchMode=function(){
  document.body.classList.toggle('showCity',free)
  document.body.classList.toggle('ownCar',free&&!!PL.car?.mine)
 }
-link.after(button('desktopMenu','Меню',()=>pauseMenu()))
+link.after(button('desktopMenu','Menu',()=>pauseMenu()))
 for(const el of [link,flyLink,mini,$('mission')])el.addEventListener('touchend',e=>e.stopPropagation(),{passive:true})
 $('mission').addEventListener('touchmove',e=>e.stopPropagation(),{passive:true})
 
 })();
 boot();</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
-<script type="module" src="fp.js?v=sab1"></script>
+<script type="module" src="fp.js?v=names1"></script>
 </body>
 </html>
 
