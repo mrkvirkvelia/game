@@ -25,6 +25,23 @@ export function districtScene(T,scene,world,city){
    s.visible=true;s.position.set(x-dy*d,h,y+dx*d);
    s.rotation.y=-a;s.scale.set(w,height,1);
    box(x-dy*d/2,h,y+dx*d/2,w+.08,height+.08,d-.03,a,'#242c30');
+   if(!home&&w>2.5&&p.sab){
+     const piece=(u,b,z,W,H,D,c)=>box(x+dx*u-dy*z,h-3.55+b,y+dy*u+dx*z,W,H,D,a,c);
+     const frame='#233139';
+     piece(0,1.45,.17,w,3.12,.37,frame);
+     const n=Math.max(2,Math.floor(w/1.23)),step=w/n;
+     for(let j=0;j<n;j++){
+       const u=-w/2+step*(j+.5);
+       piece(u,1.46,.385,step-.09,2.65,.055,j===0?'#31485a':'#537480');
+       piece(u,2.39,.424,step-.1,.06,.05,frame);
+       if(j===0)piece(u+.31,1.14,.46,.04,.53,.09,'#d6dcd9');
+       else if(p.k==='market'||p.k==='pharmacy'){
+         for(const v of [.65,1.12,1.59])piece(u,v,.43,step-.19,.065,.05,'#acc1bf');
+       }
+     }
+     piece(0,3,.68,w+.05,.14,1.27,p.k==='food'?'#863c23':frame);
+     piece(0,2.9,1.16,w-.13,.045,.1,'#fff4c3');
+   }
    if(s.userData.id===p.id)return;
    s.userData.id=p.id;
    const map=s.material.map,g=map.image.getContext('2d');
@@ -110,17 +127,79 @@ export function districtScene(T,scene,world,city){
    for(const dir of [-1,1])for(const k of [12,14])
      box(x+dir*co*k,world.ground(x+dir*co*k,y+dir*si*k)+.7,y+dir*si*k,.12,1.12,.12,a,'#28343d');
  }
+ const plaques=new Map();
+ function subway(p){
+   const x=p.ex,y=p.ey,h=world.ground(x,y);
+   let dx=p.ux,dy=p.uy;
+   if((p.rx-x)*(-dy)+(p.ry-y)*dx<0){dx=-dx;dy=-dy}
+   const a=Math.atan2(dy,dx);
+   const piece=(u,b,z,w,H,D,c)=>box(x+dx*u-dy*z,h+b,y+dy*u+dx*z,w,H,D,a,c);
+   const steel='#263847',silver='#c3cdd1';
+   piece(0,.035,0,4.6,.14,2.7,'#939d9d');
+   for(const side of [-1,1]){
+     const u=side*3.33,b=world.ground(x+dx*u,y+dy*u)-h;
+     if(collide(x+dx*u,y+dy*u,.94,false))continue;
+     piece(u,b+.26,0,1.72,.54,.92,'#a7a49b');
+     piece(u,b+.58,0,1.64,.18,.84,'#355738');
+     for(let k=-2;k<=2;k++)piece(u+k*.31,b+.74,0,.3,.37+.06*(k%2),.72,'#638044');
+   }
+   // Concrete apron, tactile strip and side handrails.
+   for(let i=-4;i<=4;i++)for(let j=0;j<2;j++){
+     const z=1.71+j*.53,b=world.ground(x+cX(i,z),y+cY(i,z))-h;
+     piece(i*.53,b+.02,z,.522,.085,.522,j?'#cfc4ac':'#f5b932');
+   }
+   function cX(i,z){return dx*i*.53-dy*z}
+   function cY(i,z){return dy*i*.53+dx*z}
+   for(const r of [-1,1]){
+     piece(r*1.68,1.06,0,.064,.064,2.48,silver);
+     for(const k of [-1,1])piece(r*1.68,.55,k,.055,1,.055,silver);
+   }
+   for(const side of [-1,1]){
+     piece(1.98*side,.51,0,.25,1.05,2.65,'#98a29f');
+     piece(1.98*side,1.12,0,.21,.1,2.73,steel);
+     for(const z of [-1.1,1.1])piece(1.98*side,1.56,z,.14,3.23,.14,steel);
+     piece(1.98*side,1.89,0,.061,1.41,2.08,'#547989');
+     piece(1.98*side,2.65,0,.19,.09,2.62,silver);
+   }
+   piece(0,1.32,-1.19,3.88,2.6,.15,'#19262c');
+   for(let j=0;j<5;j++)piece(0,.55-j*.101,-.97+j*.38,3.7,.18,.4,'#687678');
+   piece(0,2.98,0,4.48,.53,2.96,steel);
+   piece(0,3.29,0,4.61,.12,3.1,silver);
+   piece(0,2.7,1.19,3.8,.065,.1,'#ffffe6');
+   piece(0,3.84,0,1.16,1.16,1.16,'#a31b35');
+   if(!plaques.has(p.id)){
+     const group=new T.Group();
+     group.position.set(x,h,y);group.rotation.y=-a;
+     const panel=(w,H,b,z,text,red,rot=0)=>{
+       const cv=document.createElement('canvas');cv.width=red?128:768;cv.height=128;
+       const g=cv.getContext('2d');g.fillStyle=red?'#d51434':'#172d43';g.fillRect(0,0,cv.width,128);
+       g.fillStyle='#fff';g.textAlign='center';g.font=red?'900 111px system-ui':'bold 64px system-ui';
+       g.fillText(text,cv.width/2,red?104:84,cv.width-20);
+       const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+       const m=new T.Mesh(new T.PlaneGeometry(w,H),new T.MeshBasicMaterial({map}));
+       m.rotation.y=rot;m.position.set(Math.sin(rot)*z,b,Math.cos(rot)*z);group.add(m);
+     };
+     for(let j=0;j<4;j++)panel(1.16,1.16,3.84,.594,'M',true,j*Math.PI/2);
+     const ge={'Delisi':'დელისი','Vazha-Pshavela':'ვაჟა-ფშაველა','Medical University':'სამედიცინო უნივერსიტეტი','Technical University':'ტექნიკური უნივერსიტეტი','State University':'სახელმწიფო უნივერსიტეტი'};
+     panel(4.44,.56,2.98,1.51,ge[p.en]+'  ·  '+p.n,false);
+     for(const r of [-1,1])panel(2.84,.48,2.98,2.25,p.en,false,r*Math.PI/2);
+     root.add(group);plaques.set(p.id,group);
+   }
+   plaques.get(p.id).visible=true;
+ }
  function update(x,y,dt){
-   if(x< -3710||x>160||y< -760||y>1370){root.visible=false;return}
+   if(x< -7560||x>830||y< -3380||y>1370){root.visible=false;return}
    root.visible=true;
    timer+=dt;
    if(hyp(x-ox,y-oy)>15){
      ox=x;oy=y;repaint(x,y);batch.count=0;lamps=[];let labels=0;
      for(const stop of Avenue.stops)if(hyp(stop-x,Avenue.center(stop)-y)<178)platform(stop);
+     for(const group of plaques.values())group.visible=false;
      const distance=p=>hyp(p.ex-x,p.ey-y);
      const points=city.around(x,y,148).sort((a,b)=>distance(a)-distance(b));
      for(const p of points){
        const {ux,uy,width,rx,ry,k}=p,angle=Math.atan2(uy,ux);
+       if(k==='metro'){subway(p);continue}
        if(p.front&&labels<28&&distance(p)<108)sign(labels++,p);
        if(p.island)continue;
        if(k==='cross'){
@@ -140,6 +219,11 @@ export function districtScene(T,scene,world,city){
          lamps.push({X,Y,h,angle,p});continue;
        }
        if(k==='bus'){
+         if(p.sab){
+           const u=side*(width/2+1.56);
+           shelter(rx-uy*u,ry+ux*u,angle,0,side);
+           continue;
+         }
          const offset=side*(width/2+1.52);
          X=rx-uy*offset;Y=ry+ux*offset;
          for(const [i,k] of [-6.6,0,6.6].entries())

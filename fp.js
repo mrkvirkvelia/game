@@ -1,11 +1,11 @@
 /* Агент Тбилиси — вид от первого лица (Three.js). Мир строится из тех же данных OSM, что и вид сверху. */
-import {pixelBlock} from './pixel.mjs?v=va3';
-import {districtScene} from './vake-scene.mjs?v=va3';
+import {pixelBlock} from './pixel.mjs?v=sab1';
+import {districtScene} from './vake-scene.mjs?v=sab1';
 import * as THREE from 'three';
-import {westDetail} from './west-detail.mjs?v=va3';
+import {westDetail} from './west-detail.mjs?v=sab1';
 import {lisiHouse} from './lisi-house.mjs?v=west1';
-import { makeFlightTerrain } from './flight-terrain.mjs?v=va3';
-import { streetDetails } from './street-detail.mjs?v=mobile3';
+import { makeFlightTerrain } from './flight-terrain.mjs?v=sab1';
+import { streetDetails } from './street-detail.mjs?v=sab1';
 import { buildBridges } from './bridges.mjs?v=roads2';
 import { makeCabin } from './cabin.mjs';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -269,18 +269,21 @@ function buildTrees() {
     }
   }
   for(let i=lamps.length-1;i>=0;i--)if(Avenue.near(lamps[i][0],lamps[i][1],10.5))lamps.splice(i,1);
-  for(let x=Avenue.min;x<Avenue.max;x+=9){
+  for(let x=Avenue.min;x<Avenue.max;x+=24){
     if(x> -1065&&x< -805)continue;
     for(const side of [-1,1]){
-      const p=Avenue.pos(x,side*(11.6+Avenue.width(x)));
-      if(!collide(x,p.y,1,false)&&clearOfRoads(x,p.y))spots.push([x,p.y,2]);
+      const p=Avenue.pos(x+(side===1?10:0),side*(12.6+Avenue.width(x)));
+      if(Vake.around(p.x,p.y,8).some(q=>q.front&&q.k!=='home'))continue;
+      if(!collide(p.x,p.y,1,false)&&clearOfRoads(p.x,p.y))spots.push([p.x,p.y,2]);
     }
   }
   // Keep trees in all districts, but submit only nearby blocks to the GPU.
   const tiles=new Map();
   for(const spot of spots){
     if(!clearOfRoads(spot[0],spot[1]))continue;
-    if(spot[2]!==2&&Avenue.near(spot[0],spot[1],15))continue;
+    if(spot[2]!==2&&Avenue.near(spot[0],spot[1],20))continue;
+    if(spot[1]<0&&Vake.around(spot[0],spot[1],19).some(q=>
+      q.k==='metro'||(q.k==='bus'||q.front&&q.k!=='home')&&hyp(q.ex-spot[0],q.ey-spot[1])<8))continue;
     if(spot[0]>-5320&&spot[0]<-5220&&spot[1]>-2814&&spot[1]<-2786)continue;
     if(Lisi.house&&hyp(spot[0]-Lisi.origin[0]+21,spot[1]-Lisi.origin[1]-4)<76)continue;
     const key=Math.floor(spot[0]/160)+','+Math.floor(spot[1]/160);
@@ -295,7 +298,7 @@ function buildTrees() {
   const crown = new THREE.InstancedMesh(leafGeo,M.crown,n);
   const greens = ['#4f7d3a', '#5d8c41', '#456f35', '#6b9446', '#3f6a33'].map(c => new THREE.Color(c));
   for (let i = 0; i < n; i++) {
-    const [x, y] = spots[i], s = spots[i][2]===2?2.15+hash(i)*.55:.8 + hash(i * 13) * .7;
+    const [x, y] = spots[i], s = spots[i][2]===2?1.72+hash(i)*.32:.8 + hash(i * 13) * .7;
     dummy.position.set(x, H(x,y)+1.3 * s, y); dummy.rotation.set(0, 0, 0); dummy.scale.set(s, s, s); dummy.updateMatrix(); trunk.setMatrixAt(i, dummy.matrix);
     dummy.position.set(x, H(x,y)+3.4 * s, y); dummy.scale.set(2.2 * s, 2.5 * s, 2.2 * s); dummy.rotation.y = hash(i) * 6; dummy.updateMatrix(); crown.setMatrixAt(i, dummy.matrix);
     crown.setColorAt(i, greens[i % greens.length]);
@@ -985,6 +988,7 @@ function labelSprite(text, col) {
 function syncMarkers(ms, t) {
   const seen = new Set();
   for (const m of ms) {
+    if(m.icon==='M'&&Vake.entries.some(p=>p.ex===m.x&&p.ey===m.y))continue;
     const key = m.lab + '|' + Math.round(m.x) + '|' + Math.round(m.y); seen.add(key);
     let b = beacons.get(key);
     if (!b) {
@@ -1081,7 +1085,7 @@ let lastCar = null, vfov = 70, drawCabin = null; FP.cabin = false;
 FP.frame = dt => {
   if (!FP.ready) FP.init();
   const t = performance.now() / 1000, car = PL.car;
-  if (car !== lastCar) { FP.yaw = car ? car.a : (lastCar ? lastCar.a : FP.yaw); FP.look = 0; FP.cy = null; lastCar = car; if(car?.pixelView){FP.look=car.pixelView==='bus'?-.53:.14;FP.pitch=.08;FP.lookT=7;car.pixelView=false} }
+  if (car !== lastCar) { FP.yaw = car ? car.a : (lastCar ? lastCar.a : FP.yaw); FP.look = 0; FP.cy = null; lastCar = car; if(car?.pixelView){FP.look=car.pixelView==='bus'?-.53:car.pixelView==='delisi'?.81:.14;FP.pitch=.08;FP.lookT=7;car.pixelView=false} }
   if (phoneOn || modal || dlgState.on) { if (locked) document.exitPointerLock(); }
   FP.lookT = (FP.lookT || 0) - dt; if (FP.lookT < 0 && car) { FP.look *= Math.exp(-dt * 2.5); FP.pitch = lerp(FP.pitch, 0, dt * 1.5); }
   // third-person chase camera

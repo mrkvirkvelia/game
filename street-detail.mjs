@@ -83,14 +83,14 @@ export function streetDetails(T,scene,world,lamps,lite){
       for(let i=0;i<n;i++){
         const j=(i+1)%n,ax=p[i*2],az=p[i*2+1],bx=p[j*2],bz=p[j*2+1];
         const w=Math.hypot(bx-ax,bz-az);if(w<4)continue;
-        const x=(ax+bx)/2,z=(az+bz)/2,r=nearestRoad(x,z,26);
+        const x=(ax+bx)/2,z=(az+bz)/2,r=nearestRoad(x,z,26,4)||nearestRoad(x,z,26);
         if(!r)continue;
         const [nx,nz]=normal(p,ax,az,bx,bz,w);
         if((r.qx-x)*nx+(r.qy-z)*nz<.1)continue;
         const yaw=Math.atan2(bz-az,bx-ax);
         const piece=(u,y,d,L,H,D,c)=>b.add(x+u*Math.cos(yaw)+nx*d,y,z+u*Math.sin(yaw)+nz*d,yaw,L,H,D,c);
         const street=world.ground(x,z),cream='#e7d6b8',iron='#23373e';
-        const boulevard=/Avto Varazi|Chavchavadze Avenue|Tamarashvili|Vazha.Pshavela|Permtserta/.test(r.r.en);
+        const boulevard=/Avto Varazi|Chavchavadze Avenue|Tamarashvili|Vazha.Pshavela|Kazbegi Avenue|Kavtaradze Street|Nutsubidze Street|Universiteti Street|Pekini Avenue|Shartava Street|Saakadze Square|Tsintsadze Street|Permtserta/.test(r.r.en);
         if(boulevard&&w>7){
           for(const sign of [-1,1])piece(sign*(w*.5-.22),base+h/2,.13,.34,h,.32,cream);
           for(let v=-w/2+2.2;v<w/2-1.5;v+=3.6){

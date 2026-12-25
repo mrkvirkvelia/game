@@ -1,15 +1,29 @@
 // Neighbourhood simulation. OSM gives locations; schedules and prices are game rules.
 const Vake=(()=>{
- const names={food:'Кафе и еда',market:'Продукты',shop:'Магазин',pharmacy:'Аптека',bus:'Остановка',home:'Дом',light:'Светофор',cross:'Переход'};
+ const names={metro:'Метро',food:'Кафе и еда',market:'Продукты',shop:'Магазин',pharmacy:'Аптека',bus:'Остановка',home:'Дом',light:'Светофор',cross:'Переход'};
  const points=[],signals=[],grid=new Map(),cell=(x,y)=>Math.floor(x/80)+','+Math.floor(y/80);
  let nearCrossing=false,elapsed=0,preview=false,last=0,near=[],filter='',open=false;
+ const entries=[];
+ let outline=null;
+ const name=()=>outline&&inPoly(outline,me().x,me().y)?'Сабуртало':'Ваке';
+ function saburtalo(){
+   newState('Агент');preview=true;S.t=660;S.energy=75;S.nextLead=Infinity;S.leads=[];
+   const pos=[-3057,-1592];
+   spawnWorld(pos,[...pos,3.02,100]);enterCar(MYCAR);
+   if(window.FP)FP.on=true;
+   MYCAR.pixelView='delisi';
+   toast('Сабуртало · Делиси','Рядом → Метро, магазины и адреса');
+ }
  function init(data){
+   const sab=!!data.outline;
+   if(sab)outline=data.outline;
+   const all=data.points.concat((data.metro||[]).map(([n,x,y,en])=>['metro',x,y,n,en]));
    const fronts=new Map((data.fronts||[]).map(([id,...p])=>[id,p]));
-   for(const [id,[k,x,y,label]] of data.points.entries()){
-     const r=nearestRoad(x,y,85);
-     const street=r?.r.ru||r?.r.en||'Ваке';
+   for(const [id,[k,x,y,label,en]] of all.entries()){
+     const r=nearestRoad(x,y,85,k==='bus'||k==='metro'?4:5)||nearestRoad(x,y,85);
+     const street=r?.r.ru||r?.r.en||(sab?'Сабуртало':'Ваке');
      const n=label||names[k]+' · '+street;
-     const a={k,x,y,n,key:[k,x,y].join('/'),front:fronts.get(id),street,id:points.length,ex:x,ey:y};
+     const a={k,x,y,n,en,sab,key:[k,x,y].join('/'),front:fronts.get(id),street,id:points.length,ex:x,ey:y};
      if(r){
        const len=Math.hypot(r.dx,r.dy)||1;
        Object.assign(a,{ux:r.dx/len,uy:r.dy/len,width:r.r.w,rx:r.qx,ry:r.qy});
@@ -33,6 +47,20 @@ const Vake=(()=>{
        const [X,Y,dx,dy]=a.front;
        a.ex=X-dy*1.9;a.ey=Y+dx*1.9;
      }else continue;
+     if(k==='metro'){
+       const number=1+entries.filter(b=>b.n===n).length;
+       a.exit=number;
+       // Prefer a pedestrian landing, clear of the station walls and traffic.
+       let best=Infinity;
+       for(let d=0;d<=24;d+=1.5)for(let i=0;i<16;i++){
+         const u=x+d*Math.cos(i*Math.PI/8),v=y+d*Math.sin(i*Math.PI/8);
+         if(collide(u,v,1.75,false))continue;
+         const road=nearestRoad(u,v,32,5);
+         const cost=d+Math.max(0,road?road.r.w/2+2.3-road.d:0)*8;
+         if(cost<best){a.ex=u;a.ey=v;best=cost}
+       }
+       entries.push(a);
+     }
      const key=cell(a.ex,a.ey);if(!grid.has(key))grid.set(key,[]);
      grid.get(key).push(a);points.push(a);
    }
@@ -45,7 +73,7 @@ const Vake=(()=>{
  }
  function phase(s){const t=(elapsed+10*s.axis)%20;return t<8?'green':t<10?'amber':'red'}
  function ahead(c){
-   if(!c||c.x< -3620||c.x>70||c.y< -670||c.y>1270)return;
+   if(!c||c.x< -7500||c.x>730||c.y< -3300||c.y>1270)return;
    const dx=Math.cos(c.a),dy=Math.sin(c.a);let best;
    for(const s of signals){
      const x=s.rx-c.x,y=s.ry-c.y,d=x*dx+y*dy;
@@ -78,11 +106,28 @@ const Vake=(()=>{
    if(typeof Avenue!=='undefined')Avenue.spawn(me().x,me().y);
    last=elapsed;
    const local=around(me().x,me().y,35);
+   if(entries.length){
+     for(const gate of entries){
+       if(hyp(me().x-gate.ex,me().y-gate.ey)>62)continue;
+       for(const side of [-1,1]){
+         const key=gate.id*3+side;
+         if(ent.peds.some(p=>p.commuter===key))continue;
+         const x=gate.ex+gate.ux*side*5,y=gate.ey+gate.uy*side*5;
+         const road=nearestRoad(x,y,24,5);
+         if(collide(x,y,.6,false)||road&&road.d<road.r.w/2+.9)continue;
+         const p=mkPed(x,y);
+         p.commuter=key;p.a=Math.atan2(gate.ey-y,gate.ex-x);
+         const n=nearestNode(x,y,false),edge=G.adj[n]?.find(e=>W_.roads[e.r].c===6);
+         if(edge&&hyp(G.x[n]-x,G.y[n]-y)<5)p.e={from:n,to:edge.to,r:edge.r};
+         ent.peds.push(p);
+       }
+     }
+   }
    nearCrossing=!PL.car&&local.some(a=>a.k==='cross'&&dist(a)<a.width/2+2);
    near=local.filter(a=>!['cross','light'].includes(a.k)).sort((a,b)=>dist(a)-dist(b));
    const buttonTitle=S.target?.vake&&hyp(S.target.x-me().x,S.target.y-me().y)<10&&!PL.car?'Открыть':'Рядом';
    if($('vNearby').textContent!==buttonTitle)$('vNearby').textContent=buttonTitle;
-   const inside=me().x>=-3590&&me().x<=40&&me().y>=-640&&me().y<=1240;
+   const inside=(me().x>=-3590&&me().x<=40&&me().y>=-640&&me().y<=1240)||(outline&&inPoly(outline,me().x,me().y))||local.length>0;
    $('vNearby').hidden=!inside;
    const l=ahead(PL.car),el=$('vSignal');
    el.hidden=!l;
@@ -99,7 +144,7 @@ const Vake=(()=>{
  }
  function route(a){
    close();if(Lisi.auto)Lisi.stop();
-   S.target={x:a.ex,y:a.ey,label:a.n,vake:true};routeT=0;routeFor='';updRoute(0);toast('Маршрут · Ваке',a.n);
+   S.target={x:a.ex,y:a.ey,label:a.n,vake:true};routeT=0;routeFor='';updRoute(0);toast('Маршрут · '+(a.sab?'Сабуртало':'Ваке'),a.n);
  }
  const btn=(key,label)=>'<button data-v="'+key+'">'+esc(label)+'</button>';
  function migrateNotes(){
@@ -118,28 +163,30 @@ const Vake=(()=>{
      open=true;modal++;touchMode();filter='';
    }
 
-   overlay('<section id="vPanel"><header><b>Ваке · '+(p?names[p.k]:'Рядом')+'</b>'+btn('close','Закрыть ×')+'</header><div id="vBody"></div></section>');
+   overlay('<section id="vPanel"><header><b>'+(p?(p.sab?'Сабуртало':'Ваке'):name())+' · '+(p?names[p.k]:'Рядом')+'</b>'+btn('close','Закрыть ×')+'</header><div id="vBody"></div></section>');
    const box=$('vBody');
    if(!p){
-     box.innerHTML='<input type="search" placeholder="Улица, номер дома или название" aria-label="Поиск в Ваке"><div class="vFilters">'+[['','Все'],['home','Дома'],['food','Еда'],['store','Магазины'],['bus','Остановки'],['saved','Мои места']].map(([k,t])=>btn('f'+k,t)).join('')+'</div><div id="vRows"></div><small>© OpenStreetMap contributors · игровые цены и маршруты</small>';
+     box.innerHTML='<input type="search" placeholder="Улица, номер дома или название" aria-label="Поиск в Ваке и Сабуртало"><div class="vFilters">'+[['','Все'],['metro','Метро'],['home','Дома'],['food','Еда'],['store','Магазины'],['bus','Остановки'],['saved','Мои места']].map(([k,t])=>btn('f'+k,t)).join('')+'</div><div id="vRows"></div><small>© OpenStreetMap contributors · игровые цены, маршруты и номера входов</small>';
      const input=box.querySelector('input');
      function list(){
        const q=input.value.toLowerCase().split(/[\s,]+/).filter(Boolean);
        const num=q.find(w=>/^\d+$/.test(w));
        const rank=a=>num&&a.n.split(', ').at(-1)===num?0:1;
-       const rows=points.filter(a=>a.k!=='light'&&a.k!=='cross'&&(!filter||(filter==='saved'?S.vNotes?.[a.key]:(filter==='store'?['market','shop','pharmacy'].includes(a.k):a.k===filter)))&&q.every(w=>(a.n+' '+a.street).toLowerCase().includes(w))).sort((a,b)=>rank(a)-rank(b)||dist(a)-dist(b));
-       $('vRows').innerHTML=rows.slice(0,40).map(a=>'<button data-v="p'+a.id+'"><strong>'+Math.round(dist(a))+' м</strong>'+esc(a.n)+'<small>'+names[a.k]+(a.k==='home'?'':' · '+esc(a.street))+'</small></button>').join('')||'Попробуйте другой адрес';
+       const rows=points.filter(a=>a.k!=='light'&&a.k!=='cross'&&(!filter||(filter==='saved'?S.vNotes?.[a.key]:(filter==='store'?['market','shop','pharmacy'].includes(a.k):a.k===filter)))&&q.every(w=>(a.n+' '+a.street+' '+(a.en||'')+' '+(a.sab?'Сабуртало':'Ваке')).toLowerCase().includes(w))).sort((a,b)=>rank(a)-rank(b)||dist(a)-dist(b));
+       $('vRows').innerHTML=rows.slice(0,40).map(a=>'<button data-v="p'+a.id+'"><strong>'+Math.round(dist(a))+' м</strong>'+esc(a.n)+'<small>'+names[a.k]+(a.exit?' · вход '+a.exit:'')+(a.k==='home'?'':' · '+esc(a.street))+'</small></button>').join('')||'Попробуйте другой адрес';
        for(const el of box.querySelectorAll('.vFilters button'))el.classList.toggle('active',el.dataset.v==='f'+filter);
      }
      input.oninput=list;input.onkeydown=e=>e.stopPropagation();list();
      box.onclick=e=>{const k=e.target.closest('button')?.dataset.v;if(k?.startsWith('f')){filter=k.slice(1);list()}};
    }else{
-     let html=btn('back','‹ Рядом')+'<h2>'+esc(p.n)+'</h2><p>'+esc(p.street)+' · '+Math.round(dist(p))+' м по прямой</p>';
+     let html=btn('back','‹ Рядом')+'<h2>'+esc(p.n)+(p.exit?' · вход '+p.exit:'')+'</h2><p>'+esc(p.street)+' · '+Math.round(dist(p))+' м по прямой</p>';
      if(PL.car||dist(p)>10){
        html+=btn('route','Построить маршрут');
        if(PL.car&&dist(p)<=10)html+=Math.abs(PL.car.v)<4?btn('exit','Выйти из машины'):'<p>Остановитесь и выйдите из машины</p>';
+     }else if(p.k==='metro'){
+       html+=btn('ride','Войти в метро · $0.30');
      }else if(p.k==='bus'){
-       html+='<p>Экспресс Ваке · игровая поездка за $0.40</p>';
+       html+='<p>Городской автобус · игровая поездка за $0.40</p>';
        const stops=new Set([p.n]);
        for(const a of points.filter(t=>t.k==='bus'&&!collide(t.ex,t.ey,.45,false)).sort((a,b)=>dist(a)-dist(b))){
          if(stops.has(a.n)||dist(a)<100)continue;
@@ -163,6 +210,7 @@ const Vake=(()=>{
      if(k==='route')return route(p);
      if(k==='exit'){exitCar();return show(p)}
      if(!p||PL.car||dist(p)>10)return;
+     if(k==='ride'){close();metro(p);return}
      if(k==='contact'){
        S.vCards??={};
        if(!S.vCards[p.id]){S.vCards[p.id]=true;S.t+=5;S.rep=Math.min(100,S.rep+1);close();toast('Визитка оставлена','Репутация +1')}
@@ -197,5 +245,5 @@ const Vake=(()=>{
  $('streetHomes').append(bar);
  $('vNearby').onclick=()=>show(!PL.car&&S.target?.vake?near.find(p=>p.n===S.target.label&&dist(p)<10):null);
  addEventListener('keydown',e=>{if(open&&e.key==='Escape'){e.stopImmediatePropagation();close()}},true);
- return {init,points,around,phase,speed,tick,action,start,show,get preview(){return preview}};
+ return {init,points,entries,saburtalo,name,around,phase,speed,tick,action,start,show,get preview(){return preview}};
 })();

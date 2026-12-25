@@ -78,13 +78,16 @@ async function boot() {
     const BLD = await fetchJSON('data/buildings.json', 35, 85);
     $('lmsg').textContent = 'Строю Тбилиси: улицы, дома, мосты…'; $('lpb').style.width = '90%';
     await new Promise(r => setTimeout(r, 30));
-    const district=await fetch('data/vake.json?v=va2').then(r=>r.json()).catch(()=>null);
+    const [district,sab]=await Promise.all(['vake','saburtalo'].map(name=>
+      fetch('data/'+name+'.json?v=sab1').then(r=>r.json()).catch(err=>{console.warn(name,err);return null})));
+    if(sab){MAP.roads.push(...sab.roads);BLD.push(...sab.extra)}
     if(district?.extra)BLD.push(...district.extra);
     try{await Lisi.extend(MAP,BLD);}catch(err){console.warn(err);}
+    if(sab)MAP.meta.bounds[0]=-7500;
     buildWorld(MAP, BLD);
     if(Lisi.path){Lisi.house=W_.blds.at(-1);Lisi.house.lisi=true;}
     await FlightWorld.load();FlightWorld.prepare();buildMini();
-    try{if(district)Vake.init(district)}catch(e){console.warn('Ваке',e)}
+    try{if(district)Vake.init(district);if(sab)Vake.init(sab)}catch(e){console.warn('Ваке',e)}
     await Live.ready;
     LST = LS.listings; METRO = LS.metro.map(([n, x, y]) => ({ n, x, y }));
     const acc = {};
@@ -92,6 +95,10 @@ async function boot() {
     for (const k in acc) { const a = acc[k].sort((x, y) => x - y); PPM[k] = a[Math.floor(a.length / 2)]; }
     for (const l of LST) { const e = entrance(l.x, l.y); l.ex = e[0]; l.ey = e[1]; const r = nearestRoad(l.ex, l.ey, 80); l.street = r ? (r.r.ru || r.r.en) : ''; l.streetEn = r ? (r.r.en || '') : ''; }
     for (const m of METRO) { const e = entrance(m.x, m.y); m.ex = e[0]; m.ey = e[1]; }
+    if(sab){
+      METRO=METRO.filter(m=>!Vake.entries.some(p=>hyp(m.x-p.x,m.y-p.y)<245));
+      for(const p of Vake.entries)if(!METRO.some(m=>m.n===p.n))METRO.push(p);
+    }
     initPlaces();
     await loadDemoConfig();
     await campaignLoad();
@@ -99,7 +106,8 @@ async function boot() {
     $('load').style.display = 'none';
     resize();
     const query=new URLSearchParams(location.search);
-    if(['pixel','vake','bus'].includes(query.get('area'))&&Vake.points.length)Vake.start(query.get('area')==='pixel',query.get('area')==='bus');
+    if(sab&&query.get('area')==='saburtalo')Vake.saburtalo();
+    else if(['pixel','vake','bus'].includes(query.get('area'))&&Vake.points.length)Vake.start(query.get('area')==='pixel',query.get('area')==='bus');
     else if(Lisi.path&&West.options.some(v=>v[0]===query.get('drive')))West.launch(query.get('drive'));
     else if(Lisi.path&&query.get('mode')==='trips')West.menu();
     else if(Lisi.path&&new URLSearchParams(location.search).get('district')==='lisi')Lisi.district();
@@ -374,7 +382,7 @@ function routeToTask() {
 function missionText() {
   if(Vake.preview||S.target?.vake){
     if(S.target){const d=hyp(PL.x-S.target.x,PL.y-S.target.y);return S.target.label+' · '+(d<10?'Вы на месте · Рядом':Math.round(d)+' м по прямой')}
-    return 'Ваке · откройте «Рядом» и выберите место';
+    return Vake.name()+' · откройте «Рядом» и выберите место';
   }
   if(Lisi.catalogue&&!S.target?.liveId)return 'Откройте объекты CRM и выберите адрес';
   if(Lisi.active&&S.target?.liveId){
@@ -1287,8 +1295,8 @@ async function office() {
 }
 function metro(m) {
   modal++;
-  overlay(`<h2>Метро «${esc(m.n)}»</h2><p class="mut">Проезд $0.30 · около 15 минут. Машина останется здесь — её можно подогнать из профиля.</p><div>${METRO.filter(q => q !== m).map((q, i) => `<button class="btn" data-i="${METRO.indexOf(q)}">${esc(q.n)}</button>`).join('')}</div><button class="big" id="go" style="background:#4A5A75">Отмена</button>`);
-  $('ovbox').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const q = METRO[+b.dataset.i]; S.money -= .3; S.t += 15; PL.x = q.ex; PL.y = q.ey; cam.x = q.ex; cam.y = q.ey; ent.cars = ent.cars.filter(c => !c.ai); ent.peds = []; closeOverlay(); modal--; $('ovbox').onclick = null; toast('м. ' + q.n); };
+  overlay(`<h2>Метро «${esc(m.n)}»</h2><p class="mut">Проезд $0.30 · около 15 минут. Машина останется здесь — её можно подогнать из профиля.</p><div>${METRO.filter(q => q.n !== m.n).map((q, i) => `<button class="btn" data-i="${METRO.indexOf(q)}">${esc(q.n)}</button>`).join('')}</div><button class="big" id="go" style="background:#4A5A75">Отмена</button>`);
+  $('ovbox').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const q = METRO[+b.dataset.i]; if(S.money<.3)return toast("Недостаточно средств");if(S.target?.vake)S.target=null; S.money -= .3; S.t += 15; PL.x = q.ex; PL.y = q.ey; cam.x = q.ex; cam.y = q.ey; ent.cars = ent.cars.filter(c => !c.ai); ent.peds = []; closeOverlay(); modal--; $('ovbox').onclick = null; toast('м. ' + q.n); };
   $('go').onclick = () => { closeOverlay(); modal--; $('ovbox').onclick = null; };
 }
 function endDay() {

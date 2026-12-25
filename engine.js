@@ -128,13 +128,13 @@ function astar(s, t, car) {
 }
 
 /* ---------- queries ---------- */
-function nearestRoad(x, y, maxD = 40) {
+function nearestRoad(x, y, maxD = 40, maxClass = 6) {
   let best = null, bd = maxD * maxD;
   const gx = Math.floor(x / GC), gy = Math.floor(y / GC);
   for (let i = gx - 1; i <= gx + 1; i++) for (let j = gy - 1; j <= gy + 1; j++) {
     const a = GRID_R.get(gk(i, j)); if (!a) continue;
     for (const v of a) {
-      const r = W_.roads[Math.floor(v / 4096)], s = (v % 4096) * 2, p = r.p;
+      const r = W_.roads[Math.floor(v / 4096)], s = (v % 4096) * 2, p = r.p; if(r.c>maxClass)continue;
       const ax = p[s], ay = p[s + 1], bx = p[s + 2], by = p[s + 3], dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1;
       const t = clamp(((x - ax) * dx + (y - ay) * dy) / L, 0, 1), qx = ax + dx * t, qy = ay + dy * t, d = (x - qx) ** 2 + (y - qy) ** 2;
       if (d < bd) { bd = d; best = { r, d: Math.sqrt(d), qx, qy, dx, dy }; }
@@ -284,9 +284,10 @@ function pickNext(node, prevNode, car) {
 }
 function spawnAround(px, py, n, fn) {
   for (let k = 0; k < n; k++) {
-    const ang = Math.random() * TAU, d = 110 + Math.random() * 170;
+    const close=py< -650&&px<640&&px> -7500&&Math.random()<.44;
+    const ang = Math.random() * TAU, d = close?45+Math.random()*65:110+Math.random()*170;
     const node = nearestNode(px + Math.cos(ang) * d, py + Math.sin(ang) * d, true);
-    if (node < 0) continue; if (hyp(G.x[node] - px, G.y[node] - py) < 90) continue;
+    if (node < 0) continue; if (hyp(G.x[node] - px, G.y[node] - py) < (close?42:90)) continue;
     fn(node);
   }
 }

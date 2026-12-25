@@ -70,17 +70,17 @@ export function pixelBlock(T,scene,world,clearOfRoads){
  }
  leaf.computeVertexNormals();
  for(const side of [-1,1]){
-   for(let i=0;i<32;i++){
-     const x=-121+8.3*i+1.6*rnd(),z=side*(12.1+rnd()*.68);
+   for(let i=0;i<12;i++){
+     const x=-121+22*i+1.6*rnd()+(side===1?9:0),z=side*(12.1+rnd()*.68);
      if(Math.abs(x+31)<4||Math.abs(x+87)<5||Math.abs(x-72)<4||side===1&&x>-27&&x<10)continue;
-     if(!clearOfRoads(...xy(x,z)))continue;
+     if(!clearOfRoads(...xy(x,z))||Vake.around(...xy(x,z),7).some(p=>p.front&&p.k!=='home'))continue;
      const y=ground(x,z),h=7.5+3*rnd();
      part(x,y+h*.32,z,.38,h*.72,.38,'#665e4b',bark,0,-side*.05);
      for(const r of [-1,1]){
        part(x,y+h*.64,z+r*.95,.23,h*.56,.23,'#655b46',bark,0,r*.49);
        for(let n=0;n<3;n++){
          const k=rnd();
-         part(x+(rnd()-.5)*5,y+h+n*.85,z+r*1.8+1.3*rnd(),3.3+k,2.5+k,2.9+k,
+         part(x+(rnd()-.5)*5,y+h+n*.85,z+r*1.8+1.3*rnd(),2.6+k,2.2+k,2.4+k,
            ['#39561f','#68842a','#94ae36','#496523','#87a42b','#527526'][n+3*(r>0)],leaf,rnd()*3);
        }
      }
