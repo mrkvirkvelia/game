@@ -78,11 +78,13 @@ async function boot() {
     const BLD = await fetchJSON('data/buildings.json', 35, 85);
     $('lmsg').textContent = 'Строю Тбилиси: улицы, дома, мосты…'; $('lpb').style.width = '90%';
     await new Promise(r => setTimeout(r, 30));
+    const district=await fetch('data/vake.json?v=va2').then(r=>r.json()).catch(()=>null);
+    if(district?.extra)BLD.push(...district.extra);
     try{await Lisi.extend(MAP,BLD);}catch(err){console.warn(err);}
     buildWorld(MAP, BLD);
     if(Lisi.path){Lisi.house=W_.blds.at(-1);Lisi.house.lisi=true;}
     await FlightWorld.load();FlightWorld.prepare();buildMini();
-    try{Vake.init(await (await fetch('data/vake.json')).json())}catch(e){console.warn('Ваке',e)}
+    try{if(district)Vake.init(district)}catch(e){console.warn('Ваке',e)}
     await Live.ready;
     LST = LS.listings; METRO = LS.metro.map(([n, x, y]) => ({ n, x, y }));
     const acc = {};
@@ -97,7 +99,7 @@ async function boot() {
     $('load').style.display = 'none';
     resize();
     const query=new URLSearchParams(location.search);
-    if(query.get('area')==='vake'&&Vake.points.length)Vake.start();
+    if(['pixel','vake','bus'].includes(query.get('area'))&&Vake.points.length)Vake.start(query.get('area')==='pixel',query.get('area')==='bus');
     else if(Lisi.path&&West.options.some(v=>v[0]===query.get('drive')))West.launch(query.get('drive'));
     else if(Lisi.path&&query.get('mode')==='trips')West.menu();
     else if(Lisi.path&&new URLSearchParams(location.search).get('district')==='lisi')Lisi.district();

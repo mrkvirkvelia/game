@@ -200,7 +200,7 @@ function renderChunk(gx, gy) {
     const a = W_.areas[ai]; if (a.k !== 'p') continue;
     for (let tx = Math.max(a.x0, gx * CH); tx < Math.min(a.x1, gx * CH + CH); tx += 7) for (let ty = Math.max(a.y0, gy * CH); ty < Math.min(a.y1, gy * CH + CH); ty += 7) {
       const r = hash(Math.round(tx) * 9973 + Math.round(ty) * 31); if (r < 0.45) continue;
-      const px = tx + (r - .5) * 5, py = ty + (hash(Math.round(ty) * 7 + 5) - .5) * 5; if (!inPoly(a.p, px, py)) continue;
+      const px = tx + (r - .5) * 5, py = ty + (hash(Math.round(ty) * 7 + 5) - .5) * 5; if (!inPoly(a.p, px, py)||typeof Avenue!=='undefined'&&Avenue.near(px,py,16)) continue;
       const rr = 1.8 + r * 2.2;
       g.fillStyle = 'rgba(30,50,20,.25)'; g.beginPath(); g.arc(px + 1, py + 1.2, rr, 0, TAU); g.fill();
       g.fillStyle = r > .8 ? '#5e8f4a' : r > .6 ? '#6b9a52' : '#577f43'; g.beginPath(); g.arc(px, py, rr, 0, TAU); g.fill();
@@ -266,6 +266,10 @@ function mkPed(x, y) {
 function laneTarget(c) {
   const ai = c.ai, ax = G.x[ai.from], ay = G.y[ai.from], bx = G.x[ai.to], by = G.y[ai.to];
   const dx = bx - ax, dy = by - ay, L = hyp(dx, dy) || 1, r = W_.roads[ai.r];
+  if(typeof Avenue!=='undefined'&&r.en==='Ilia Chavchavadze Avenue'&&Avenue.near(bx,by)&&Math.abs(dx)>Math.abs(dy)){
+    const p=Avenue.lane(bx,Math.sign(dx),false);
+    return [p.x,p.y,dx/L,dy/L];
+  }
   const off = r.ow ? 0 : Math.min(r.w / 4, 3.2);
   return [bx - dy / L * off, by + dx / L * off, dx / L, dy / L];
 }
@@ -292,7 +296,7 @@ function spawnTraffic(px, py) {
     const e = pickNext(node, -1, true); if (!e) return;
     const r = W_.roads[e.r]; if (r.c >= 5) return;
     const roll = Math.random();
-    const kind = roll < .12 ? 'van' : roll < .16 ? 'taxi' : roll < .19 ? 'bus' : 'sedan';
+    const kind = roll < .12 ? 'van' : roll < .16 ? 'taxi' : roll < .19 && !(typeof Avenue!=='undefined'&&Avenue.near(G.x[node],G.y[node],120)) ? 'bus' : 'sedan';
     const c = mkCar(G.x[node], G.y[node], Math.atan2(G.y[e.to] - G.y[node], G.x[e.to] - G.x[node]), kind, kind === 'van' ? '#f2c230' : kind === 'taxi' ? '#f5f5f5' : kind === 'bus' ? '#2a7d4f' : null);
     c.ai = { from: node, to: e.to, r: e.r }; c.v = SPEED[r.c] * .6;
     ent.cars.push(c);
@@ -303,7 +307,7 @@ function spawnTraffic(px, py) {
   });
 }
 function despawn(px, py) {
-  ent.cars = ent.cars.filter(c => !c.ai || c.keep || hyp(c.x - px, c.y - py) < 380);
+  ent.cars = ent.cars.filter(c => (!c.ai&&c.parkId==null) || c.keep || hyp(c.x - px, c.y - py) < 380);
   ent.peds = ent.peds.filter(p => p.keep || hyp(p.x - px, p.y - py) < 260);
 }
 function obstacleAhead(c, dist) {
@@ -316,6 +320,7 @@ function obstacleAhead(c, dist) {
   return best;
 }
 function updateAICar(c, dt) {
+  if(c.ai?.median)return Avenue.drive(c,dt);
   if (c.chase) return updatePolice(c, dt);
   const ai = c.ai; if (!ai) return;
   const [tx, ty] = laneTarget(c);
@@ -372,6 +377,7 @@ function carCarCollide(dt) {
   const list = ent.cars;
   for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
     const a = list[i], b = list[j]; const dx = b.x - a.x, dy = b.y - a.y, d = hyp(dx, dy), md = (a.w + b.w) * .5 + Math.min(a.l, b.l) * .28;
+    if(a.ai?.median&&b.ai?.median&&a.ai.dir!==b.ai.dir)continue;
     if (d > 9 || d >= md || d < 1e-3) continue;
     const nx = dx / d, ny = dy / d, pen = md - d;
     const ma = a.ai ? 1 : .6, mb = b.ai ? 1 : .6;

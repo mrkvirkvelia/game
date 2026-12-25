@@ -32,7 +32,21 @@ const FlightWorld={dem:null,size:1536,datum:480,satellite:localStorage.getItem('
    // crossfall-free street profile, shared by visual terrain and tyre contacts.
    let level=h;
    const wx=((i/4194304)*360-180-W_.meta.origin[1])*W_.meta.kx;
-   if(wx> -2560&&wx< -2010){
+   if(typeof Avenue!=='undefined'&&wx>Avenue.min-60&&wx<Avenue.max+60){
+     const wy=(W_.meta.origin[0]-Math.atan(Math.sinh(Math.PI*(1-2*j/4194304)))*180/Math.PI)*W_.meta.ky;
+     const across=wy-Avenue.center(wx);
+     if(Math.abs(across)<65){
+       const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+       const weight=smooth((65-Math.abs(across))/44)*smooth((wx-Avenue.min+60)/60)*smooth((Avenue.max+60-wx)/60);
+       const angle=Avenue.pos(wx).a,along=wx+Math.sin(angle)*Math.cos(angle)*across;
+       let profile=0;
+       for(let k=-4;k<=4;k++){
+         const u=along+k*22;
+         profile+=this.rawHeight(u,Avenue.center(u))*(5-Math.abs(k))/25;
+       }
+       level+=(profile-h)*weight;
+     }
+   }else if(wx> -2560&&wx< -2010){
      const wy=(W_.meta.origin[0]-Math.atan(Math.sinh(Math.PI*(1-2*j/4194304)))*180/Math.PI)*W_.meta.ky;
      const along=(wx+2280)*.9815+(wy+76)*.1914;
      const across=Math.abs((wy+76)*.9815-(wx+2280)*.1914);

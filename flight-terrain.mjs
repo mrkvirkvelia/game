@@ -71,6 +71,7 @@ export function makeFlightTerrain(T,scene,world,lite){
        g.stroke();
      }
    }
+   Avenue.paint(g,x0,y0,x1,y1);
    // Fine aggregate keep the close-up surface legible.
    if(z===17){
      g.resetTransform();

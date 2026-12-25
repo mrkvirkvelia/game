@@ -76,13 +76,11 @@ export function westDetail(T,scene,world){
    const base=ground(-2275,-122);
    const place=(u,d)=>[-2334+Math.cos(a)*u-Math.sin(a)*d,-127+Math.sin(a)*u+Math.cos(a)*d];
    const part=(u,y,d,w,h,D,c)=>{const [x,z]=place(u,d);box(x,y,z,w,h,D,c,a);};
-   const shops=['CAFÉ','BOOKS','VAKE   39','FLOWERS','MARKET','GALLERY'];
    for(let k=0;k<20;k++){
      const u=k*6+3,[x,z]=place(u,.5),h=ground(x,z);
      part(u,h+1.96,.27,5.95,4.35,.64,slate);
      for(let i=-1;i<=1;i++)part(u+i*1.78,h+1.6,.63,1.65,3.1,.1,'#527487');
      part(u,h+3.3,1.03,5.95,.17,1.45,k%2?'#883f3b':'#215c53');
-     if(k%3===1){const [X,Z]=place(u,1.06);sign(X,Z,h+3.79,a,shops[Math.floor(k/3)]||'VAKE',iron,4.25);}
      for(let f=0;f<10;f++){
        const y=base+5+3.08*f;
        if(k%4===0){part(u,y+1.4,.55,1.05,3.1,1.3,sand);continue;}

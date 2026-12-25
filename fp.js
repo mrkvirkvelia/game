@@ -1,9 +1,10 @@
 /* Агент Тбилиси — вид от первого лица (Three.js). Мир строится из тех же данных OSM, что и вид сверху. */
-import {districtScene} from './vake-scene.mjs?v=va1';
+import {pixelBlock} from './pixel.mjs?v=va3';
+import {districtScene} from './vake-scene.mjs?v=va3';
 import * as THREE from 'three';
-import {westDetail} from './west-detail.mjs?v=west1';
+import {westDetail} from './west-detail.mjs?v=va3';
 import {lisiHouse} from './lisi-house.mjs?v=west1';
-import { makeFlightTerrain } from './flight-terrain.mjs?v=mobile3';
+import { makeFlightTerrain } from './flight-terrain.mjs?v=va3';
 import { streetDetails } from './street-detail.mjs?v=mobile3';
 import { buildBridges } from './bridges.mjs?v=roads2';
 import { makeCabin } from './cabin.mjs';
@@ -229,7 +230,8 @@ function faceUp(pos, idx) { // make every triangle counter-clockwise seen from a
   if (idx) { for (let t = 0; t < idx.length; t += 3) { const a = idx[t], b = idx[t + 1], c = idx[t + 2]; const cy = (P(b, 2) - P(a, 2)) * (P(c, 0) - P(a, 0)) - (P(b, 0) - P(a, 0)) * (P(c, 2) - P(a, 2)); if (cy < 0) { idx[t + 1] = c; idx[t + 2] = b; } } return; }
   for (let t = 0; t < pos.length / 3; t += 3) { const a = t, b = t + 1, c = t + 2; const cy = (P(b, 2) - P(a, 2)) * (P(c, 0) - P(a, 0)) - (P(b, 0) - P(a, 0)) * (P(c, 2) - P(a, 2)); if (cy < 0) for (let k = 0; k < 3; k++) { const x = pos[b * 3 + k]; pos[b * 3 + k] = pos[c * 3 + k]; pos[c * 3 + k] = x; } }
 }
-function clearOfRoads(x, y) { // trees may stand on sidewalks/footpaths but not on a carriageway
+function clearOfRoads(x, y) {
+  if(Avenue.near(x,y,(10.55+Avenue.width(x))*Math.hypot(1,Math.tan(Avenue.pos(x).a))))return false; // trees may stand on sidewalks/footpaths but not on a carriageway
   const gx = Math.floor(x / GC), gy = Math.floor(y / GC);
   for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) { const a = GRID_R.get(gk(gx + ox, gy + oy)); if (a) for (const v of a) { const r = W_.roads[(v / 4096) | 0]; if (r.c === 6) continue; const i = (v % 4096) * 2, p = r.p; const ax = p[i], ay = p[i + 1], bx = p[i + 2], by = p[i + 3]; const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1; const t = clamp(((x - ax) * dx + (y - ay) * dy) / L2, 0, 1); if (Math.hypot(ax + dx * t - x, ay + dy * t - y) < r.w / 2 + 1) return false; } }
   return true;
@@ -266,9 +268,19 @@ function buildTrees() {
       accL = (accL + L) % 32;
     }
   }
+  for(let i=lamps.length-1;i>=0;i--)if(Avenue.near(lamps[i][0],lamps[i][1],10.5))lamps.splice(i,1);
+  for(let x=Avenue.min;x<Avenue.max;x+=9){
+    if(x> -1065&&x< -805)continue;
+    for(const side of [-1,1]){
+      const p=Avenue.pos(x,side*(11.6+Avenue.width(x)));
+      if(!collide(x,p.y,1,false)&&clearOfRoads(x,p.y))spots.push([x,p.y,2]);
+    }
+  }
   // Keep trees in all districts, but submit only nearby blocks to the GPU.
   const tiles=new Map();
   for(const spot of spots){
+    if(!clearOfRoads(spot[0],spot[1]))continue;
+    if(spot[2]!==2&&Avenue.near(spot[0],spot[1],15))continue;
     if(spot[0]>-5320&&spot[0]<-5220&&spot[1]>-2814&&spot[1]<-2786)continue;
     if(Lisi.house&&hyp(spot[0]-Lisi.origin[0]+21,spot[1]-Lisi.origin[1]-4)<76)continue;
     const key=Math.floor(spot[0]/160)+','+Math.floor(spot[1]/160);
@@ -283,7 +295,7 @@ function buildTrees() {
   const crown = new THREE.InstancedMesh(leafGeo,M.crown,n);
   const greens = ['#4f7d3a', '#5d8c41', '#456f35', '#6b9446', '#3f6a33'].map(c => new THREE.Color(c));
   for (let i = 0; i < n; i++) {
-    const [x, y] = spots[i], s = .8 + hash(i * 13) * .7;
+    const [x, y] = spots[i], s = spots[i][2]===2?2.15+hash(i)*.55:.8 + hash(i * 13) * .7;
     dummy.position.set(x, H(x,y)+1.3 * s, y); dummy.rotation.set(0, 0, 0); dummy.scale.set(s, s, s); dummy.updateMatrix(); trunk.setMatrixAt(i, dummy.matrix);
     dummy.position.set(x, H(x,y)+3.4 * s, y); dummy.scale.set(2.2 * s, 2.5 * s, 2.2 * s); dummy.rotation.y = hash(i) * 6; dummy.updateMatrix(); crown.setMatrixAt(i, dummy.matrix);
     crown.setColorAt(i, greens[i % greens.length]);
@@ -705,6 +717,15 @@ function carModel(c) {
   const body = new THREE.Mesh(geo.body, paint(col)); body.castShadow = true; body.receiveShadow = true; g.add(body);
   const gl = new THREE.Mesh(geo.glass, CM.glass); gl.castShadow = true; g.add(gl);
   if (geo.roof) { const r = new THREE.Mesh(geo.roof, c.kind === 'prius' ? paint('#032D6A') : paint(col)); r.castShadow = true; g.add(r); }
+  if(kind==='bus'){
+    part(box,CM.glass,.06,1.77,Wd-.14,L/2+.15,1.93,0,g);
+    part(box,CM.trim,.08,.38,Wd-.12,L/2+.18,2.63,0,g);
+    for(const side of [-1,1]){
+      part(box,CM.glass,L-.28,1.35,.05,0,1.94,side*(Wd/2+.139),g);
+      for(let i=-4;i<=4;i++)part(box,CM.trim,.085,1.4,.07,i*1.15,1.94,side*(Wd/2+.15),g);
+      part(box,CM.trim,.34,.53,.14,L/2,2.23,side*(Wd/2+.25),g);
+    }
+  }
   const wr = geo.wy, wx = L * .33;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const z = sz * (Wd / 2 - .12);
@@ -1049,7 +1070,7 @@ FP.show = on => {
 FP.init = () => {
   if (FP.ready) return;
   bucket = new Map();
-  for (let i = 0; i < W_.blds.length; i++) { const b = W_.blds[i];if(b.lisi||campaignLandmarkAt(b.cx,b.cy))continue;const k = Math.floor(b.cx / BCH) + ',' + Math.floor(b.cy / BCH); let a = bucket.get(k); if (!a) bucket.set(k, a = []); a.push(i); }
+  for (let i = 0; i < W_.blds.length; i++) { const b = W_.blds[i];if((b.p[0]===-971&&b.p[1]===252)||b.lisi||campaignLandmarkAt(b.cx,b.cy))continue;const k = Math.floor(b.cx / BCH) + ',' + Math.floor(b.cy / BCH); let a = bucket.get(k); if (!a) bucket.set(k, a = []); a.push(i); }
   ground.visible=false;flightGround=makeFlightTerrain(THREE,scene,FlightWorld,LITE);FP.flightGround=flightGround;flightGround.decorateRoofs(M.plain);FP.bridges=buildBridges(THREE,scene,FlightWorld);buildTrees();buildHills();
   FP.district=districtScene(THREE,scene,FlightWorld,Vake);
   FP.westDetail=westDetail(THREE,scene,FlightWorld);
@@ -1060,7 +1081,7 @@ let lastCar = null, vfov = 70, drawCabin = null; FP.cabin = false;
 FP.frame = dt => {
   if (!FP.ready) FP.init();
   const t = performance.now() / 1000, car = PL.car;
-  if (car !== lastCar) { FP.yaw = car ? car.a : (lastCar ? lastCar.a : FP.yaw); FP.look = 0; FP.cy = null; lastCar = car; }
+  if (car !== lastCar) { FP.yaw = car ? car.a : (lastCar ? lastCar.a : FP.yaw); FP.look = 0; FP.cy = null; lastCar = car; if(car?.pixelView){FP.look=car.pixelView==='bus'?-.53:.14;FP.pitch=.08;FP.lookT=7;car.pixelView=false} }
   if (phoneOn || modal || dlgState.on) { if (locked) document.exitPointerLock(); }
   FP.lookT = (FP.lookT || 0) - dt; if (FP.lookT < 0 && car) { FP.look *= Math.exp(-dt * 2.5); FP.pitch = lerp(FP.pitch, 0, dt * 1.5); }
   // third-person chase camera
@@ -1096,6 +1117,8 @@ FP.frame = dt => {
   if (FP.inside) { const fx=Math.cos(car.a),fz=Math.sin(car.a),vyaw=car.a+FP.look;
     ex=car.x+fx*.1+fz*.4;ez=car.y+fz*.1-fx*.4;ey=baseH+1.42;camera.position.set(ex,ey,ez);camera.lookAt(ex+Math.cos(vyaw),ey+Math.sin(FP.pitch)*.4+Math.tan(pose.pitch),ez+Math.sin(vyaw));
   }
+  if(!FP.pixel&&Math.hypot(tx+940,tz-183)<420)FP.pixel=pixelBlock(THREE,scene,FlightWorld,clearOfRoads);
+  FP.pixel?.(tx,tz,['red','amber','green'].indexOf(Vake.phase({axis:0})));
   FP.district(tx,tz,dt);FP.westDetail(tx,tz);
   if(LITE&&FP.oldTown)FP.oldTown.visible=Math.hypot(tx-2300,tz-2200)<1700;
   if(FP.lisi)FP.lisi.visible=hyp(tx-Lisi.house.cx,tz-Lisi.house.cy)<(LITE?400:900);
