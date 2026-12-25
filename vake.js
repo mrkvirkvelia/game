@@ -1,11 +1,15 @@
 // Neighbourhood simulation. OSM gives locations; schedules and prices are game rules.
 const Vake=(()=>{
- const names={metro:'Metro',food:'Food & cafés',market:'Groceries',shop:'Shop',pharmacy:'Pharmacy',bus:'Bus stop',home:'Building',light:'Traffic signal',cross:'Crossing'};
+ const names={tour:'3D tour',metro:'Metro',food:'Food & cafés',market:'Groceries',shop:'Shop',pharmacy:'Pharmacy',bus:'Bus stop',home:'Building',light:'Traffic signal',cross:'Crossing'};
  const points=[],signals=[],grid=new Map(),cell=(x,y)=>Math.floor(x/80)+','+Math.floor(y/80);
  let nearCrossing=false,elapsed=0,preview=false,last=0,near=[],filter='',open=false;
  const entries=[];
  let outline=null;
  const name=()=>outline&&inPoly(outline,me().x,me().y)?'Saburtalo':'Vake';
+ function previewAt(pos){
+   newState('Agent');preview=true;S.t=660;S.nextLead=Infinity;S.leads=[];
+   spawnWorld(pos.slice(0,2),[...pos,100]);enterCar(MYCAR);if(window.FP)FP.on=true;
+ }
  function saburtalo(){
    newState('Agent');preview=true;S.t=660;S.energy=75;S.nextLead=Infinity;S.leads=[];
    const pos=[-3057,-1592];
@@ -61,6 +65,7 @@ const Vake=(()=>{
        }
        entries.push(a);
      }
+     if(k==='tour'){a.ex=x;a.ey=y}
      const key=cell(a.ex,a.ey);if(!grid.has(key))grid.set(key,[]);
      grid.get(key).push(a);points.push(a);
    }
@@ -144,7 +149,7 @@ const Vake=(()=>{
  }
  function route(a){
    close();if(Lisi.auto)Lisi.stop();
-   S.target={x:a.ex,y:a.ey,label:a.n,vake:true};routeT=0;routeFor='';updRoute(0);toast('Route · '+(a.sab?'Saburtalo':'Vake'),a.n);
+   S.target={x:a.ex,y:a.ey,label:a.n,vake:true,tour:a.k==='tour'?a.en:undefined};routeT=0;routeFor='';updRoute(0);toast('Route · '+(a.sab?'Saburtalo':'Vake'),a.n);
  }
  const btn=(key,label)=>'<button data-v="'+key+'">'+esc(label)+'</button>';
  function migrateNotes(){
@@ -155,18 +160,18 @@ const Vake=(()=>{
      if(matches.length===1){S.vNotes[matches[0].key]=name;delete S.vNotes[key]}
    }
  }
- function show(p=null){
+ function show(p=null,initialFilter=''){
    migrateNotes();
    if(!open){
      if(modal||phoneOn||dlgState.on||INT||PARTY_ROOM)return;
      if(Lisi.auto)Lisi.stop();
-     open=true;modal++;touchMode();filter='';
+     open=true;modal++;touchMode();filter=initialFilter;
    }
 
    overlay('<section id="vPanel"><header><b>'+(p?(p.sab?'Saburtalo':'Vake'):name())+' · '+(p?names[p.k]:'Nearby')+'</b>'+btn('close','Close ×')+'</header><div id="vBody"></div></section>');
    const box=$('vBody');
    if(!p){
-     box.innerHTML='<input type="search" placeholder="Street, house number or name" aria-label="Search Vake and Saburtalo"><div class="vFilters">'+[['','All'],['metro','Metro'],['home','Buildings'],['food','Food'],['store','Shops'],['bus','Bus stops'],['saved','Saved']].map(([k,t])=>btn('f'+k,t)).join('')+'</div><div id="vRows"></div><small>© OpenStreetMap contributors · In-game prices, routes and entrance numbers</small>';
+     box.innerHTML='<input type="search" placeholder="Street, house number or name" aria-label="Search Vake and Saburtalo"><div class="vFilters">'+[['','All'],['tour','3D tours'],['metro','Metro'],['home','Buildings'],['food','Food'],['store','Shops'],['bus','Bus stops'],['saved','Saved']].map(([k,t])=>btn('f'+k,t)).join('')+'</div><div id="vRows"></div><small>© OpenStreetMap contributors · In-game prices, routes and entrance numbers</small>';
      const input=box.querySelector('input');
      function list(){
        const q=input.value.toLowerCase().split(/[\s,]+/).filter(Boolean);
@@ -180,7 +185,9 @@ const Vake=(()=>{
      box.onclick=e=>{const k=e.target.closest('button')?.dataset.v;if(k?.startsWith('f')){filter=k.slice(1);list()}};
    }else{
      let html=btn('back','‹ Nearby')+'<h2>'+esc(p.n)+(p.exit?' · Entrance '+p.exit:'')+'</h2><p>'+esc(p.street)+' · '+Math.round(dist(p))+' m away</p>';
-     if(PL.car||dist(p)>10){
+     if(p.k==='tour'&&dist(p)<=(PL.car?20:12)){
+       html+=btn('enter','Enter 3D · '+p.n);
+     }else if(PL.car||dist(p)>10){
        html+=btn('route','Get directions');
        if(PL.car&&dist(p)<=10)html+=Math.abs(PL.car.v)<4?btn('exit','Exit car'):'<p>Stop and exit the car</p>';
      }else if(p.k==='metro'){
@@ -207,6 +214,7 @@ const Vake=(()=>{
      if(k==='close')return close();
      if(k==='back')return show();
      if(/^p\d+$/.test(k))return show(points[+k.slice(1)]);
+     if(k==='enter'){close();FlatTours.enter(p.en);return}
      if(k==='route')return route(p);
      if(k==='exit'){exitCar();return show(p)}
      if(!p||PL.car||dist(p)>10)return;
@@ -245,5 +253,5 @@ const Vake=(()=>{
  $('streetHomes').append(bar);
  $('vNearby').onclick=()=>show(!PL.car&&S.target?.vake?near.find(p=>p.n===S.target.label&&dist(p)<10):null);
  addEventListener('keydown',e=>{if(open&&e.key==='Escape'){e.stopImmediatePropagation();close()}},true);
- return {init,points,entries,saburtalo,name,around,phase,speed,tick,action,start,show,get preview(){return preview}};
+ return {init,previewAt,points,entries,saburtalo,name,around,phase,speed,tick,action,start,show,get preview(){return preview}};
 })();

@@ -99,7 +99,7 @@ const StreetListings=(()=>{
       img.onerror=()=>{img.hidden=true;cardBox=null};
       if(p.ph)img.src='https://hge.ge/api/public/site/photos/'+p.id+'/0';
       card.querySelector('strong').textContent=p.priceLabel;
-      card.querySelector('b').textContent=p.addr;
+      card.querySelector('b').textContent=(FlatTours.has(p.id)?'3D · ':'')+p.addr;
     }
     card.onclick=()=>cycle(visible);
     const dist=Math.round(target.d);

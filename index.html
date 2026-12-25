@@ -380,10 +380,22 @@ body:not(.tc) #log{bottom:257px}
 #flightClose,#flightLink,#cityLink{touch-action:manipulation}
 #flightClose{position:absolute;top:calc(8px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));height:44px;border-radius:18px;padding:0 16px;background:#06274bef;border:1px solid #ffffff88;color:white;font:bold 15px system-ui;cursor:pointer}
 @media(max-width:550px){#homeExtra{display:grid;grid-template-columns:1fr 1fr}}
+#tourEnter,#tourBar{position:fixed;z-index:24;font:700 14px system-ui;color:#fff}
+#tourEnter,#tourExit{border:1px solid #fff9;border-radius:16px;background:#007866;color:white;min-height:46px;padding:10px 16px;box-shadow:0 4px 20px #00192c50;touch-action:manipulation}
+#tourEnter{left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));max-width:43vw}
+#tourEnter:disabled{background:#112846dc}
+#tourBar{display:none;top:var(--T,10px);left:var(--L,12px);right:var(--R,12px);align-items:center;justify-content:space-between;gap:10px;pointer-events:none}
+#tourTitle{background:#081d38dc;border-radius:14px;padding:10px 14px}
+#tourExit{background:#b70926;font:inherit;pointer-events:auto;white-space:nowrap}
+.walkthrough #tourBar{display:flex}
+.walkthrough #ihud,.walkthrough #tF,.walkthrough #tE,.walkthrough #tbar,.walkthrough #streetHomes,.walkthrough #hint,.walkthrough #vf,.walkthrough #toast{display:none!important}
+body:not(.tc) #tourEnter:not(:disabled)::before{content:"T  ·  "}
 </style><link rel="stylesheet" href="street-listings.css?v=names1"><link rel="stylesheet" href="vake.css?v=names1"></head>
 <body>
 <div id="load"><div class="wm">HOMES<span>IN <svg viewBox="0 0 10 10"><path fill="#E3172D" d="M4 0h2v4h4v2H6v4H4V6H0V4h4z"/></svg> GEORGIA</span></div><div>Light Up the City</div><div class="pb"><i id="lpb"></i></div><div id="lmsg">Loading city…</div></div>
 <canvas id="c"></canvas>
+<button id="tourEnter" hidden></button>
+<div id="tourBar"><span id="tourTitle"></span><button id="tourExit">Exit to street ↗</button></div>
 <div class="hud" id="mission"><b>TASK</b><span id="mtext">—</span></div>
 <div class="hud" id="stats"><div id="money" class="num">$0</div><div id="clock" class="num">09:00</div><div id="lvl"></div><div id="stars"></div><div class="bar" id="en" title="Energy"><i></i></div><div class="bar" id="rep" title="Reputation"><i></i></div></div>
 <div class="hud" id="street"></div>
@@ -412,9 +424,10 @@ body:not(.tc) #log{bottom:257px}
 <script src="flight-world.js?v=names2"></script>
 <script src="west.js?v=names1"></script>
 <script src="lisi.js?v=names1"></script>
-<script src="game.js?v=names1"></script>
-<script src="street-listings.js?v=names1"></script>
-<script src="vake.js?v=names1"></script>
+<script src="game.js?v=tour1"></script>
+<script src="street-listings.js?v=tour1"></script>
+<script src="vake.js?v=tour1"></script>
+<script src="flat-tours.js?v=tour1"></script>
 <script src="joys-prizes.js?v=2"></script>
 <script src="demo.js?v=names1"></script>
 <script src="campaign.js?v=names1"></script>
@@ -894,6 +907,7 @@ overlay=function(html){
  const b=button('',text,()=>{back.click();queueMicrotask(()=>{reset();fn()})});b.className='menuOption'+(priority?' priority':'');b.dataset.section=section;actions.push(b)
  }
  item('Map Flight · Tbilisi',openFlightMap,true,'Map')
+ if(!apt&&!party)item('3D tours',()=>Vake.show(null,'tour'),true,'Map')
  item('My rewards',()=>JoysPrizes.open('wallet'),false,'Game')
  item('Phone camera · Joys',realCorporateCamera,true,'Camera')
  item('Challenges',()=>JoysPrizes.open(),false,'Game')
@@ -988,7 +1002,7 @@ $('mission').addEventListener('touchmove',e=>e.stopPropagation(),{passive:true})
 })();
 boot();</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
-<script type="module" src="fp.js?v=names1"></script>
+<script type="module" src="fp.js?v=tour1"></script>
 </body>
 </html>
 

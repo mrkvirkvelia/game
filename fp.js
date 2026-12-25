@@ -1265,10 +1265,10 @@ function buildReferenceFlat(I) {
     const L = new THREE.PointLight('#fff4e5',8,Math.max(r.w,r.h)*2.5,1.6);L.position.set(r.x+r.w/2,2.1,r.y+r.h/2);target.add(L);iLights.push({r,L,lamp:{emissiveIntensity:0}});
   }
   for(const [x0,z0,x1,z1] of I.walls){const L=Math.hypot(x1-x0,z1-z0),wall=bx(L,2.7,.1,mat('#eee8dc'),(x0+x1)/2,1.35,(z0+z1)/2,placeholder);wall.rotation.y=-Math.atan2(z1-z0,x1-x0);}
-  FP.flatPromise = new Promise(resolve=>new GLTFLoader().load('models/ateni-18g.glb',gl=>{
+  FP.flatPromise = new Promise(resolve=>new GLTFLoader().load(I.tour?.file||'models/ateni-18g.glb',gl=>{
     if (iref !== I || iscene !== target) return resolve(false);
     target.remove(placeholder);gl.scene.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});target.add(gl.scene);FP.flatReady=true;resolve(true);
-  },undefined,e=>{console.warn('Атени: модель не загрузилась',e);resolve(false);}));
+  },undefined,e=>{I.loadFailed=true;console.warn('Ateni model unavailable',e);resolve(false);}));
 }
 function buildInterior(I) {
   disposeInterior(); iref = I; iscene = new THREE.Scene(); iscene.environment = scene.environment; iscene.environmentIntensity = .25; iscene.background = new THREE.Color('#1a1d24');
@@ -1605,12 +1605,13 @@ FP.frameInt = dt => {
   // clutter
   for (const c of I.clutter) if (!clutterMeshes.has(c)) { const m = clutterModel(c); iscene.add(m); clutterMeshes.set(c, m); }
   for (const [c, m] of clutterMeshes) if (!I.clutter.includes(c)) { iscene.remove(m); clutterMeshes.delete(c); }
-  ownerMesh.position.set(I.owner.x, 0, I.owner.y); ownerMesh.rotation.y = -Math.atan2(I.py - I.owner.y, I.px - I.owner.x); if(ownerMesh.userData.realHuman)animateRealPerson(ownerMesh,dt,false);else animPed(ownerMesh, 0, false);
+  ownerMesh.visible=!I.tour;ownerMesh.position.set(I.owner.x, 0, I.owner.y); ownerMesh.rotation.y = -Math.atan2(I.py - I.owner.y, I.px - I.owner.x); if(ownerMesh.userData.realHuman)animateRealPerson(ownerMesh,dt,false);else animPed(ownerMesh, 0, false);
   // camera
   icam.aspect = innerWidth / innerHeight; if (Math.abs(icam.fov - FP.ifov) > .01) icam.fov = lerp(icam.fov, FP.ifov, Math.min(1, dt * 10)); icam.updateProjectionMatrix();
   const bob = Math.sin(I.ph || 0) * .015, cp = Math.cos(FP.pitch);
   icam.position.set(I.px, EYE + bob, I.py); icam.lookAt(I.px + Math.cos(FP.yaw) * cp, EYE + bob + Math.sin(FP.pitch), I.py + Math.sin(FP.yaw) * cp); icam.updateMatrixWorld();
   draw(iscene, icam); adapt(dt);
+  if(I.tour){vf.style.display="none";return}
   // live evaluation in the viewfinder
   evalT -= dt; if (evalT <= 0 || FP.wantShot) { evalT = .2; lastEval = evalShot(); }
   const e = lastEval; vf.style.display = 'block';

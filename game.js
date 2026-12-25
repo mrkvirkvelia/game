@@ -100,13 +100,15 @@ async function boot() {
       for(const p of Vake.entries)if(!METRO.some(m=>m.n===p.n))METRO.push(p);
     }
     initPlaces();
+    FlatTours.init();
     await loadDemoConfig();
     await campaignLoad();
     try { ATENI_BOUNDS = await (await fetch('data/ateni-bounds.json')).json(); } catch (e) { console.warn('План Атени не загрузился, используется базовая планировка'); }
     $('load').style.display = 'none';
     resize();
     const query=new URLSearchParams(location.search);
-    if(sab&&query.get('area')==='saburtalo')Vake.saburtalo();
+    if(FlatTours.preview(query.get('area'))){ /* parked by a modelled apartment */ }
+    else if(sab&&query.get('area')==='saburtalo')Vake.saburtalo();
     else if(['pixel','vake','bus'].includes(query.get('area'))&&Vake.points.length)Vake.start(query.get('area')==='pixel',query.get('area')==='bus');
     else if(Lisi.path&&West.options.some(v=>v[0]===query.get('drive')))West.launch(query.get('drive'));
     else if(Lisi.path&&query.get('mode')==='trips')West.menu();
@@ -204,6 +206,10 @@ function activateAction() {
 }
 addEventListener('keydown', e => {
   const k = gameKey(e); if (e.target.tagName === 'INPUT') { if (k === 'enter') $('go') && $('go').click(); return; }
+  if(INT?.tour&&['escape','e','t','tab','p','r','f',' ','g'].includes(k)){
+    e.preventDefault();if(!e.repeat&&(k==='escape'||k==='t'))FlatTours.leave();return;
+  }
+  if(k==='t'&&!e.repeat&&!INT){FlatTours.enter();return}
   if (['tab', ' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
   if (k === 'e') { e.preventDefault(); audioInit(); if (!e.repeat && !keys.e) activateAction(); keys.e = true; return; }
   if (!keys[k]) pressed[k] = true; keys[k] = true; audioInit();
@@ -386,6 +392,10 @@ function routeToTask() {
   routeFor = '';
 }
 function missionText() {
+  if(S.target?.tour){
+    const p=PL.car||PL,d=hyp(p.x-S.target.x,p.y-S.target.y);
+    return '3D · '+S.target.label+' · '+(d>(PL.car?20:12)?Math.round(d)+' m away':PL.car&&Math.abs(p.v)>.65?'Stop to enter':'Enter 3D');
+  }
   if(Vake.preview||S.target?.vake){
     if(S.target){const d=hyp(PL.x-S.target.x,PL.y-S.target.y);return S.target.label+' · '+(d<10?'Arrived · Nearby':Math.round(d)+' m away')}
     return Vake.name()+' · Tap Nearby to choose a destination';
@@ -854,6 +864,7 @@ function updInterior(dt) {
   if (m > .1) { INT.pa = f3 ? FP.yaw : Math.atan2(my, mx); INT.ph = (INT.ph || 0) + dt * 8; }
   const isp = f3 ? 2.1 : 2.6; const [nx, ny] = intCollide(INT.px + mx * isp * dt, INT.py + my * isp * dt, .3); INT.px = nx; INT.py = ny;
   const r = roomAt(INT.px, INT.py);
+  if(INT.tour){FlatTours.room(r);return}
   // interactions
   let act = null;
   const cl = INT.clutter.find(c => hyp(c.x - INT.px, c.y - INT.py) < 1.1);
@@ -1418,7 +1429,7 @@ function updRoute(dt) {
   routeT -= dt; if (!S.target) { routePath = null; return; }
   const p = PL.car || PL; const key = S.target.x + ',' + S.target.y;
   if (hyp(S.target.x - p.x, S.target.y - p.y) < 8) { routePath = null; return; }
-  if (key !== routeFor || routeT <= 0) { routeFor = key; routeT = 2.5; routePath = astar(nearestNode(p.x, p.y, !!driving()), S.target.liveId && driving()?Live.accessNode(S.target.x,S.target.y):nearestNode(S.target.x, S.target.y, false), !!driving()) || astar(nearestNode(p.x, p.y, false), nearestNode(S.target.x, S.target.y, false), false); }
+  if (key !== routeFor || routeT <= 0) { routeFor = key; routeT = 2.5; routePath = astar(nearestNode(p.x, p.y, !!driving()), (S.target.liveId||S.target.tour) && driving()?Live.accessNode(S.target.x,S.target.y):nearestNode(S.target.x, S.target.y, false), !!driving()) || astar(nearestNode(p.x, p.y, false), nearestNode(S.target.x, S.target.y, false), false); }
 }
 function drawRoute() {
   if (!routePath || !S.target) return; const p = PL.car || PL;
@@ -1438,7 +1449,7 @@ function markerList() {
   const m = [];
   if(S.target?.vake)m.push({...S.target,lab:S.target.label,col:"#039e83",icon:"V",big:1});
   if(S.target?.liveId)m.push({...S.target,lab:S.target.label,col:'#18ac8b',icon:'$',big:1});
-  if(Lisi.house&&!Lisi.auto)m.push({x:Lisi.origin[0]-21,y:Lisi.origin[1]+7,lab:'Пермцерта 111/1',col:'#e3172d',icon:'Л',small:1});
+  if(Lisi.house&&!Lisi.auto)m.push({x:Lisi.origin[0]-21,y:Lisi.origin[1]+7,lab:'Permtserta 111/1',col:'#e3172d',icon:'Л',small:1});
   if(S.campaign&&S.campaign.phase==='brief'){const c=campaignPlace();m.push({x:c.x,y:c.y,col:'#e8b765',lab:'Давид · наставник',icon:'Д',big:1});}
   if (S.party && S.party.phase === 'drive') m.push({ x: S.party.ex, y: S.party.ey, col: '#b267e6', lab: 'Joys · 15 December · 18:00', icon: 'J', big: 1 });
   for (const k of ['chiti', 'stamba']) { const p = PLACES[k]; m.push({ x: p.ex, y: p.ey, col: p.col, lab: p.name, icon: k === 'chiti' ? 'C' : 'H' }); }
@@ -1516,13 +1527,17 @@ function loop(t) {
   if (!PL || $('flightPanel') || $('atlas')) { requestAnimationFrame(loop); return; }
   touchMode();
   if(Lisi.active){const busy=modal||phoneOn||dlgState.on||INT;$('lisiBar').style.display=busy?'none':'flex';$('westTrips').style.display=busy?'none':'block';}
+  FlatTours.update();
+  if(!INT?.tour){
   campaignTick(dt);
   partyStoryTick();
+  }
   if(window.JoysMusic)JoysMusic.sync();
   // The pool mini-game has its own canvas and animation loop; keep the paused city frame.
   if (modal && ($('pool') || $('partyArcade'))) { requestAnimationFrame(loop); return; }
   cx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  if (!modal) {
+  if(INT?.tour)updInterior(dt);
+  else if (!modal) {
     // time & needs
     S.t += dt * .5;
     S.energy = clamp(S.energy - (S.demo || S.party ? 0 : dt * .5 / 7), 0, 100);
@@ -1545,7 +1560,7 @@ function loop(t) {
     if (S.ring) { S.ring.t += dt; if (S.ring.t % 1.6 < dt) { beep(1320, .12, 'sine', .06); setTimeout(() => beep(1100, .12, 'sine', .06), 150); } if (S.ring.t > 25) { const l = S.leads.find(q => q.id === S.ring.lead); if (l) { l.client = null; l.clientT = now() + 30; } S.ring = null; log('Пропущенный звонок от клиента'); } }
   }
   if (phoneOn && phoneView === 'ring' && !S.ring) renderPhone('home');
-  if (S.ring && phoneOn && phoneView !== 'ring' && !modal) renderPhone('ring');
+  if (!INT?.tour && S.ring && phoneOn && phoneView !== 'ring' && !modal) renderPhone('ring');
   if ((pressed.tab || pressed.p) && !modal) phoneOn ? closePhone() : openPhone();
   if (pressed.g && !modal && !INT) routeToTask();
   for (const k in pressed) delete pressed[k];
