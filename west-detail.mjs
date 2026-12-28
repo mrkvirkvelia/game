@@ -1,8 +1,9 @@
+import {propLook,foliage,leafBall,U,groundLook} from './look.mjs?v=g1798499222';
 // Independent geometry based on the appearance of the neighbourhood.
 // Coordinates are in metres in the same local projection as the OSM roads.
 export function westDetail(T,scene,world){
  const zones=[];
- const cube=new T.BoxGeometry(),mat=new T.MeshStandardMaterial({roughness:.72});
+ const cube=new T.BoxGeometry(),mat=propLook();
  const sand='#eee5d6',slate='#334554',glass='#63849b',iron='#28363b',wood='#a77856';
  const ground=(x,z)=>world.ground(x,z);
  function zone(x,z){

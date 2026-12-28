@@ -1,3 +1,4 @@
+import {propLook,foliage,leafBall,U,groundLook} from './look.mjs?v=g1798499222';
 /* Walkable Flight ground. Imagery stays online; the shared DEM is local and always available. */
 export function makeFlightTerrain(T,scene,world,lite){
  const atlasCanvas=document.createElement('canvas');atlasCanvas.width=atlasCanvas.height=1280;const atlasCtx=atlasCanvas.getContext('2d'),atlasTex=new T.CanvasTexture(atlasCanvas);atlasTex.colorSpace=T.SRGBColorSpace;atlasTex.anisotropy=4;const atlasBounds=new T.Vector4(),atlasEnabled={value:world.satellite?1:0};let atlasX=null,atlasY=null,atlasDirty=false;
@@ -37,8 +38,9 @@ export function makeFlightTerrain(T,scene,world,lite){
    slabs.setTransform(new DOMMatrix().scale(.042,.042));
    const roads=W_.roads.filter(r=>intersects(r)&&!r.br).sort((a,b)=>b.c-a.c);
    g.lineCap=g.lineJoin='round';
+   Avenue.pave(g,x0,y0,x1,y1,z===17?slabs:'#b7b2a6');
    for(const r of roads){
-     path(r.p);g.lineWidth=r.c===6?2.8:r.w+3;
+     path(r.p);g.lineWidth=r.c===6?2.8:r.w+(r.c<5?5.4:3);
      g.strokeStyle=r.c===6?'#b4aa98':z===17?slabs:'#b7b2a6';g.stroke();
      if(r.c!==6){g.lineWidth=r.w+.85;g.strokeStyle='#ddd6c5';g.stroke();g.lineWidth=r.w+.38;g.strokeStyle='#77736d';g.stroke();}
    }
@@ -95,7 +97,7 @@ export function makeFlightTerrain(T,scene,world,lite){
    const done=()=>{active--;pump();};img.onload=()=>{if(world.satellite&&requestGen===generation&&tiles.get(task.key)===tile){tile.photo=img;drawAtlas(img,task.x,task.y,task.z);paint(tile,img);loaded++;}done();};img.onerror=()=>{tile.error=true;failed++;done();};img.src=world.tileURL(task.x,task.y,task.z);
  }}
  function create(x,y,z){const key=z+'/'+x+'/'+y,segments=2**(22-z),pos=[],uv=[],indices=[];for(let j=0;j<=segments;j++)for(let i=0;i<=segments;i++){const q=world.fromTile(x+i/segments,y+j/segments,z);pos.push(q[0],world.node(x*segments+i,y*segments+j),q[1]);uv.push(i/segments,1-j/segments);if(i&&j){const k=j*(segments+1)+i;indices.push(k-segments-2,k,k-segments-1,k-segments-2,k-1,k);}}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();const mat=new T.MeshStandardMaterial({color:'#879379',roughness:1,polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:z===17?-2:0});const mesh=new T.Mesh(g,mat);mesh.receiveShadow=true;scene.add(mesh);const tile={mesh,x,y,z,touched:stamp,requested:false};tiles.set(key,tile);paint(tile,null);if(world.satellite)enqueue({key,x,y,z});return tile;
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();const mat=groundLook(new T.MeshStandardMaterial({color:'#879379',roughness:1,polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:z===17?-2:0}));const mesh=new T.Mesh(g,mat);mesh.receiveShadow=true;scene.add(mesh);const tile={mesh,x,y,z,touched:stamp,requested:false};tiles.set(key,tile);paint(tile,null);if(world.satellite)enqueue({key,x,y,z});return tile;
  }
  function update(x,y){stamp++;const ll=world.toLatLon(x,y),want=new Set(),c=world.mercator(ll.lat,ll.lon,16),radius=lite?1:3,needs=[];
   const ax=Math.floor(c.x)-2,ay=Math.floor(c.y)-2;if(ax!==atlasX||ay!==atlasY){atlasX=ax;atlasY=ay;atlasCtx.clearRect(0,0,1280,1280);const a=world.fromTile(ax,ay,16),b=world.fromTile(ax+5,ay+5,16);atlasBounds.set(a[0],a[1],b[0]-a[0],b[1]-a[1]);for(const tile of [...tiles.values()].sort((a,b)=>a.z-b.z))if(tile.photo)drawAtlas(tile.photo,tile.x,tile.y,tile.z);atlasDirty=true;}

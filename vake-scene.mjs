@@ -1,9 +1,10 @@
+import {propLook,foliage,leafBall,U,groundLook} from './look.mjs?v=g1798499222';
 export function districtScene(T,scene,world,city){
  const root=new T.Group(),geometry=new T.BoxGeometry(),dummy=new T.Object3D();
  scene.add(root);
- const batch=new T.InstancedMesh(geometry,new T.MeshLambertMaterial(),2500);
+ const batch=new T.InstancedMesh(geometry,propLook(),6000);
  const lights=new T.InstancedMesh(geometry,new T.MeshBasicMaterial(),72);
- root.add(batch,lights);
+ root.add(batch,lights);batch.castShadow=batch.receiveShadow=true;
  const signs=[],color=new T.Color();
  let ox=Infinity,oy=Infinity,lamps=[],timer=0;
  const box=(x,h,y,w,b,d,a,c,m=batch)=>{
@@ -53,15 +54,17 @@ export function districtScene(T,scene,world,city){
    g.fillText(words,0,69,90*w/height);g.resetTransform();map.needsUpdate=true;
  }
  // Close-up road paint stays sharp even with low-resolution satellite tiles.
- const paintGeo=new T.BufferGeometry(),surface=new T.Mesh(paintGeo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
+ const paintGeo=new T.BufferGeometry(),surface=new T.Mesh(paintGeo,new T.MeshLambertMaterial({vertexColors:true}));
  root.add(surface);
- const verts=new T.BufferAttribute(new Float32Array(60000),3),inks=new T.BufferAttribute(new Float32Array(60000),3);
- paintGeo.setAttribute('position',verts);paintGeo.setAttribute('color',inks);surface.frustumCulled=false;
+ const verts=new T.BufferAttribute(new Float32Array(150000),3),inks=new T.BufferAttribute(new Float32Array(150000),3);
+ {const up=new Float32Array(150000);for(let i=1;i<150000;i+=3)up[i]=1;paintGeo.setAttribute('normal',new T.BufferAttribute(up,3));}paintGeo.setAttribute('position',verts);paintGeo.setAttribute('color',inks);surface.frustumCulled=false;
+ const gaps=new Map();
+ function W_kerbGap(u,z){const k=u+(z>Avenue.center(u)?'s':'n');if(!gaps.has(k)){const dir=z>Avenue.center(u)?1:-1,r=nearestRoad(u,z+dir*5,9,5);gaps.set(k,!!r&&r.r.en!=='Ilia Chavchavadze Avenue'&&r.d<r.r.w/2+1)}return gaps.get(k)}
  function repaint(x,y){
-   surface.visible=x>Avenue.min-170&&x<Avenue.max+170&&Math.abs(y-Avenue.center(x))<200;
+   if(typeof Walkers!=='undefined')Walkers.init();surface.visible=x>Avenue.min-170&&x<Avenue.max+170&&Math.abs(y-Avenue.center(x))<200;
    if(!surface.visible)return;
    let count=0;
-   const yellow=new T.Color('#ffca29'),white=new T.Color('#ede9db');
+   const yellow=new T.Color('#ffca29'),white=new T.Color('#ede9db'),path=new T.Color('#6f4a42');
    const vertex=(p,c)=>{verts.setXYZ(count,p[0],p[1],p[2]);inks.setXYZ(count++,c.r,c.g,c.b)};
    const pt=(u,d)=>{const z=Avenue.pos(u,d).y;return [u,world.ground(u,z)+.038,z]};
    const from=Math.max(Avenue.min,Math.floor(x)-186),to=Math.min(Avenue.max,Math.ceil(x)+186);
@@ -74,12 +77,46 @@ export function districtScene(T,scene,world,city){
        a=l;b=r;
      }
    }
+   // granite kerb
+   const kerb=new T.Color('#c9c3b6'),face=new T.Color('#6f6a62');
+   for(const s of [-1,1]){let a;for(let u=from;u<=to;u+=2){
+     const o=s*(9.72+Avenue.width(u)),z=Avenue.pos(u,o).y,gap=(Avenue.zebras||[]).some(q=>Math.abs(q-u)<2.6)||W_kerbGap(u,z),h=gap?0:.1,l=[pt(u,o),pt(u,o),pt(u,o+s*.2),pt(u,o+s*.34)];l[1][1]+=h;l[2][1]+=h;l[3][1]+=h-.05;
+     if(a&&!gap)for(let i=0;i<3;i++){const q=[a[i],a[i+1],l[i],l[i+1]];for(const k of s>0?[0,2,1,1,2,3]:[0,1,2,2,1,3])vertex(q[k],i?kerb:face)}
+     a=gap?null:l}}
    for(let u=Avenue.min+22;u<to;u+=39){
      if(u<from)continue;
      for(const dir of [-1,1]){
        const arrow=(v,d)=>pt(u+v*dir,dir*(d-1.83-Avenue.width(u+v*dir)));
        for(const v of [[2.4,0],[.34,-.59],[.34,.59],[.5,-.14],[-2,-.14],[.5,.14],[.5,.14],[-2,-.14],[-2,.14]])vertex(arrow(...v),yellow);
      }
+   }
+   // letters and the bicycle: strokes in lane coordinates, d to the right and v ahead of the driver
+   const stroke=(at,list,t,c)=>{for(const [d0,v0,d1,v1] of list){const L=Math.hypot(d1-d0,v1-v0)||1,a=-(v1-v0)/L*t,b=(d1-d0)/L*t,e=(d1-d0)/L*t*.9,f=(v1-v0)/L*t*.9;
+     const q=[at(v0+b-f,d0+a-e),at(v0-b-f,d0-a-e),at(v1+b+f,d1+a+e),at(v1-b+f,d1-a+e)];const up=(q[1][0]-q[0][0])*(q[2][2]-q[0][2])-(q[1][2]-q[0][2])*(q[2][0]-q[0][0])<0;for(const i of up?[0,1,2,2,1,3]:[0,2,1,1,2,3])vertex(q[i],c)}};
+   const poly=p=>p.slice(1).map((b,i)=>[...p[i],...b]);
+   const word=[[-1,poly([[-.24,0],[-.24,2],[.12,2],[.22,1.75],[.22,1.3],[.12,1.05],[-.24,1.05]]).concat(poly([[.12,1.05],[.24,.78],[.24,.27],[.12,0],[-.24,0]]))],[0,poly([[-.24,2],[-.24,.3],[-.1,0],[.1,0],[.24,.3],[.24,2]])],[1,poly([[.24,1.7],[.1,2],[-.1,2],[-.24,1.7],[-.24,1.35],[.24,.65],[.24,.3],[.1,0],[-.1,0],[-.24,.3]])]];
+   for(let u=Avenue.min+41.5;u<to;u+=78)if(u>from)for(const dir of [-1,1])for(const [i,l] of word)
+     stroke((v,d)=>pt(u+v*dir,dir*(d+i*.78-1.83-Avenue.width(u+v*dir))),l,.055,yellow);
+   const ring=(d,v)=>Array.from({length:12},(_,i)=>[d+.27*Math.cos(i*Math.PI/6),v+.42*Math.sin(i*Math.PI/6),d+.27*Math.cos((i+1)*Math.PI/6),v+.42*Math.sin((i+1)*Math.PI/6)]);
+   const cycle=[...ring(-.36,.42),...ring(.36,.42),...poly([[-.36,.42],[-.2,1.02],[.2,1.02],[0,.42],[-.36,.42]]),[0,.42,-.24,1.18],[-.35,1.18,-.12,1.18],[.36,.42,.17,1.28],[.17,1.28,.33,1.28]];
+   for(const dir of [-1,1]){
+     let a,b;
+     for(let u=from;u<=to;u++){
+       const o=Avenue.bikeOffset(u,dir),wide=Math.abs(o)>9.8+Avenue.width(u),l=wide?[pt(u,o-.8),pt(u,o-.7),pt(u,o+.7),pt(u,o+.8)]:[null,null,pt(u,o+dir*.74),pt(u,o+dir*.9)];
+       if(!wide&&dir<0)l.push(l.splice(2,1)[0]);
+       if(a&&b===wide)for(const i of wide?[0,2]:[2])for(const v of [a[i],a[i+1],l[i],l[i],a[i+1],l[i+1]])vertex(v,white);
+       if(a&&wide&&b)for(const v of [a[1],a[2],l[1],l[1],a[2],l[2]])vertex(v,path);
+       a=l;b=wide;
+     }
+     for(let u=Avenue.min+30;u<to;u+=42){
+       if(u<from||(Avenue.zebras||[]).some(z=>Math.abs(z-u-1.5)<5))continue;
+       const at=(v,d)=>{const s=u+v*dir,p=pt(s,Avenue.bikeOffset(s,dir)+dir*d);p[1]+=.012;return p};
+       stroke(at,cycle,.035,white);stroke(at,[[0,2.1,0,3.3],[0,3.35,-.28,2.95],[0,3.35,.28,2.95]],.05,white);
+     }
+   }
+   for(const z of Avenue.zebras||[]){
+     if(z<from||z>to)continue;const w=Avenue.width(z);
+     for(let d=-9.4-w;d<=9.45+w;d+=1.05){if(w>.9&&Math.abs(d)<1.7)continue;const q=[pt(z-1.7,d-.27),pt(z-1.7,d+.27),pt(z+1.7,d-.27),pt(z+1.7,d+.27)];for(const v of q)v[1]+=.014;for(const i of [0,1,2,2,1,3])vertex(q[i],white)}
    }
    paintGeo.setDrawRange(0,count);verts.needsUpdate=inks.needsUpdate=true;
  }
@@ -126,6 +163,33 @@ export function districtScene(T,scene,world,city){
    }
    for(const dir of [-1,1])for(const k of [12,14])
      box(x+dir*co*k,world.ground(x+dir*co*k,y+dir*si*k)+.7,y+dir*si*k,.12,1.12,.12,a,'#28343d');
+ }
+ // hedges, benches, bins, café terraces, fountains
+ const bushes=new T.InstancedMesh(leafBall(16,[[0,0,0,1]],7),foliage(true),700),shades=new T.InstancedMesh(new T.ConeGeometry(1.45,.55,8,1,true).rotateY(Math.PI/8),new T.MeshStandardMaterial({roughness:.9,side:T.DoubleSide}),60),water=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,20),new T.MeshStandardMaterial({color:'#5f8f9e',roughness:.06,metalness:.1}),24);
+ for(const m of [bushes,shades,water]){m.castShadow=m!==water;m.receiveShadow=true;m.count=0;m.frustumCulled=false;root.add(m)}
+ const put=(m,x,h,y,sx,sy,sz,a,c)=>{if(m.count>=m.instanceMatrix.count)return;dummy.position.set(x,h,y);dummy.scale.set(sx,sy,sz);dummy.rotation.y=a;dummy.updateMatrix();m.setMatrixAt(m.count,dummy.matrix);if(c)m.setColorAt(m.count,color.set(c));m.count++};
+ const rand=n=>{const s=Math.sin(n*127.1+311.7)*43758.5453;return s-Math.floor(s)};
+ function bench(X,Y,a){const h=world.ground(X,Y),c=Math.cos(a),s=Math.sin(a),add=(u,v,z,w,b,d,k)=>box(X+c*u-s*z,h+v,Y+s*u+c*z,w,b,d,a,k);
+   for(const z of [-.18,0,.18])add(0,.46,z,1.75,.05,.13,'#9a6538');for(const v of [.66,.82])add(0,v,-.27,1.75,.11,.045,'#9a6538');for(const u of [-.7,.7]){add(u,.23,0,.07,.46,.46,'#22292d');add(u,.68,-.29,.06,.46,.05,'#22292d')}}
+ function bin(X,Y){const h=world.ground(X,Y);box(X,h+.48,Y,.4,.82,.4,.3,'#39434a');box(X,h+.93,Y,.45,.07,.45,.3,'#22292d')}
+ function life(x,y){
+   bushes.count=shades.count=water.count=0;
+   const ex=city.extra?.street;
+   if(ex){for(const [X,Y] of ex.bench)if(hyp(X-x,Y-y)<95&&!Avenue.near(X,Y,10.5))bench(X,Y,rand(X)*6.28);
+     for(const [X,Y] of ex.bin)if(hyp(X-x,Y-y)<95)bin(X,Y);
+     for(const [X,Y] of ex.fountain)if(hyp(X-x,Y-y)<190){const h=world.ground(X,Y);put(water,X,h+.3,Y,3.3,.5,3.3,0,'#b9b3a6');put(water,X,h+.42,Y,3,.32,3,0,'#5f8f9e');for(const [H,r] of [[2.6,.1],[1.7,.24],[.95,.5]])put(water,X,h+.5+H/2,Y,r,H,r,0,'#dceef4')}}
+   if(Avenue.near(x,y,150))for(let k=Math.ceil((x-125)/6);k<=(x+125)/6;k++)for(const side of [-1,1]){
+     const u=k*6+(side>0?3:0),o=11.25+Avenue.width(u);if(u<Avenue.min+6||u>Avenue.max-6||Math.abs(Math.abs(Avenue.bikeOffset(u,side))-o)<2.3||(Avenue.zebras||[]).some(z=>Math.abs(z-u)<5.2))continue;
+     const p=Avenue.pos(u,side*o),r=nearestRoad(p.x,p.y,16,5);if(collide(p.x,p.y,1,false)||r&&r.r.en!=='Ilia Chavchavadze Avenue'&&r.d<r.r.w/2+3.4||ent.cars.some(c=>c.parkId!=null&&hyp(c.x-p.x,c.y-p.y)<4.6))continue;
+     const kind=((k*7+(side>0?3:0))%9+9)%9,h=world.ground(p.x,p.y),c=Math.cos(p.a),s=Math.sin(p.a);
+     if(kind<6){box(p.x,h+.07,p.y,5.9,.2,.98,p.a,'#a7a49b');box(p.x,h+.13,p.y,5.66,.14,.76,p.a,'#4a3b2c');for(let i=0;i<7;i++){const d=-2.5+i*.83,q=.5+rand(k*31+i+side)*.16;put(bushes,p.x+c*d,h+.2+q*.6,p.y+s*d,q*1.1,q,q*.95,rand(i+k)*6,['#5f7f3c','#6c8c44','#55763a'][i%3])}}
+     else if(kind===7){bench(p.x,p.y,p.a+(side>0?0:Math.PI));bin(p.x+c*1.6,p.y+s*1.6)}
+   }
+   let tables=0;for(const p of city.around(x,y,85)){if(p.k!=='food'||!p.front||tables>=16)continue;const [X,Y,dx,dy,w]=p.front;
+     for(const f of w>5?[-.3,.3]:[0]){const X1=X+dx*w*f-dy*2.1,Y1=Y+dy*w*f+dx*2.1;if(collide(X1,Y1,.8,false)||Walkers.onRoad(X1,Y1,-1.2))continue;tables++;const h=world.ground(X1,Y1),a=Math.atan2(dy,dx),c=Math.cos(a),s=Math.sin(a);
+       box(X1,h+.73,Y1,.72,.045,.72,a,'#d8cdb8');box(X1,h+1.3,Y1,.05,2.6,.05,a,'#c8ccce');put(shades,X1,h+2.55,Y1,1,1,1,-a,['#e9dfca','#7c2b26','#2f5b4a','#e9dfca'][p.id%4]);
+       for(const d of [-.72,.72]){box(X1+c*d,h+.44,Y1+s*d,.42,.05,.42,a,'#3b3029');box(X1+c*d*1.27,h+.68,Y1+s*d*1.27,.05,.46,.42,a,'#3b3029');box(X1+c*d,h+.21,Y1+s*d,.34,.42,.34,a,'#2b2622')}}}
+   for(const m of [bushes,shades,water]){m.visible=m.count>0;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
  }
  const plaques=new Map();
  function subway(p){
@@ -203,6 +267,7 @@ export function districtScene(T,scene,world,city){
        if(p.front&&labels<28&&distance(p)<108)sign(labels++,p);
        if(p.island)continue;
        if(k==='cross'){
+         if(p.avenue)continue; // painted from pavement to pavement in repaint
          const n=Math.floor(width/1.1);
          for(let j=0;j<n;j++){
            const r=(j-(n-1)/2)*1.05,X=rx-uy*r,Y=ry+ux*r;
@@ -230,10 +295,13 @@ export function districtScene(T,scene,world,city){
            shelter(X+ux*k,Y+uy*k,angle,i,side);
        }
      }
+     life(x,y);
      for(let i=labels;i<signs.length;i++)signs[i].visible=false;
      batch.instanceMatrix.needsUpdate=true;if(batch.instanceColor)batch.instanceColor.needsUpdate=true;
      batch.boundingSphere=null;batch.visible=batch.count>0;timer=1;
    }
+   for(const s of signs)s.material.color.setScalar(.8+U.night.value*.75);
+   lights.material.color.setScalar(1.1+U.night.value*2.6);
    if(timer>.15){
      timer=0;lights.count=0;
      for(const {X,Y,h,angle,p} of lamps){

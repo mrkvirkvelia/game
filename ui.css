@@ -1,0 +1,52 @@
+/* Visual skin only: colours, glass and type. Positions and sizes of touch controls stay in index.html and vake.css. */
+:root{--glass:rgba(9,17,36,.62);--edge:rgba(255,255,255,.16);--font:Montserrat,"Noto Sans Georgian",system-ui,sans-serif}
+
+/* loading and title screen */
+#load{background-color:#0a1022;background-image:linear-gradient(180deg,rgba(8,13,30,.6),rgba(8,13,30,.2) 40%,rgba(8,13,30,.94)),url(title.jpg);background-size:cover;background-position:center}
+#load .pb{height:4px;background:rgba(255,255,255,.22)}
+#lpb{background:linear-gradient(90deg,#ff4a5c,#ffb36b)!important;box-shadow:0 0 14px #ff7a5c}
+.ov:has(#storyMenu){background:linear-gradient(90deg,rgba(7,11,26,.9),rgba(7,11,26,.5) 55%,rgba(7,11,26,.2)),url(title.jpg) 0 70%/134% auto;justify-content:flex-start}
+@media(max-aspect-ratio:4/3){.ov:has(#storyMenu){background-size:cover;background-position:center}}
+.ov .box:has(#storyMenu){background:none;box-shadow:none;border-radius:0;color:#fff;max-width:660px;padding:14px clamp(14px,4vw,44px);scrollbar-width:none}
+.box:has(#storyMenu)>.wm{color:#fff}
+.box:has(#storyMenu) .camp-kicker{color:#ffb38a}
+.box:has(#storyMenu)>h1{color:#fff;font-size:clamp(34px,5.4vw,60px);line-height:1;letter-spacing:-.025em;margin:8px 0 14px;text-shadow:0 4px 40px rgba(255,140,90,.45)}
+.box:has(#storyMenu)>p,.box:has(#storyMenu) details{color:#e3e8f5}
+.box:has(#storyMenu) .mut{color:#b4bed6}
+#storyMenu .big{font-family:var(--font);font-weight:800;color:#fff;background:rgba(20,32,66,.72);border:1px solid var(--edge);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);transition:transform .15s,border-color .15s,background .15s}
+#storyMenu .big small{font:500 12px/1.35 var(--font);color:#d5dcee;opacity:1}
+#storyMenu .big#campaign,#storyMenu .big#campaignContinue{background:linear-gradient(120deg,#e3172d,#c93a2c);border-color:rgba(255,255,255,.28);box-shadow:0 10px 34px rgba(227,23,45,.42)}
+#storyMenu:has(#campaignContinue) .big#campaign{background:rgba(20,32,66,.72);box-shadow:0 8px 24px rgba(0,0,0,.25);border-color:var(--edge)}
+#storyMenu #campaign small,#storyMenu #campaignContinue small{color:#fff}
+#storyMenu .big#demo{background:rgba(12,84,84,.78)}
+#storyMenu .big#corp{background:rgba(92,48,140,.78)!important}
+.homeTools button,#homeExtra>button,#homeExtra #startFlight{background:rgba(14,22,46,.66);color:#fff;border:1px solid var(--edge);font:650 13px/1.2 var(--font);transition:transform .15s,border-color .15s}
+.homeTools #nm{background:rgba(255,255,255,.94);color:#0b1b33;border-color:transparent;font-family:var(--font)}
+@media(hover:hover){#storyMenu .big:hover,.homeTools button:hover,#homeExtra>button:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.6)}}
+#storyMenu .big:focus-visible,.homeTools button:focus-visible,#homeExtra>button:focus-visible{outline:3px solid #ffb38a;outline-offset:2px}
+@media(max-height:500px){.ov .box:has(#storyMenu){padding:6px 14px;max-width:640px}.ov .box:has(#storyMenu)>h1{font-size:28px;margin:0 0 6px}}
+@media(prefers-reduced-motion:reduce){#storyMenu .big,.homeTools button,#homeExtra>button{transition:none}}
+
+/* in-game HUD */
+#mission{background:linear-gradient(90deg,rgba(9,17,36,.78),rgba(9,17,36,.5));border:0;border-radius:12px;padding:9px 14px 10px 18px;box-shadow:0 6px 22px rgba(0,0,0,.22)}
+#mission:before{content:'';position:absolute;left:7px;top:10px;bottom:10px;width:3px;border-radius:3px;background:#ff3348;box-shadow:0 0 10px #ff3348}
+#mission b{color:#ffb38a}
+#stats,#street,#log{text-shadow:0 1px 2px rgba(0,0,0,.75),0 0 14px rgba(0,0,0,.55)}
+#money{color:#8dffb0;letter-spacing:-.01em}
+.bar{height:5px;border:0;border-radius:5px;background:rgba(6,11,26,.6);overflow:hidden;margin-top:7px}
+.bar i{border-radius:5px;background:linear-gradient(90deg,#3ddc84,#9dffc0)}
+#rep i{background:linear-gradient(90deg,#4b8bff,#a5c8ff)}
+#toast{text-shadow:0 2px 4px rgba(0,0,0,.7),0 0 26px rgba(0,0,0,.6)}
+#hint{background:var(--glass);border:1px solid var(--edge);border-radius:12px;padding:8px 14px}
+#hint kbd{border-radius:6px}
+#mini{border:2px solid rgba(255,255,255,.85);box-shadow:0 0 0 5px rgba(9,17,36,.45),0 10px 30px rgba(0,0,0,.45)}
+#cityLink,body:not(.tc).showCity #desktopMenu,#flightLink,.tc #tM,.tc #tP{background:var(--glass);color:#fff;border:1px solid var(--edge);font-family:var(--font);font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+#streetHomes #homesSwitch,#streetHomes #vNearby,#streetHomes #vSignal{background:var(--glass);border:1px solid var(--edge);font-family:var(--font);box-shadow:0 4px 16px rgba(0,0,0,.25)}
+#streetHomes #vNearby{background:rgba(5,100,85,.78)}
+.tb{background:rgba(9,17,36,.5);border:1.5px solid rgba(255,255,255,.42);font-family:var(--font)}
+.tb.dn{background:rgba(227,23,45,.92);border-color:#fff}
+#joy{background:rgba(9,17,36,.28);border-color:rgba(255,255,255,.34)}
+.ov:not(:has(#storyMenu)){background:rgba(7,12,28,.55);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+#icheck,#imenu{background:var(--glass);border:1px solid var(--edge)}
+.tc #mission{padding-left:18px}
+.tc #flightLink{border-color:rgba(255,255,255,.3)}

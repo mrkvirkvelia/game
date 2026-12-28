@@ -21,6 +21,7 @@ const Vake=(()=>{
  function init(data){
    const sab=!!data.outline;
    if(sab)outline=data.outline;
+   if(data.trees)extra=data;
    const all=data.points.concat((data.metro||[]).map(([n,x,y,en])=>['metro',x,y,n,en]));
    const fronts=new Map((data.fronts||[]).map(([id,...p])=>[id,p]));
    for(const [id,[k,x,y,label,en]] of all.entries()){
@@ -70,6 +71,7 @@ const Vake=(()=>{
      grid.get(key).push(a);points.push(a);
    }
  }
+ let extra={};
  function around(x,y,r){
    const list=[],radius=Math.ceil(r/80);
    for(let i=-radius;i<=radius;i++)for(let j=-radius;j<=radius;j++)
@@ -93,6 +95,7 @@ const Vake=(()=>{
      if(d>0&&Math.abs(dx*Math.sin(c.a)-dy*Math.cos(c.a))<2.8&&nearCrossing)
        v=Math.min(v,Math.max(0,(d-c.l/2-2)*1.3));
    }
+   if(typeof Walkers!=='undefined')v=Walkers.yieldTo(c,v);
    const light=ahead(c);
    if(!light||light.color==='green'||light.d<2)return v;
    return Math.min(v,Math.max(0,(light.d-c.l/2-3)*1.35));
@@ -253,5 +256,5 @@ const Vake=(()=>{
  $('streetHomes').append(bar);
  $('vNearby').onclick=()=>show(!PL.car&&S.target?.vake?near.find(p=>p.n===S.target.label&&dist(p)<10):null);
  addEventListener('keydown',e=>{if(open&&e.key==='Escape'){e.stopImmediatePropagation();close()}},true);
- return {init,previewAt,points,entries,saburtalo,name,around,phase,speed,tick,action,start,show,get preview(){return preview}};
+ return {get extra(){return extra},init,previewAt,points,entries,saburtalo,name,around,phase,speed,tick,action,start,show,get preview(){return preview}};
 })();

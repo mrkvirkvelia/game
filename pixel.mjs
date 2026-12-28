@@ -1,3 +1,4 @@
+import {propLook,foliage,leafBall,U,groundLook} from './look.mjs?v=g1798499222';
 // Chavchavadze 34. Local X runs towards the centre, Z towards Pixel.
 export function pixelBlock(T,scene,world,clearOfRoads){
  const a=.224,c=Math.cos(a),s=Math.sin(a);
@@ -5,7 +6,7 @@ export function pixelBlock(T,scene,world,clearOfRoads){
  const ground=(x,z)=>world.ground(...xy(x,z));
  const root=new T.Group();root.position.set(-940,0,183);root.rotation.y=-a;scene.add(root);
  let seed=321;const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
- const cube=new T.BoxGeometry(),bark=new T.CylinderGeometry(.65,1,1,8),leaf=new T.IcosahedronGeometry(1,1);
+ const cube=new T.BoxGeometry(),bark=new T.CylinderGeometry(.65,1,1,8),leaf=leafBall(26,[[0,0,0,1]],9);
  const arrays=new Map(),dummy=new T.Object3D();
  function part(x,y,z,w,h,d,col,geo=cube,angle=0,lean=0){
    dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.rotation.set(lean,angle,0);dummy.updateMatrix();
@@ -54,21 +55,6 @@ export function pixelBlock(T,scene,world,clearOfRoads){
  const blade=new T.Mesh(new T.BoxGeometry(.38,2,1.8),new T.MeshStandardMaterial({color:'#912a65'}));
  blade.position.set(-15,base+6,21);root.add(blade);
 
- const foliage=document.createElement('canvas');foliage.width=foliage.height=256;
- const fg=foliage.getContext('2d');fg.fillStyle='#9c9c9c';fg.fillRect(0,0,256,256);
- for(let i=0;i<5600;i++){
-   const l=85+rnd()*170|0;
-   fg.fillStyle='rgb('+l+','+l+','+l+')';fg.beginPath();
-   fg.ellipse(rnd()*256,rnd()*256,1+rnd()*4,1+rnd()*2,rnd()*3,0,Math.PI*2);fg.fill();
- }
- const canopy=new T.CanvasTexture(foliage);canopy.wrapS=canopy.wrapT=T.RepeatWrapping;canopy.repeat.set(5,2);
- const leaves=new T.MeshLambertMaterial({map:canopy,emissive:0x172308});
- const verts=leaf.attributes.position;
- for(let i=0;i<verts.count;i++){
-   const x=verts.getX(i),y=verts.getY(i),z=verts.getZ(i),r=1+.13*Math.sin(x*31+z*10)*Math.cos(y*32-z*3);
-   verts.setXYZ(i,x*r,y*r,z*r)
- }
- leaf.computeVertexNormals();
  for(const side of [-1,1]){
    for(let i=0;i<12;i++){
      const x=-121+22*i+1.6*rnd()+(side===1?9:0),z=side*(12.1+rnd()*.68);
@@ -102,7 +88,7 @@ export function pixelBlock(T,scene,world,clearOfRoads){
     m.position.set(-31.18,ground(-31,0)+5.95-.38*i,side*2.4);root.add(m);bulbs.push(m);
  }
  for(const [geo,items] of arrays){
-   const mesh=new T.InstancedMesh(geo,geo===leaf?leaves:new T.MeshLambertMaterial(),items.length);
+   const mesh=new T.InstancedMesh(geo,geo===leaf?foliage():propLook(),items.length);
    items.forEach(([matrix,col],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,col)});
    mesh.receiveShadow=true;mesh.castShadow=true;root.add(mesh);
  }

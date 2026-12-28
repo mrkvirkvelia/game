@@ -1,6 +1,7 @@
+import {propLook,foliage,leafBall,U,groundLook} from './look.mjs?v=g1798499222';
 // Street furniture and façade relief. Visual only, independent of vehicle contact.
 export function streetDetails(T,scene,world,lamps,lite){
-  const material=new T.MeshLambertMaterial(),cube=new T.BoxGeometry();
+  const material=propLook(),cube=new T.BoxGeometry();
   function batch(){
     const pieces=[];
     return {
@@ -14,7 +15,7 @@ export function streetDetails(T,scene,world,lamps,lite){
         if(!pieces.length)return null;
         const mesh=new T.InstancedMesh(cube,material,pieces.length);
         pieces.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(c));});
-        mesh.receiveShadow=true;scene.add(mesh);return mesh;
+        mesh.receiveShadow=true;mesh.castShadow=!lite;scene.add(mesh);return mesh;
       }
     };
   }

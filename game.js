@@ -74,12 +74,12 @@ async function fetchJSON(url, w0, w1) {
 }
 async function boot() {
   try {
-    const [MAP, LS] = await Promise.all([fetchJSON('data/map.json?v=names1', 0, 30), fetchJSON('data/listings.json?v=names1', 30, 35)]);
-    const BLD = await fetchJSON('data/buildings.json', 35, 85);
+    const [MAP, LS] = await Promise.all([fetchJSON('data/map.json?v=walk1', 0, 30), fetchJSON('data/listings.json?v=names1', 30, 35)]);
+    const BLD = await fetchJSON('data/buildings.json?v=walk1', 35, 85);
     $('lmsg').textContent = 'Building Tbilisi streets, homes and bridges…'; $('lpb').style.width = '90%';
     await new Promise(r => setTimeout(r, 30));
     const [district,sab]=await Promise.all(['vake','saburtalo'].map(name=>
-      fetch('data/'+name+'.json?v=names1').then(r=>r.json()).catch(err=>{console.warn(name,err);return null})));
+      fetch('data/'+name+'.json?v=walk1').then(r=>r.json()).catch(err=>{console.warn(name,err);return null})));
     if(sab){MAP.roads.push(...sab.roads);BLD.push(...sab.extra)}
     if(district?.extra)BLD.push(...district.extra);
     try{await Lisi.extend(MAP,BLD);}catch(err){console.warn(err);}
@@ -165,7 +165,7 @@ function loadState(d) {
   spawnWorld(d.pos, d.car);
 }
 function spawnWorld(pos, car) {
-  ent.cars = []; ent.peds = [];
+  ent.cars = []; ent.peds = []; if (typeof Walkers !== 'undefined') Walkers.reset();
   const c = PLACES.chiti; const nr = nearestRoad(c.ex, c.ey, 60);
   let cx0 = c.ex, cy0 = c.ey, ca = 0;
   if (nr) { const L = hyp(nr.dx, nr.dy) || 1; ca = Math.atan2(nr.dy, nr.dx); cx0 = nr.qx + (-nr.dy / L) * (nr.r.w / 2 - 1.2); cy0 = nr.qy + (nr.dx / L) * (nr.r.w / 2 - 1.2); }
@@ -1250,7 +1250,7 @@ function nearestInteract() {
   if (!p.car) {
     for (const c of ent.cars) {
       if (c.rival || c.chase) continue; const d = hyp(c.x - p.x, c.y - p.y); if (d > c.l * .5 + 2.4) continue;
-      const lab = c === MYCAR ? 'Enter HOMES 369' : c.kind === 'scooter' ? `Scooter · ${usd(RENT.scooter.start)} + ${usd(RENT.scooter.min)}/min · battery ${c.bat}%` : c.share ? `Car share · ${usd(RENT.share.start)} + ${usd(RENT.share.min)}/min` : c.ai ? 'Ask to drive' : 'Enter car';
+      const lab = c === MYCAR ? 'Enter HOMES 369' : c.kind === 'scooter' ? `${SCOOT[c.brand || 0]} scooter · ${usd(RENT.scooter.start)} + ${usd(RENT.scooter.min)}/min · battery ${c.bat}%` : c.share ? `Car share · ${usd(RENT.share.start)} + ${usd(RENT.share.min)}/min` : c.ai ? 'Ask to drive' : 'Enter car';
       out.push([c === MYCAR && d < c.l * .5 + 1.6 ? -.1 : Math.max(.05, d - c.l * .5), lab, () => enterCar(c)]);
     }
     const place=Vake.action();if(place)out.push(place);
@@ -1266,6 +1266,7 @@ function nearestInteract() {
   } else out.push([0, PL.car.kind === 'scooter' ? 'Return scooter' : PL.car.share ? 'Return car' : 'Exit car', () => exitCar()]);
   out.sort((a, b) => a[0] - b[0]); return out[0];
 }
+const SCOOT = ['JET', 'JET', 'Yandex'];
 const RENT = { scooter: { start: .5, min: .04 }, share: { start: 1, min: .12 } };
 function enterCar(c) {
   const plan = c.kind === 'scooter' ? RENT.scooter : c.share ? RENT.share : null;
@@ -1395,7 +1396,7 @@ function updScooter(c, thr, steer, hb, dt) {
   else if (thr < 0) v -= (v > .2 ? 7 : 1.2) * -thr * dt;
   v -= v * (thr === 0 ? .35 : .05) * dt; if (hb) v -= Math.sign(v) * Math.min(Math.abs(v), 6 * dt);
   v = clamp(v, -1.2, vmax); if (thr === 0 && Math.abs(v) < .15) v = 0;
-  c.a += steer * 2.8 * clamp(Math.abs(v) / 2, 0, 1) * Math.sign(v || 1) * dt;
+  c.st = lerp(c.st || 0, steer, Math.min(1, dt * 7)); c.a += steer * 2.8 * clamp(Math.abs(v) / 2, 0, 1) * Math.sign(v || 1) * dt;
   c.vx = Math.cos(c.a) * v; c.vy = Math.sin(c.a) * v; c.v = v; c.brake = thr < 0 ? 1 : 0;
   c.x += c.vx * dt; c.y += c.vy * dt;
   c.dist = (c.dist || 0) + Math.abs(v) * dt; if (c.dist > 60) { c.dist = 0; c.bat = Math.max(0, c.bat - 1); if (c.bat === 10) log('Заряд самоката 10%'); }
@@ -1411,15 +1412,21 @@ function spawnRentals(px, py) {
   const near = ent.cars.filter(c => (c.kind === 'scooter' || c.share) && !c.driver && hyp(c.x - px, c.y - py) < 300);
   ent.cars = ent.cars.filter(c => !((c.kind === 'scooter' || c.share) && !c.driver && !c.rent && hyp(c.x - px, c.y - py) > 450));
   const sc = near.filter(c => c.kind === 'scooter').length, sh = near.length - sc;
-  if (sc < 9 || sh < 3) spawnAround(px, py, 1, node => {
+  const many = globalThis.FP?.mobile ? 9 : 16; if (sc < many || sh < 3) spawnAround(px, py, 1, node => {
     const e = G.adj[node][0]; if (!e) return; const r = W_.roads[e.r]; if (r.c >= 4) return;
     const dx = G.x[e.to] - G.x[node], dy = G.y[e.to] - G.y[node], L = hyp(dx, dy) || 1, t = Math.random() * .6 + .2;
-    const scoot = sc < 9 && (sh >= 3 || Math.random() < .75), side = Math.random() < .5 ? 1 : -1, off = r.w / 2 + (scoot ? 1.4 : .3);
-    const x = G.x[node] + dx * t - dy / L * off * side, y = G.y[node] + dy * t + dx / L * off * side;
-    if (collide(x, y, scoot ? .5 : 1.2, false)) return;
-    const c = scoot ? mkCar(x, y, Math.atan2(dy, dx) + (Math.random() - .5) * .8, 'scooter') : mkCar(x, y, Math.atan2(dy, dx), 'sedan', '#13a3a8');
-    if (!scoot) { c.share = true; c.driver = false; }
-    ent.cars.push(c);
+    const scoot = sc < many && (sh >= 3 || Math.random() < .75), side = Math.random() < .5 ? 1 : -1, ux = dx / L, uy = dy / L, ave = onAve({ from: node, to: e.to, r: e.r });
+    const at = (k, off) => { const x = G.x[node] + dx * t + ux * k, y = G.y[node] + dy * t + uy * k; if (ave) { const q = Avenue.pos(x, side * (off + Avenue.width(x))); return [q.x, q.y]; } return [x - uy * off * side, y + ux * off * side]; };
+    if (!scoot) { // a rented car stands at the kerb on the carriageway, and only where the lane beside it stays free
+      const lane = laneOff({ r: e.r }), off = r.w / 2 - 1.1, s = r.ow ? side : 1; if (ave || L < 14 || off - lane < 2.3 || r.br) return; const x = G.x[node] + dx * t - uy * off * s, y = G.y[node] + dy * t + ux * off * s;
+      if (collide(x, y, 1.2, false) || (Walkers.zebras || []).some(z => hyp(z.x - x, z.y - y) < 10) || ent.cars.some(o => hyp(o.x - x, o.y - y) < 7) || Vake.around(x, y, 12).some(q => q.k === 'bus')) return;
+      const c = mkCar(x, y, Math.atan2(dy, dx), 'sedan', '#13a3a8'); c.share = true; c.driver = false; ent.cars.push(c); return;
+    }
+    if (L < 5 || r.br) return; const n = 1 + Math.floor(Math.random() * 3); // small groups on the pavement, handlebars to the street, brands mixed
+    for (let k = 0; k < n; k++) {
+      const [x, y] = at(k * .78, ave ? 16.4 : r.w / 2 + .95); if (collide(x, y, .75, false) || Walkers.onRoad(x, y, -.5) || (Walkers.zebras || []).some(z => hyp(z.x - x, z.y - y) < z.half + 3) || ent.cars.some(o => o.kind === 'scooter' ? hyp(o.x - x, o.y - y) < .6 : hyp(o.x - x, o.y - y) < 4)) break;
+      ent.cars.push(mkCar(x, y, Math.atan2(uy, ux) - side * (1.2 + Math.random() * .14), 'scooter'));
+    }
   });
 }
 function updPolice() { S.wanted = 0; }
@@ -1548,10 +1555,10 @@ function loop(t) {
       Vake.tick(dt);if(!Lisi.tick(dt))updPlayer(dt);
       if(!Lisi.auto){spawnTraffic(PL.x, PL.y); despawn(PL.x, PL.y); spawnRentals(PL.x, PL.y);}
       for (const c of ent.cars) { if (c === PL.car) continue; if (c.ai || c.chase) updateAICar(c, dt); else if (!c.rival) { c.vx *= Math.exp(-dt * 2); c.vy *= Math.exp(-dt * 2); c.x += c.vx * dt; c.y += c.vy * dt; c.v = 0; if (hyp(c.vx, c.vy) > .3) carWorldCollide(c, false); } }
-      ent.cars = ent.cars.filter(c => !(c.ai && c.ai.dead && hyp(c.x - PL.x, c.y - PL.y) > 60));
+      ent.cars = ent.cars.filter(c => !(c.ai && (c.ai.gone || c.ai.dead && hyp(c.x - PL.x, c.y - PL.y) > 60)));
       updRival(dt);
       carCarCollide(dt);
-      for (const p of ent.peds) updatePed(p, dt); for (const p of npcs) { p.face = PL; updatePed(p, dt); }
+      if (typeof Walkers !== 'undefined') Walkers.ride(dt, PL.x, PL.y); for (const p of ent.peds) updatePed(p, dt); for (const p of npcs) { p.face = PL; updatePed(p, dt); }
       updPolice(dt); updRoute(dt);
       // rival race: arrive first
       for (const lead of S.leads) if (lead.st === 'agreed' && lead.hot && rival && rival.rival.lead === lead.id) { const L = LB(lead.id); if (hyp(L.ex - PL.x, L.ey - PL.y) < 10) { ent.cars = ent.cars.filter(c => c !== rival); rival = null; toast('Вы первые!', 'Конкурент разворачивается'); S.rep = clamp(S.rep + 2, 0, 100); } }

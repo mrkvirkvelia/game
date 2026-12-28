@@ -1,3 +1,4 @@
+import {propLook,foliage,leafBall,U,groundLook} from './look.mjs?v=g1798499222';
 // Deck edges are also used by FlightWorld.deck and the vehicle guard rails.
 export function buildBridges(T,scene,world){
   const group=new T.Group(),pos=[],indices=[];let parts;
@@ -14,7 +15,7 @@ export function buildBridges(T,scene,world){
     parts.push([rot,color]);
   }
   const steel='#304854',stone='#adaca3',cream='#e3dece';
-  const box=new T.BoxGeometry(),material=new T.MeshLambertMaterial();
+  const box=new T.BoxGeometry(),material=propLook();
   for(const {r,half,points,length} of world.spans){
     parts=[];
     const peace=r.en==='Bridge of Peace'&&length>80;
@@ -71,6 +72,6 @@ export function buildBridges(T,scene,world){
   }
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(indices);geo.computeVertexNormals();
-  const road=new T.Mesh(geo,new T.MeshLambertMaterial({color:'#51545a',side:T.DoubleSide}));
+  const road=new T.Mesh(geo,groundLook(new T.MeshStandardMaterial({color:'#494d53',side:T.DoubleSide})));
   road.receiveShadow=true;group.add(road);scene.add(group);return group;
 }
