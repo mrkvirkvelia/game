@@ -220,7 +220,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { keys[gameKey(e)] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 addEventListener('resize', resize);
-function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; }
+function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight; cv.width = W * DPR; cv.height = H * DPR; }
 const touch = { x: 0, y: 0, on: false, gas: 0, brk: 0, run: false };
 const TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 if (TOUCH) document.body.classList.add('tc');

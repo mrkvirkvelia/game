@@ -1,4 +1,4 @@
-import {propLook,foliage,leafBall,U,groundLook} from './look.mjs?v=g1798499222';
+import {propLook,foliage,leafBall,U,groundLook} from './look.mjs?v=g1798524752';
 // Independent geometry based on the appearance of the neighbourhood.
 // Coordinates are in metres in the same local projection as the OSM roads.
 export function westDetail(T,scene,world){

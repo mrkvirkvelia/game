@@ -1,4 +1,4 @@
-import {propLook,foliage,leafBall,U,groundLook} from './look.mjs?v=g1798499222';
+import {propLook,foliage,leafBall,U,groundLook} from './look.mjs?v=g1798524752';
 // Street furniture and façade relief. Visual only, independent of vehicle contact.
 export function streetDetails(T,scene,world,lamps,lite){
   const material=propLook(),cube=new T.BoxGeometry();

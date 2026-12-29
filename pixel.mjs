@@ -1,4 +1,4 @@
-import {propLook,foliage,leafBall,U,groundLook} from './look.mjs?v=g1798499222';
+import {propLook,foliage,leafBall,U,groundLook} from './look.mjs?v=g1798524752';
 // Chavchavadze 34. Local X runs towards the centre, Z towards Pixel.
 export function pixelBlock(T,scene,world,clearOfRoads){
  const a=.224,c=Math.cos(a),s=Math.sin(a);

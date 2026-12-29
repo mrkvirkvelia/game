@@ -1,4 +1,4 @@
-import {propLook,foliage,leafBall,U,groundLook} from './look.mjs?v=g1798499222';
+import {propLook,foliage,leafBall,U,groundLook} from './look.mjs?v=g1798524752';
 // Deck edges are also used by FlightWorld.deck and the vehicle guard rails.
 export function buildBridges(T,scene,world){
   const group=new T.Group(),pos=[],indices=[];let parts;

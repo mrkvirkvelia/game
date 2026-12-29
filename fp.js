@@ -1,16 +1,16 @@
 /* Агент Тбилиси — вид от первого лица (Three.js). Мир строится из тех же данных OSM, что и вид сверху. */
 import * as THREE from 'three';
-import { U as LK, Look, wallLook, normalFrom, groundLook, propLook, foliage, leafBall, makeLights, bark } from './look.mjs?v=g1798499222';
-import {pixelBlock} from './pixel.mjs?v=g1798499222';
-import {districtScene} from './vake-scene.mjs?v=g1798499222';
-import {westDetail} from './west-detail.mjs?v=g1798499222';
+import { U as LK, Look, wallLook, normalFrom, groundLook, propLook, foliage, leafBall, makeLights, bark } from './look.mjs?v=g1798524752';
+import {pixelBlock} from './pixel.mjs?v=g1798524752';
+import {districtScene} from './vake-scene.mjs?v=g1798524752';
+import {westDetail} from './west-detail.mjs?v=g1798524752';
 import {lisiHouse} from './lisi-house.mjs?v=west1';
-import { makeFlightTerrain } from './flight-terrain.mjs?v=g1798499222';
-import { streetDetails } from './street-detail.mjs?v=g1798499222';
-import { buildBridges } from './bridges.mjs?v=g1798499222';
-import { carBody, MODELS, PAINTS } from './cars.mjs?v=g1798499222';
-import { makePeople } from './people.mjs?v=g1798499222';
-import { scooter, ridePose } from './scooter.mjs?v=g1798499222';
+import { makeFlightTerrain } from './flight-terrain.mjs?v=g1798524752';
+import { streetDetails } from './street-detail.mjs?v=g1798524752';
+import { buildBridges } from './bridges.mjs?v=g1798524752';
+import { carBody, MODELS, PAINTS } from './cars.mjs?v=g1798524752';
+import { makePeople } from './people.mjs?v=g1798524752';
+import { scooter, ridePose } from './scooter.mjs?v=g1798524752';
 import { makeCabin } from './cabin.mjs';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -50,10 +50,17 @@ renderer.shadowMap.enabled = !LITE || Q.hi;
 const look = FP.look3 = new Look(renderer, LITE);
 let drawOpts = { ssr: false, rays: 0, ao: 1, bloom: .1 };
 const roomOpts = { ssr: false, rays: 0, ao: .8, bloom: .07 };
+// The size comes from the picture's own box: inside Telegram innerWidth may still be the portrait one after the phone was turned, and no second event follows.
+let vw = 0, vh = 0;
+const boxSize = () => { const w = canvas.clientWidth, h = canvas.clientHeight; return w > 0 && h > 0 ? [w, h] : [innerWidth, innerHeight]; };
 function fit() {
-  renderer.setPixelRatio(Q.pr); renderer.setSize(innerWidth, innerHeight, false); if (Q.hi) look.size(renderer.domElement.width, renderer.domElement.height);
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  [vw, vh] = boxSize();
+  renderer.setPixelRatio(Q.pr); renderer.setSize(vw, vh, false); if (Q.hi) look.size(renderer.domElement.width, renderer.domElement.height);
+  camera.aspect = vw / vh; camera.updateProjectionMatrix();
 }
+/** called before every picture: a missed turn of the phone never leaves it stretched */
+function checkSize() { const [w, h] = boxSize(); if (w === vw && h === vh) return false; fit(); dispatchEvent(new Event('resize')); return true; }
+new ResizeObserver(() => checkSize()).observe(canvas);
 addEventListener('resize', fit); fit();
 // keep ~50+ fps: lower the resolution when frames get slow, raise it back when there is headroom
 let fpsAcc = 0, fpsN = 0, hold = 0, trial = null;
@@ -1119,6 +1126,7 @@ FP.init = () => {
 const LC = { duskTop: new THREE.Color('#3b3f86'), duskCloud: new THREE.Color('#ff9f86'),  gold: new THREE.Color('#ff9a4d'), moon: new THREE.Color('#8fa9ff'), duskHemi: new THREE.Color('#c79ad0'), nightHemi: new THREE.Color('#6076bd') };
 let lastCar = null, vfov = 70, drawCabin = null; FP.cabin = false;
 FP.frame = dt => {
+  checkSize();
   if (!FP.ready) FP.init();
   const t = performance.now() / 1000, car = PL.car;
   if (car !== lastCar) { FP.yaw = car ? car.a : (lastCar ? lastCar.a : FP.yaw); FP.look = 0; FP.cy = null; lastCar = car; if(car?.pixelView){FP.look=car.pixelView==='bus'?-.53:car.pixelView==='delisi'?.81:.14;FP.pitch=.08;FP.lookT=7;car.pixelView=false} }
@@ -1207,7 +1215,7 @@ FP.frame = dt => {
   if (nightGlow > .05 && FP.nearLamps) for (const p of FP.nearLamps) { glows.halo(p[0], p[1], p[2], 2.6, 1.25 * nightGlow, .78 * nightGlow, .34 * nightGlow); glows.pool(p[3], p[4], p[5], 0, 10.5, 10.5, p[6], p[7], 8.5 * nightGlow * lampK, 5.4 * nightGlow * lampK, 2.5 * nightGlow * lampK, false); }
   syncEntities(t, dt); glows.end(); syncMarkers(markerList(), t); syncRoute();
   cross.style.display = locked ? 'block' : 'none';
-  draw(scene, camera); if (FP.inside) { drawCabin ||= makeCabin(); car.wheelAngle=.49*(car.st||0); drawCabin(renderer,car,innerWidth/innerHeight,nightK); } adapt(dt);
+  draw(scene, camera); if (FP.inside) { drawCabin ||= makeCabin(); car.wheelAngle=.49*(car.st||0); drawCabin(renderer,car,vw/vh,nightK); } adapt(dt);
 };
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'c' && PL && PL.car && PL.car.mine && !INT && !modal && e.target.tagName !== 'INPUT') FP.cabin=!FP.cabin; });
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'v' && e.target.tagName !== 'INPUT' && PL && !INT && !modal) FP.toggle(); });
@@ -1634,6 +1642,7 @@ canvas.addEventListener('wheel', e => {
 FP.enterInt = () => { FP.saveView = { yaw: FP.yaw, pitch: FP.pitch }; FP.yaw = (INT && INT.yaw0) || 0; FP.pitch = 0; };
 FP.leaveInt = () => { if (FP.saveView) { FP.yaw = FP.saveView.yaw; FP.pitch = FP.saveView.pitch; } disposeInterior(); vf.style.display = 'none'; };
 FP.frameInt = dt => {
+  checkSize();
   if (!FP.ready) FP.init();
   if (iref !== INT) { buildInterior(INT); FP.enterInt(); lastStripN = -1; }
   if(ownerMesh&&FP.humanTemplate&&!ownerMesh.userData.realHuman){const previous=ownerMesh;ownerMesh=realPerson({skin:'#e0ac7e',shirt:'#7a5c3e',pants:'#333333',hair:'#555555',female:INT.lead.owner.fem});iscene.remove(previous);iscene.add(ownerMesh);}
@@ -1650,7 +1659,7 @@ FP.frameInt = dt => {
   for (const [c, m] of clutterMeshes) if (!I.clutter.includes(c)) { iscene.remove(m); clutterMeshes.delete(c); }
   ownerMesh.visible=!I.tour;ownerMesh.position.set(I.owner.x, 0, I.owner.y); ownerMesh.rotation.y = -Math.atan2(I.py - I.owner.y, I.px - I.owner.x); if(ownerMesh.userData.realHuman)animateRealPerson(ownerMesh,dt,false);else animPed(ownerMesh, 0, false);
   // camera
-  icam.aspect = innerWidth / innerHeight; if (Math.abs(icam.fov - FP.ifov) > .01) icam.fov = lerp(icam.fov, FP.ifov, Math.min(1, dt * 10)); icam.updateProjectionMatrix();
+  icam.aspect = vw / vh; if (Math.abs(icam.fov - FP.ifov) > .01) icam.fov = lerp(icam.fov, FP.ifov, Math.min(1, dt * 10)); icam.updateProjectionMatrix();
   const bob = Math.sin(I.ph || 0) * .015, cp = Math.cos(FP.pitch);
   icam.position.set(I.px, EYE + bob, I.py); icam.lookAt(I.px + Math.cos(FP.yaw) * cp, EYE + bob + Math.sin(FP.pitch), I.py + Math.sin(FP.yaw) * cp); icam.updateMatrixWorld();
   draw(iscene, icam); adapt(dt);
@@ -1659,7 +1668,7 @@ FP.frameInt = dt => {
   evalT -= dt; if (evalT <= 0 || FP.wantShot) { evalT = .2; lastEval = evalShot(); }
   const e = lastEval; vf.style.display = 'block';
   { // the frame shows exactly the 3:2 area that goes into the photo
-    const W = innerWidth, H = innerHeight, w = Math.min(W, H * 1.5) * .96, h = w / 1.5, l = (W - w) / 2, t = (H - h) / 2, k = l + '|' + t;
+    const W = vw, H = vh, w = Math.min(W, H * 1.5) * .96, h = w / 1.5, l = (W - w) / 2, t = (H - h) / 2, k = l + '|' + t;
     if (vf.dataset.k !== k) { vf.dataset.k = k; vfFr.style.inset = `${t}px ${l}px`; vfTop.style.top = (t + 8) + 'px'; vfQ.style.top = (t + 28) + 'px'; vfChips.style.cssText = `left:${l + 150}px;right:${l + 150}px;top:${t + 56}px;bottom:auto`; vfLv.style.left = (l + w * .35) + 'px'; vfLv.style.right = (l + w * .35) + 'px'; }
   }
   vfTop.textContent = (e.r ? e.r.n : 'Прихожая') + ' · ' + Math.round(36 / (2 * Math.tan(FP.ifov * Math.PI / 360)) * .9) + ' мм';
@@ -1714,9 +1723,10 @@ FP.loadParty = () => {
   });return partyLoad;
 };
 FP.frameParty = dt => {
+  checkSize();
   const r=PARTY_ROOM;if(!partyScene||!r)return;
   vf.style.display='none';renderer.toneMappingExposure=1.05;for(let i=0;i<partyPeople.length;i++){let p=partyPeople[i];if(FP.humanTemplate&&!p.userData.realHuman){const m=realPerson({shirt:['#753e9d','#19395e','#bc7556'][i],hair:'#34251a',skin:'#d8b39a',pants:'#303848'});m.position.copy(p.position);m.rotation.copy(p.rotation);partyScene.remove(p);partyScene.add(m);partyPeople[i]=p=m;}animateRealPerson(p,dt,false);}
-  partyCamera.aspect=innerWidth/innerHeight;partyCamera.updateProjectionMatrix();
+  partyCamera.aspect=vw/vh;partyCamera.updateProjectionMatrix();
   partyCamera.position.set(r.x,1.48,r.z);
   const cp=Math.cos(FP.pitch);
   partyCamera.lookAt(r.x+Math.cos(FP.yaw)*cp,1.48+Math.sin(FP.pitch),r.z+Math.sin(FP.yaw)*cp);
@@ -1813,7 +1823,7 @@ const homeAnchor=new THREE.Vector3();
 FP.homePoint=(x,h,z)=>{
   homeAnchor.set(x,h,z).project(camera);
   if(homeAnchor.z>1||homeAnchor.z< -1)return null;
-  return [(1+homeAnchor.x)*innerWidth/2,(1-homeAnchor.y)*innerHeight/2];
+  return [(1+homeAnchor.x)*vw/2,(1-homeAnchor.y)*vh/2];
 };
 let highlighted=null,homeMesh=null;
 const homeMaterial=new THREE.MeshBasicMaterial({color:0xed1744,transparent:true,opacity:.49,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});

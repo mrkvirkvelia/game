@@ -1,4 +1,4 @@
-import {propLook,foliage,leafBall,U,groundLook} from './look.mjs?v=g1798499222';
+import {propLook,foliage,leafBall,U,groundLook} from './look.mjs?v=g1798524752';
 /* Walkable Flight ground. Imagery stays online; the shared DEM is local and always available. */
 export function makeFlightTerrain(T,scene,world,lite){
  const atlasCanvas=document.createElement('canvas');atlasCanvas.width=atlasCanvas.height=1280;const atlasCtx=atlasCanvas.getContext('2d'),atlasTex=new T.CanvasTexture(atlasCanvas);atlasTex.colorSpace=T.SRGBColorSpace;atlasTex.anisotropy=4;const atlasBounds=new T.Vector4(),atlasEnabled={value:world.satellite?1:0};let atlasX=null,atlasY=null,atlasDirty=false;

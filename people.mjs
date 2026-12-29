@@ -2,7 +2,7 @@
    Каждый типаж рисуется одним вызовом: позы лежат в текстуре, кости считает вершинный шейдер. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { scooterOne } from './scooter.mjs?v=g1798499222';
+import { scooterOne } from './scooter.mjs?v=g1798524752';
 
 const STAND = 32, SCOOT = 33, PEDAL = 34, PED = 16, WALK = 32;
 const TINT = ['#ffffff', '#ffffff', '#c9d6e8', '#e8d3c0', '#b8c4b4', '#d9c1c9', '#9fa8b8', '#e9e2cf'];

@@ -1,4 +1,4 @@
-import {propLook,foliage,leafBall,U,groundLook} from './look.mjs?v=g1798499222';
+import {propLook,foliage,leafBall,U,groundLook} from './look.mjs?v=g1798524752';
 export function districtScene(T,scene,world,city){
  const root=new T.Group(),geometry=new T.BoxGeometry(),dummy=new T.Object3D();
  scene.add(root);

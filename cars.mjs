@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { U } from './look.mjs?v=g1798499222';
+import { U } from './look.mjs?v=g1798524752';
 // Tbilisi traffic. Every body is a smooth shell lofted from the side outline of a common car,
 // painted from one generated atlas (doors, glass, lamps, grille, plate). One draw call per body plus one per axle.
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sm = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
